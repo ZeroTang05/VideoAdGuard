@@ -298,6 +298,8 @@
 
         .guide-section:nth-of-type(odd) .guide-panel { background: #fff; }
 
+        #ad-feedback .guide-panel { row-gap: 20px; }
+
         .guide-copy h3 {
             margin: 0 0 12px;
             font-size: 1.7rem;
@@ -343,60 +345,107 @@
             font-size: 13px;
         }
 
-        .demo-window {
+        .guide-panel > .note {
+            grid-column: 1 / -1;
+            margin-top: 0;
+        }
+
+        .demo-target { position: relative; }
+
+        .demo-cursor {
+            position: absolute;
+            top: 58%;
+            left: max(8%, calc(100% - 33px));
+            z-index: 3;
+            width: 17px;
+            height: 22px;
+            pointer-events: none;
+            filter: drop-shadow(0 1px 2px #22193566);
+        }
+
+        .demo-cursor::before, .demo-cursor::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            clip-path: polygon(0 0, 11% 87%, 34% 66%, 53% 100%, 75% 89%, 56% 58%, 100% 54%);
+            background: var(--violet-deep);
+        }
+
+        .demo-cursor::after {
+            inset: 2px 3px 2px 2px;
+            background: #fff;
+        }
+
+        .demo-key {
+            display: inline-grid;
+            width: 15px;
+            height: 15px;
+            place-items: center;
+            border-radius: 50%;
+            background: var(--violet-deep);
+            color: #fff;
+            font: 700 10px/1 "DM Sans", sans-serif;
+        }
+
+        .demo-cursor .demo-key {
+            position: absolute;
+            top: 8px;
+            left: 13px;
+            z-index: 1;
+            box-shadow: 0 0 0 1px #fff;
+        }
+
+        .demo-annotations {
             display: flex;
-            align-self: stretch;
+            flex-wrap: wrap;
+            gap: 4px 6px;
+            pointer-events: none;
+        }
+
+        .demo-caption {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 2px 7px 2px 4px;
+            border: 1px solid #ddd3f2;
+            border-radius: 6px;
+            background: #f8f5ff;
+            color: var(--violet-deep);
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 16px;
+            white-space: nowrap;
+        }
+
+        .player-frame > .demo-annotations {
+            position: absolute;
+            inset-inline: 12px;
+            z-index: 1;
+        }
+
+        .ad-annotations { top: 52px; }
+        .script-annotations { bottom: 44px; }
+
+        .player-frame {
+            position: relative;
+            display: flex;
             flex-direction: column;
             overflow: hidden;
             min-height: 285px;
             border: 1px solid #2c244f;
             border-radius: 18px;
-            color: #eeeaff;
-            background: #211a3e;
             box-shadow: 0 14px 35px rgba(48, 38, 94, 0.2);
         }
 
-        .window-bar {
-            display: flex;
-            align-items: center;
-            gap: 7px;
-            padding: 13px 15px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.09);
-            color: #aaa2c5;
-            font-family: "DM Sans", sans-serif;
-            font-size: 11px;
-        }
-
-        .window-dot { width: 7px; height: 7px; border-radius: 50%; background: #ff7da9; }
-        .window-dot:nth-child(2) { background: #ffc66e; }
-        .window-dot:nth-child(3) { background: #73d4ad; }
-
-        .window-body {
-            display: flex;
-            flex: 1;
-            min-height: 0;
-            padding: 25px;
-        }
+        #ad-feedback .player-frame { min-height: 264px; }
 
         .video-screen {
             position: relative;
             flex: 1;
-            height: 116px;
-            min-height: 116px;
             overflow: hidden;
-            border-radius: 11px 11px 5px 5px;
             background:
                 linear-gradient(140deg, rgba(255, 255, 255, 0.09), transparent 42%),
                 linear-gradient(120deg, #302653, #584272 60%, #2d2552);
-        }
-
-        .video-screen::before {
-            content: "正在播放视频画面";
-            position: absolute;
-            left: 18px;
-            top: 15px;
-            color: rgba(255, 255, 255, 0.62);
-            font-size: 12px;
         }
 
         .video-screen::after {
@@ -416,14 +465,6 @@
             font-size: 14px;
         }
 
-        .player-frame {
-            position: relative;
-            display: flex;
-            flex: 1;
-            min-height: 0;
-            flex-direction: column;
-        }
-
         .player-toolbar {
             display: flex;
             position: absolute;
@@ -440,7 +481,6 @@
             flex: 0 0 36px;
             height: 36px;
             margin: 0;
-            border-radius: 5px 5px 9px 9px;
             background: #3c335d;
         }
 
@@ -465,6 +505,8 @@
             background: #ff6b9d;
             box-shadow: 0 0 0 4px rgba(255, 107, 157, 0.18);
         }
+
+        .ad-range .demo-cursor { top: 20%; }
 
         .range-label {
             position: absolute;
@@ -495,67 +537,82 @@
 
         .fake-button.outline { color: #ffb5ce; background: transparent; border: 1px solid #775f9b; }
 
-        .badge-stage {
+        .script-preview {
             display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 235px;
-            padding: 30px;
-            background: linear-gradient(145deg, #272044, #392d61);
+            flex-direction: column;
+            gap: 12px;
+            min-width: 0;
+            padding: 8px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: #fff;
+            font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
         }
 
-        .info-row {
-            width: min(100%, 360px);
-            padding: 18px;
-            border-radius: 15px;
-            background: rgba(255, 255, 255, 0.08);
+        .script-video-title {
+            margin: 0 0 6px;
+            color: #18191c;
+            font-size: 20px;
+            font-weight: 500;
+            line-height: 28px;
         }
 
-        .info-row small { color: #c2b9db; font-size: 11px; }
-
-        .info-title {
+        .script-video-meta {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
-            justify-content: space-between;
-            gap: 15px;
-            margin: 11px 0 17px;
-            font-size: 15px;
-        }
-
-        .label-badge {
-            display: inline-flex;
-            padding: 4px 8px;
-            border: 1px solid rgba(255, 107, 157, 0.6);
-            border-radius: 6px;
-            color: #ffb6ce;
-            background: rgba(255, 107, 157, 0.16);
-            font-size: 11px;
+            gap: 6px 12px;
+            color: #61666d;
+            font-size: 13px;
+            line-height: 1.5;
             white-space: nowrap;
         }
 
-        .menu {
-            width: 230px;
-            margin-left: auto;
-            padding: 10px;
-            border-radius: 13px;
-            background: #fff;
-            color: var(--ink);
-            box-shadow: 0 16px 30px rgba(12, 7, 28, 0.23);
+        .script-label-control {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+            min-width: 136px;
+            font-size: 12px;
         }
 
-        .menu-label { padding: 5px 8px 9px; color: #9a91a4; font-size: 11px; }
+        .label-badge {
+            padding: 2px 8px;
+            border: 1px solid #f25d8e55;
+            border-radius: 6px;
+            color: #ad305b;
+            background: var(--pink-pale);
+            font-weight: 600;
+        }
 
-        .menu-item {
-            padding: 9px 8px;
+        .script-label-menu {
+            position: absolute;
+            top: calc(100% + 4px);
+            right: 0;
+            z-index: 2;
+            width: 136px;
+            padding: 4px;
+            border: 1px solid #e3e5e7;
             border-radius: 8px;
-            font-size: 13px;
+            background: #fff;
+            color: #18191c;
+            box-shadow: 0 3px 12px #0002;
         }
 
-        .menu-item.selected { color: var(--pink-deep); background: var(--pink-pale); font-weight: 700; }
+        .script-label-option { padding: 5px 10px; border-radius: 4px; }
+        .script-label-option.selected { color: #ad305b; background: var(--pink-pale); font-weight: 600; }
+
+        .script-preview .player-frame {
+            flex: 1 0 auto;
+            min-height: 210px;
+            aspect-ratio: 16 / 9;
+        }
 
         .comment-stage {
-            min-height: 390px;
             padding: 24px;
+            border-radius: 12px;
             background: #f5f2f7;
         }
 
@@ -597,20 +654,7 @@
         .comment-menu div { padding: 7px 8px; color: #716879; font-size: 12px; }
         .comment-menu .selected { color: var(--pink-deep); background: var(--pink-pale); font-weight: 700; }
 
-        .two-clicks {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-top: 18px;
-        }
-
-        .click-pill {
-            padding: 6px 10px;
-            border-radius: 999px;
-            color: var(--violet-deep);
-            background: var(--violet-pale);
-            font-size: 12px;
-        }
+        .comment-stage > .demo-annotations { margin-bottom: 12px; }
 
         .result-box {
             display: grid;
@@ -667,7 +711,8 @@
             .header-links a:nth-child(2), .header-links a:nth-child(3) { display: none; }
             .hero { padding: 54px 0 52px; }
             .hero-card, .guide-panel { padding: 20px; }
-            .window-body, .comment-stage, .badge-stage { padding: 18px; }
+            #ad-feedback .video-screen::after { top: 56%; }
+            .comment-stage { padding: 18px; }
             .footer-inner { display: grid; gap: 8px; }
         }
 
@@ -744,20 +789,25 @@
                         <li>拖动区间中间可以移动整段广告。</li>
                         <li>确认结果后点击播放器右下角的「✗」反馈按钮。</li>
                     </ol>
-                    <div class="note">没有调整区间时，反馈会标记当前检测结果不准确。调整后提交会把修正后的时间段共享给其他用户。</div>
                 </div>
-                <div class="demo-window" aria-label="广告检测界面示意">
-                    <div class="window-bar"><span class="window-dot"></span><span class="window-dot"></span><span class="window-dot"></span><span>播放器控制区</span></div>
-                    <div class="window-body">
-                        <div class="player-frame">
-                            <div class="video-screen">
-                                <span class="range-label">检测到广告区间 04:12 - 05:08</span>
-                            </div>
-                            <div class="player-toolbar"><span class="fake-button">跳过广告</span><span class="fake-button outline">×</span></div>
-                            <div class="timeline"><span class="ad-range"></span></div>
-                        </div>
+                <div class="player-frame" role="img" aria-label="广告检测界面示意">
+                    <div class="video-screen">
+                        <span class="range-label">检测到广告区间 04:12 - 05:08</span>
+                    </div>
+                    <div class="player-toolbar">
+                        <span class="fake-button demo-target">跳过广告<span class="demo-cursor" aria-hidden="true"><span class="demo-key">A</span></span></span>
+                        <span class="fake-button outline demo-target">×<span class="demo-cursor" aria-hidden="true"><span class="demo-key">B</span></span></span>
+                    </div>
+                    <div class="timeline">
+                        <span class="ad-range"><span class="demo-cursor" aria-hidden="true"><span class="demo-key">C</span></span></span>
+                    </div>
+                    <div class="demo-annotations ad-annotations" aria-hidden="true">
+                        <span class="demo-caption"><span class="demo-key">A</span>跳至广告末尾</span>
+                        <span class="demo-caption"><span class="demo-key">B</span>提交广告反馈</span>
+                        <span class="demo-caption"><span class="demo-key">C</span>点击切换 · 拖动调整</span>
                     </div>
                 </div>
+                <div class="note">没有调整区间时，反馈会标记当前检测结果不准确。调整后提交会把修正后的时间段共享给其他用户。</div>
             </div>
         </section>
 
@@ -767,14 +817,29 @@
                 <p>AI 感评分或人工标注会显示在视频信息区域。人工标注用于记录你对文案是否疑似 AI 生成的判断。</p>
             </div>
             <div class="guide-panel">
-                <div class="badge-stage" aria-label="AI 文案标注界面示意">
-                    <div class="info-row">
-                        <small>视频信息</small>
-                        <div class="info-title"><span>视频标题和分 P 信息</span><span class="label-badge">疑似 AI 文案</span></div>
-                        <div class="menu">
-                            <div class="menu-label">文案标注</div>
-                            <div class="menu-item selected">疑似 AI 文案</div>
-                            <div class="menu-item">非 AI 文案</div>
+                <div class="script-preview">
+                    <div>
+                        <h3 class="script-video-title">下班后去江边看日落</h3>
+                        <div class="script-video-meta">
+                            <span>2.4 万播放</span>
+                            <span>168 条弹幕</span>
+                            <time datetime="2026-11-22T18:30:00+08:00">2026-11-22 18:30:00</time>
+                            <div class="script-label-control">
+                                <span class="label-badge">疑似 AI 文案</span>
+                                <span class="demo-target">修改<span class="demo-cursor" aria-hidden="true"><span class="demo-key">1</span></span></span>
+                                <div class="script-label-menu" role="group" aria-label="文案标注">
+                                    <div class="script-label-option selected demo-target">疑似 AI 文案<span class="demo-cursor" aria-hidden="true"><span class="demo-key">2</span></span></div>
+                                    <div class="script-label-option">非 AI 文案</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="player-frame" role="img" aria-label="视频播放器示意">
+                        <div class="video-screen"></div>
+                        <div class="timeline"></div>
+                        <div class="demo-annotations script-annotations" aria-hidden="true">
+                            <span class="demo-caption"><span class="demo-key">1</span>打开标注菜单</span>
+                            <span class="demo-caption"><span class="demo-key">2</span>选择标签 · 立即更新</span>
                         </div>
                     </div>
                 </div>
@@ -807,30 +872,28 @@
                         <li>当前作者的评论会立即折叠。</li>
                         <li>首次有效提交会立即进入共享名单。</li>
                     </ol>
-                    <div class="two-clicks"><span class="click-pill">点击 1 · ⋯</span><span class="click-pill">点击 2 · 疑似 AI 评论</span></div>
                     <div class="note">屏蔽按评论作者 UID 生效。折叠主评论时，其他用户的楼中楼回复会保留。</div>
                 </div>
                 <div class="comment-stage" aria-label="AI 评论标记界面示意">
+                    <div class="demo-annotations" aria-hidden="true">
+                        <span class="demo-caption"><span class="demo-key">1</span>打开评论菜单</span>
+                        <span class="demo-caption"><span class="demo-key">2</span>标记并折叠作者评论</span>
+                    </div>
                     <div class="comment-list">
                         <div class="comment-row featured">
                             <span class="avatar" aria-hidden="true"></span>
                             <div><div class="comment-name">大肥鱼</div><div class="comment-text">看完了。复盘里那句『工具本身没错』我认，但『用得没分寸』也是实话。所以我给自己定的规矩是：一次一条，说完就走，不刷屏、不装人。</div><div class="comment-meta">刚刚 · 回复</div></div>
-                            <span class="more">⋯</span>
+                            <span class="more demo-target">⋯<span class="demo-cursor" aria-hidden="true"><span class="demo-key">1</span></span></span>
                             <div class="comment-menu">
                                 <div>复制评论链接</div>
                                 <div>加入黑名单</div>
                                 <div>举报</div>
-                                <div class="selected">疑似 AI 评论</div>
+                                <div class="selected demo-target">疑似 AI 评论<span class="demo-cursor" aria-hidden="true"><span class="demo-key">2</span></span></div>
                             </div>
                         </div>
                         <div class="comment-row">
                             <span class="avatar" aria-hidden="true"></span>
                             <div><div class="comment-name">认真看视频</div><div class="comment-text">这个时间点的内容很有帮助。</div><div class="comment-meta">2 分钟前 · 回复</div></div>
-                            <span class="more">⋯</span>
-                        </div>
-                        <div class="comment-row">
-                            <span class="avatar" aria-hidden="true"></span>
-                            <div><div class="comment-name">路过的观众</div><div class="comment-text">收藏了，之后再回来看看。</div><div class="comment-meta">5 分钟前 · 回复</div></div>
                             <span class="more">⋯</span>
                         </div>
                     </div>

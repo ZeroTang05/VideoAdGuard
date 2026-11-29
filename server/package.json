@@ -1,6 +1,6 @@
 {
   "name": "videoadguard-cache-server",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "description": "自建缓存服务：API 与 Cloudflare Worker 版完全对齐，部署在自己的服务器上作为第二后端",
   "scripts": {

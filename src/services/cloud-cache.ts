@@ -13,7 +13,7 @@ export type RemoteAiScriptResult =
   | { source: 'user'; isAiScript: boolean }
   | { source: 'ai'; record: RemoteAiScriptRecord; matchedPart: boolean };
 
-const CLIENT_VERSION = '1.4.3';
+const CLIENT_VERSION = '2.0.0';
 
 // Cloudflare Worker 端点（兜底）
 const DEFAULT_WORKER_URL = 'https://videoadguard-api.0100320.xyz';
