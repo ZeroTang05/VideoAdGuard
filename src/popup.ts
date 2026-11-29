@@ -496,7 +496,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const decryptedApiKey = await decryptSecret(settings.apiKey);
   const decryptedApiKeysByBaseUrl = await decryptSecretMap(settings.apiKeysByBaseUrl);
-  const decryptedGroqApiKey = await decryptSecret(settings.groqApiKey);
+  let decryptedGroqApiKey = '';
+  try {
+    decryptedGroqApiKey = await decryptSecret(settings.groqApiKey);
+  } catch (error) {
+    if (!(error instanceof DOMException) || error.name !== 'OperationError') throw error;
+    // 旧版可能在 B 站页面加密了 Groq 密钥。保留其他设置，允许重新填写这一项。
+    showMessage('本地 Groq 密钥无法解密，请重新填写', 'error');
+  }
 
   const migratedSecrets: Record<string, unknown> = {};
   if (settings.apiKey && !isEncryptedSecret(settings.apiKey)) {

@@ -47,14 +47,19 @@ async function loadOrCreateStorageKey(): Promise<CryptoKey> {
       ['encrypt', 'decrypt'],
     );
 
-    await new Promise<void>((resolve, reject) => {
+    // 设置页与后台可能同时初始化。读写事务保证只保存其中一个密钥。
+    return await new Promise<CryptoKey>((resolve, reject) => {
       const transaction = database.transaction(KEY_STORE_NAME, 'readwrite');
-      const request = transaction.objectStore(KEY_STORE_NAME).put(generatedKey, STORAGE_KEY_ID);
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(request.error || new Error('无法保存本地加密密钥'));
+      const store = transaction.objectStore(KEY_STORE_NAME);
+      const request = store.get(STORAGE_KEY_ID);
+      let key = generatedKey;
+      request.onsuccess = () => {
+        if (request.result instanceof CryptoKey) key = request.result;
+        else store.put(key, STORAGE_KEY_ID);
+      };
+      transaction.oncomplete = () => resolve(key);
+      transaction.onabort = () => reject(transaction.error || new Error('无法保存本地加密密钥'));
     });
-
-    return generatedKey;
   } finally {
     database.close();
   }

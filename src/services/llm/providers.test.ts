@@ -15,7 +15,6 @@ const payload: LLMInvokePayload = {
   systemPrompt: 'system prompt',
   userPrompt: 'user prompt',
   responseFormat: 'text',
-  maxTokens: 512,
 };
 
 describe('buildOpenAICompatibleRequest', () => {
@@ -29,7 +28,7 @@ describe('buildOpenAICompatibleRequest', () => {
     });
   });
 
-  it('omits temperature from Anthropic Messages requests', async () => {
+  it('sends the required token limit for Anthropic Messages without temperature', async () => {
     anthropicCreate.mockResolvedValue({
       id: 'message-1',
       content: [{ type: 'text', text: 'response' }],
@@ -44,7 +43,7 @@ describe('buildOpenAICompatibleRequest', () => {
 
     expect(anthropicCreate).toHaveBeenCalledWith({
       model: 'claude-opus-4-6',
-      max_tokens: 512,
+      max_tokens: 8192,
       system: 'system prompt',
       messages: [{ role: 'user', content: 'user prompt' }],
     });

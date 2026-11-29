@@ -10,6 +10,9 @@ import {
   StoredLLMSettings,
 } from './types';
 
+const MINIMAX_API_HOSTS = new Set(['api.minimax.cn', 'api.minimax.io', 'api.minimaxi.com']);
+const ANTHROPIC_REQUIRED_MAX_TOKENS = 8192;
+
 type OpenAICompatibleRequest = {
   model: string;
   messages: Array<{ role: 'system' | 'user'; content: string }>;
@@ -99,9 +102,8 @@ export class LLMGateway {
       timeout: 30_000,
     });
 
-    const message = await client.messages.create({
+    const request: Omit<Anthropic.MessageCreateParamsNonStreaming, 'max_tokens'> = {
       model: settings.model,
-      max_tokens: payload.maxTokens,
       system: payload.systemPrompt,
       messages: [
         {
@@ -109,7 +111,12 @@ export class LLMGateway {
           content: payload.userPrompt,
         },
       ],
-    });
+    };
+
+    // MiniMax 允许省略 max_tokens，Anthropic SDK 的标准 Messages 方法要求填写。
+    const message = MINIMAX_API_HOSTS.has(new URL(settings.apiUrl).hostname)
+      ? await client.post<Anthropic.Message>(settings.apiUrl, { body: request })
+      : await client.messages.create({ ...request, max_tokens: ANTHROPIC_REQUIRED_MAX_TOKENS });
 
     const text = message.content
       .filter(

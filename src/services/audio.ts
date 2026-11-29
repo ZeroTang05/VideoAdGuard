@@ -50,7 +50,7 @@ export declare class AudioService {
   /** 音频处理流程：下载、转换 */
   static processAudio(playUrlData: PlayUrlData): Promise<Blob | null>;
 
-  /** 以 Blob 走识别（content 端转 data:URL 传给 background）— Chrome 实现可用 */
+  /** 以 Blob 走识别（content 端将 Blob URL 传给 background）— Chrome 实现可用 */
   static transcribeAudioBlob(audioBlob: Blob, fileInfo: AudioFileInfo): Promise<WhisperTranscription>;
 
   /** 以 ArrayBuffer 走识别（直接传给 background）— Firefox 实现可用 */

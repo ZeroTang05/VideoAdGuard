@@ -28,7 +28,6 @@ export interface LLMInvokePayload {
   systemPrompt: string;
   userPrompt: string;
   responseFormat: LLMResponseFormat;
-  maxTokens: number;
   task?: LLMTask;
 }
 

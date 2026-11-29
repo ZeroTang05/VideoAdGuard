@@ -42,7 +42,6 @@ interface LLMInvokeMessage extends BaseMessage {
     systemPrompt: string;
     userPrompt: string;
     responseFormat?: 'text' | 'json';
-    maxTokens?: number;
     temperature?: number;
     task?: LLMInvokePayload['task'];
   };
@@ -56,13 +55,11 @@ interface AudioTranscriptionMessage extends BaseMessage {
     audioBytes?: ArrayBuffer;
     audioBlobUrl?: string;
     fileInfo?: { name?: string; type?: string; size?: number };
-    apiKey: string;
     options?: {
       model?: string;
       responseFormat?: string;
       language?: string;
       temperature?: number;
-      allowProxyFallback?: boolean;
     };
   };
 }
@@ -215,7 +212,6 @@ class LLMInvokeHandler {
           systemPrompt: payload.systemPrompt,
           userPrompt: payload.userPrompt,
           responseFormat: payload.responseFormat === 'text' ? 'text' : 'json',
-          maxTokens: typeof payload.maxTokens === 'number' ? payload.maxTokens : 1024,
           task: payload.task,
         },
         storedSettings
@@ -243,19 +239,25 @@ class AudioTranscriptionHandler {
    * 处理音频转录请求
    * 支持传入：
    *  - audioBytes(ArrayBuffer)
-   *  - audioBlobUrl(推荐在 Edge/Chrome：data:URL 或可直连的 http(s) URL)
+   *  - audioBlobUrl(Chrome / Edge：网页音频的 blob URL)
    *  - audioUrl(兜底，后台自行下载)
    */
   static async handle(data: AudioTranscriptionMessage['data'], sendResponse: (response: ApiResponse) => void): Promise<void> {
     try {
       console.log('【VideoAdGuard】[Background] 开始语音识别...');
 
-      const { audioUrl, audioBytes, audioBlobUrl, fileInfo, apiKey, options } = data;
-      const allowProxyFallback = Boolean(options?.allowProxyFallback);
+      const { audioUrl, audioBytes, audioBlobUrl, fileInfo, options } = data;
+      // 扩展后台与设置页共享扩展的 IndexedDB，网页脚本只传音频。
+      const { groqApiKey, enableGroqProxy } = await chrome.storage.local.get(['groqApiKey', 'enableGroqProxy']);
+      const apiKey = await decryptSecret(groqApiKey);
+      const allowProxyFallback = Boolean(enableGroqProxy);
 
       // 验证API密钥
       if (!apiKey) {
         throw new Error('未配置Groq API密钥，请在设置中配置');
+      }
+      if (!isEncryptedSecret(groqApiKey)) {
+        await chrome.storage.local.set({ groqApiKey: await encryptSecret(apiKey) });
       }
 
       // 如果仅提供了 URL（无 bytes / 无 blobUrl），直接走流式上传，避免二次缓冲
@@ -266,14 +268,13 @@ class AudioTranscriptionHandler {
         return;
       }
 
-      // 统一构建 Blob：使用 audioBytes / audioBlobUrl
       const builtBlob = await this.buildAudioBlob(data);
 
       const sizeMB = (builtBlob.size / 1024 / 1024).toFixed(2);
       console.log(`【VideoAdGuard】[Background] 准备上传音频，大小: ${sizeMB}MB`);
 
       // 使用Blob调用Groq API
-  const result = await this.callGroqApiWithBlob(builtBlob, fileInfo || {}, options || {}, apiKey, allowProxyFallback);
+      const result = await this.callGroqApiWithBlob(builtBlob, fileInfo || {}, options || {}, apiKey, allowProxyFallback);
 
       console.log('【VideoAdGuard】[Background] 语音识别成功');
       sendResponse({ success: true, data: result });

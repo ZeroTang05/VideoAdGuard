@@ -24,14 +24,12 @@ export class AIService {
     systemPrompt: string,
     userPrompt: string,
     responseFormat: LLMResponseFormat,
-    maxTokens: number = 8192,
     task?: LLMTask
   ): Promise<{ text: string; provider: string; model: string }> {
     const payload: LLMInvokePayload = {
       systemPrompt,
       userPrompt,
       responseFormat,
-      maxTokens,
       task,
     };
 
@@ -63,7 +61,6 @@ export class AIService {
       `你是一个专业的视频内容分析师，专门识别视频中的植入广告。${NORMAL_AD_RULES}`,
       this.buildPrompt(videoInfo),
       'json',
-      8192,
       { kind: 'detect_ad', videoInfo, restricted: false }
     );
   }
@@ -73,7 +70,6 @@ export class AIService {
       '你是一个专业的视频内容分析师，专门识别视频中的植入广告。在限制模式下，你需要更加谨慎和精确地判断广告内容。只有当内容明确包含商业推广、产品推荐且有明确的购买引导时，才认定为广告。',
       this.buildRestrictedPrompt(videoInfo),
       'json',
-      8192,
       { kind: 'detect_ad', videoInfo, restricted: true }
     );
   }
@@ -145,9 +141,6 @@ ${scriptInfo.sample}
 
 输出最终分数：`,
       'text',
-      // 思考模型做六维度评分时 thinking 草稿很长（实测 2048 都不够），预算与广告检测对齐；
-      // 按实际消耗计费，上限放大只是防止正文被截断
-      8192,
       { kind: 'detect_ai_script', scriptInfo }
     );
   }
@@ -156,7 +149,7 @@ ${scriptInfo.sample}
     const systemPrompt =
       '你是商品名称提取专家。从链接标题中提取核心商品名称，去除修饰词、营销词汇，只保留商品的本质名称。';
     const userPrompt = `链接标题：${linkTitle}\n\n请提取其中的核心商品名称，只返回纯文本的商品名称，不要解释。`;
-    const result = await this.invokeModel(systemPrompt, userPrompt, 'text', 120, {
+    const result = await this.invokeModel(systemPrompt, userPrompt, 'text', {
       kind: 'product_name', linkTitle: sourceTitle,
     });
     return result.text

@@ -21,6 +21,7 @@ interface VideoRun {
   part: VideoPart;
   info: Awaited<ReturnType<typeof BilibiliService.getVideoInfo>>;
   signal: AbortSignal;
+  getCaptions: () => Promise<VideoCaptions>;
 }
 
 // 新增：广告片段接口，用于支持交互状态
@@ -31,19 +32,6 @@ interface AdSegment {
   active: boolean; // true=绿色/跳过, false=灰色/不跳过
 }
 
-// 语音识别字幕分段
-interface TranscriptionSegment {
-  text?: string;
-  start?: number;
-  end?: number;
-}
-
-// 语音识别结果
-interface TranscriptionResult {
-  text?: string;
-  segments?: TranscriptionSegment[];
-}
-
 // 字幕条目
 interface CaptionItem {
   content: string;
@@ -52,9 +40,47 @@ interface CaptionItem {
   location?: number;
 }
 
-// 字幕数据结构
-interface CaptionsData {
-  body: CaptionItem[];
+interface VideoCaptions {
+  items: CaptionItem[];
+  textByIndex: Record<number, string>;
+}
+
+/** 优先读取 B 站字幕，缺少可用字幕时按设置走语音识别。 */
+async function loadCaptionItems({ bvid, cid }: VideoPart, signal: AbortSignal): Promise<CaptionItem[]> {
+  if (signal.aborted) return [];
+  const playerInfo = await BilibiliService.getPlayerInfo(bvid, cid);
+  if (signal.aborted) return [];
+
+  const subtitle = playerInfo.subtitle?.subtitles?.[0];
+  if (subtitle) {
+    const { body }: { body: CaptionItem[] } = await BilibiliService.getCaptions('https:' + subtitle.subtitle_url);
+    if (signal.aborted) return [];
+    if (body.some(caption => caption.content.trim())) return body;
+  }
+
+  const { enableAudioTranscription } = await chrome.storage.local.get(['enableAudioTranscription']);
+  if (signal.aborted || !enableAudioTranscription) return [];
+
+  console.log('【VideoAdGuard】无可用字幕，开始语音识别');
+  try {
+    const playUrl = await BilibiliService.getPlayUrl(bvid, cid);
+    if (signal.aborted) return [];
+    const result = await AudioService.processAndTranscribeAudio(playUrl, { responseFormat: 'verbose_json' });
+    if (signal.aborted || !result?.transcription.segments) return [];
+
+    const items: CaptionItem[] = [];
+    const seen = new Set<string>();
+    for (const segment of result.transcription.segments) {
+      const content = segment.text?.trim();
+      if (!content || seen.has(content)) continue;
+      seen.add(content);
+      items.push({ content, from: segment.start ?? 0, to: segment.end ?? 0, location: 2 });
+    }
+    return items;
+  } catch (error) {
+    console.warn('【VideoAdGuard】音频识别失败:', error);
+    throw new Error(normalizeErrorForUser(error, 'audio'));
+  }
 }
 
 export interface AdDetectionJSON {
@@ -131,20 +157,21 @@ export function parseAdResult(raw: string, captionsLength = 0): AdDetectionJSON 
 }
 
 class AdDetector {
+  private static readonly PLAYER_SELECTOR = '.bpx-player-container, #bilibili-player, .bilibili-player-area';
   public static adDetectionResult: string | null = null; // 状态存储
   private static adTimeRanges: number[][] = []; // 存储广告时间段 (仅包含active=true的，兼容旧逻辑)
   private static adSegments: AdSegment[] = []; // 新增：存储详细的广告片段状态 (支持交互)
   private static validIndexLists: number[][] = []; // 存储原始广告索引区间
   private static userModifiedSegments: boolean = false; // 用户是否手动调整过广告区间
   private static activeRun: VideoRun | null = null;
+  private static playerControls: { hasAd: boolean; autoSkip: boolean } | null = null;
   private static mediaRevisions = new WeakMap<HTMLVideoElement, number>();
   private static renderedMedia: { part: VideoPart; video: HTMLVideoElement; src: string; revision: number } | null = null;
   private static autoSkipVideo: HTMLVideoElement | null = null;
   private static timeUpdateListener: (() => void) | null = null; // 用于存储 timeupdate 监听器的引用
   private static adMarkerLayer: HTMLElement | null = null; // 添加标记层引用
   private static skipNotificationElement: HTMLElement | null = null; // 跳过提示元素引用
-  private static skipButtonElement: HTMLElement | null = null; // 跳过按钮元素引用
-  private static feedbackButtonElement: HTMLElement | null = null; // 反馈按钮元素引用
+  private static buttonContainer: HTMLElement | null = null;
   private static skipNotificationTimeout: number | null = null; // 跳过提示的延时器
 
   /** 公开获取当前广告时间段（供消息处理器外部访问） */
@@ -191,6 +218,7 @@ class AdDetector {
 
   public static clear(leftVideoPage = false) {
     this.activeRun = null;
+    this.playerControls = null;
     if (leftVideoPage) this.renderedMedia = null;
     // 重置所有静态变量
     this.adDetectionResult = null;
@@ -199,22 +227,13 @@ class AdDetector {
     this.validIndexLists = [];
     this.userModifiedSegments = false;
 
-    // 清理延时器
-    if (this.skipNotificationTimeout) {
-      clearTimeout(this.skipNotificationTimeout);
-      this.skipNotificationTimeout = null;
-    }
+    this.clearPlayerControls();
+  }
 
-    // 清理跳过按钮
+  private static clearPlayerControls(): void {
     this.removeSkipButton();
-
-    // 清理标记层
     this.removeAdMarkers();
-
-    // 清理跳过提示
     this.removeSkipNotification();
-
-    // 移除事件监听器
     this.removeAutoSkipListener();
   }
 
@@ -242,50 +261,63 @@ class AdDetector {
       this.removeAutoSkipListener();
     }
 
-    const videoElement = await this.waitForVideo(run);
-    if (!videoElement || run.signal.aborted) return;
-    this.renderedMedia = {
-      part: run.part,
-      video: videoElement,
-      src: videoElement.currentSrc,
-      revision: this.mediaRevisions.get(videoElement) ?? 0,
-    };
-    this.createSkipButton(videoElement, run, hasAd);
-    if (hasAd) {
-      this.createAdMarkers(videoElement, run.signal);
-      // 置信度由检测及缓存读取各自按现有规则计算。
+    let autoSkip = false;
+    if (hasAd && result.isDetectionConfident) {
       const { autoSkipAd } = await chrome.storage.local.get({ autoSkipAd: false });
-      if (!run.signal.aborted && autoSkipAd && result.isDetectionConfident) {
-        this.setupAutoSkip(videoElement);
-      }
+      autoSkip = autoSkipAd;
     }
+    if (run.signal.aborted || this.activeRun !== run) return;
+    this.playerControls = { hasAd, autoSkip };
+    this.syncPlayerControls();
   }
 
-  /** 切 P 时播放器可能还在加载新媒体，等它报告当前分 P 的时长再绑定组件。 */
-  private static waitForVideo({ part, signal }: VideoRun): Promise<HTMLVideoElement | null> {
+  /** 当前分 P 的结果随播放器重建重新挂载，区间数据保留在检测器中。 */
+  public static syncPlayerControls(): void {
+    const run = this.activeRun;
+    const controls = this.playerControls;
+    if (!run || run.signal.aborted || !controls) return;
+
+    const { part } = run;
     const previous = this.renderedMedia;
-    const ready = (video: HTMLVideoElement | null): video is HTMLVideoElement => Boolean(
-      video && video.readyState >= HTMLMediaElement.HAVE_METADATA && Number.isFinite(video.duration)
+    const ready = (video: HTMLVideoElement): boolean =>
+      video.readyState >= HTMLMediaElement.HAVE_METADATA && Number.isFinite(video.duration)
       && !(previous?.video === video && previous.part.cid !== part.cid && previous.src === video.currentSrc
         && previous.revision === (this.mediaRevisions.get(video) ?? 0))
-      && (part.duration <= 0 || Math.abs(video.duration - part.duration) <= 2),
+      && (part.duration <= 0 || Math.abs(video.duration - part.duration) <= 2);
+    const video = Array.from(document.querySelectorAll('video')).find(
+      candidate => ready(candidate) && candidate.closest(this.PLAYER_SELECTOR)
     );
-    const current = document.querySelector('video');
-    if (ready(current)) return Promise.resolve(current);
+    if (!video) {
+      if (this.buttonContainer || this.adMarkerLayer || this.autoSkipVideo) this.clearPlayerControls();
+      return;
+    }
 
-    return new Promise(resolve => {
-      const finish = (video: HTMLVideoElement | null) => {
-        document.removeEventListener('loadedmetadata', onMetadata, true);
-        signal.removeEventListener('abort', onAbort);
-        resolve(video);
-      };
-      const onMetadata = (event: Event) => {
-        if (event.target instanceof HTMLVideoElement && ready(event.target)) finish(event.target);
-      };
-      const onAbort = () => finish(null);
-      document.addEventListener('loadedmetadata', onMetadata, true);
-      signal.addEventListener('abort', onAbort, { once: true });
-    });
+    const player = video.closest(this.PLAYER_SELECTOR)!;
+    const src = video.currentSrc;
+    const revision = this.mediaRevisions.get(video) ?? 0;
+    const mediaChanged = previous?.video !== video || previous.src !== src || previous.revision !== revision;
+    if (mediaChanged) {
+      this.clearPlayerControls();
+    }
+    this.renderedMedia = { part, video, src, revision };
+
+    const controlBar = player.querySelector('.bpx-player-control-bottom');
+    if ((this.buttonContainer?.parentElement ?? null) !== controlBar) {
+      this.removeSkipButton();
+      if (controlBar) this.createSkipButton(video, controlBar, run, controls.hasAd);
+    }
+
+    if (controls.hasAd) {
+      const progressWrap = this.findProgressWrap(player);
+      if ((this.adMarkerLayer?.parentElement ?? null) !== progressWrap) {
+        this.removeAdMarkers();
+        if (progressWrap) this.createAdMarkers(video, progressWrap, run.signal);
+      }
+    }
+
+    if (controls.autoSkip && this.autoSkipVideo !== video) {
+      this.setupAutoSkip(video);
+    }
   }
 
   /** 分 P 时长可能相近，用媒体加载次数区分播放器复用的同一个元素。 */
@@ -440,95 +472,14 @@ class AdDetector {
         }
       }
 
-      const playerInfo = await BilibiliService.getPlayerInfo(bvid, cid);
+      const { items, textByIndex: captions } = await run.getCaptions();
       if (signal.aborted) return;
-
-      // 获取字幕数据 - 统一的数据结构
-      let captions: Record<number, string> = {};
-      let captionsData: CaptionsData | null = null;
-
-      // 判断是否有官方字幕
-      if (playerInfo.subtitle?.subtitles?.length) {
-        // 有官方字幕 - 使用官方字幕
-        console.log('【VideoAdGuard】使用官方字幕进行检测');
-        const captionsUrl = 'https:' + playerInfo.subtitle.subtitles[0].subtitle_url;
-        captionsData = await BilibiliService.getCaptions(captionsUrl);
-
-        // 将官方字幕转换为统一格式
-        captionsData!.body.forEach((caption: CaptionItem, index: number) => {
-          captions[index] = caption.content;
-        });
-
-        console.log('【VideoAdGuard】官方字幕数据已加载:', {captions});
-      } else {
-        // 无官方字幕 - 尝试使用音频识别
-        const audioSettings = await chrome.storage.local.get(['enableAudioTranscription']);
-        if (audioSettings.enableAudioTranscription) {
-          console.log('【VideoAdGuard】无官方字幕，尝试音频识别');
-          try {
-            // 使用完整的音频处理和识别流程
-            const playUrlInfo = await BilibiliService.getPlayUrl(bvid, cid);
-            if (signal.aborted) return;
-            const result = await AudioService.processAndTranscribeAudio(playUrlInfo, {
-              responseFormat: 'verbose_json'
-            });
-
-            if (result) {
-              console.log('【VideoAdGuard】音频识别完成:', result.transcription.text);
-
-              // 将语音识别结果转换为统一的字幕格式
-              if (result.transcription.segments && Array.isArray(result.transcription.segments)) {
-                const uniqueSegments = result.transcription.segments.filter((segment: TranscriptionSegment, index: number) => {
-                  if (!segment.text || !segment.text.trim()) return false;
-                  // 检查是否与之前的分段有重复的文本内容
-                  const currentText = segment.text.trim();
-                  return !(result.transcription as TranscriptionResult).segments!.slice(0, index).some((prevSegment: TranscriptionSegment) =>
-                    prevSegment.text && prevSegment.text.trim() === currentText
-                  );
-                });
-
-                // 使用分段信息创建字幕数据，包含准确的时间信息
-                uniqueSegments.forEach((segment: TranscriptionSegment, index: number) => {
-                  if (segment.text && segment.text.trim()) {
-                    captions[index] = segment.text.trim();
-                  }
-                });
-
-                // 为音频识别创建准确的captionsData结构，使用Whisper提供的时间信息
-                captionsData = {
-                  body: uniqueSegments.map((segment: TranscriptionSegment) => ({
-                    content: segment.text?.trim() || '',
-                    from: segment.start || 0, // 使用Whisper提供的开始时间
-                    to: segment.end || 0,     // 使用Whisper提供的结束时间
-                    location: 2
-                  })).filter((item: { content: string }) => item.content) // 过滤掉空内容
-                };
-              } 
-              console.log('【VideoAdGuard】音频字幕数据已生成', {captions});
-            } else {
-              console.log('【VideoAdGuard】音频处理和识别失败');
-            }
-          } catch (error) {
-            if (signal.aborted) return;
-            console.log('【VideoAdGuard】音频识别失败:', error);
-            this.adDetectionResult =
-              (this.adDetectionResult ? this.adDetectionResult + ' | ' : '') +
-              normalizeErrorForUser(error, 'audio');
-          }
-        } else {
-          console.log('【VideoAdGuard】音频识别功能未启用');
-        }
-
-        if (signal.aborted) return;
-        // 如果最终没有获取到任何字幕数据
-        if (Object.keys(captions).length === 0) {
-          console.log('【VideoAdGuard】当前视频无字幕且无法进行音频识别，无法检测');
-          this.adDetectionResult = (this.adDetectionResult ? this.adDetectionResult + ' | ' : '') + '当前视频无字幕，无法检测';
-          return;
-        }
+      if (items.length === 0) {
+        console.log('【VideoAdGuard】当前视频无可用字幕，跳过广告检测');
+        this.adDetectionResult = (this.adDetectionResult ? this.adDetectionResult + ' | ' : '') + '当前视频无字幕，无法检测';
+        return;
       }
 
-      if (signal.aborted) return;
       // 限制模式处理逻辑
       let rawResult;
       if (isRestrictedMode && hasAdCondition) {
@@ -617,7 +568,7 @@ class AdDetector {
             }
           }
         }
-        const second_lists = this.index2second(mergedIndexLists, captionsData!.body);
+        const second_lists = this.index2second(mergedIndexLists, items);
 
         const isDetectionConfident = isAutoSkipConfident(second_lists, duration);
 
@@ -685,7 +636,7 @@ class AdDetector {
   }
 
   // 等待进度条容器加载的方法
-  private static waitForProgressWrap(): Element | null {
+  private static findProgressWrap(player: Element): Element | null {
     // 尝试多个可能的选择器
     const selectors = [
       '.bpx-player-progress-wrap',
@@ -695,7 +646,7 @@ class AdDetector {
     ];
 
     for (const selector of selectors) {
-      const element = document.querySelector(selector);
+      const element = player.querySelector(selector);
       if (element) {
         return element;
       }
@@ -704,53 +655,10 @@ class AdDetector {
     return null;
   }
 
-  // 带重试机制的创建广告标记层方法
-  private static createAdMarkersWithRetry(videoElement: HTMLVideoElement, signal: AbortSignal, retryCount: number): void {
-    if (signal.aborted) return;
-    const maxRetries = 5;
-
-    if (retryCount >= maxRetries) {
-      console.log('【VideoAdGuard】未找到进度条容器，放弃创建广告标记');
-      return;
-    }
-
-    const progressWrap = this.waitForProgressWrap();
-    if (!progressWrap) {
-      setTimeout(() => {
-        this.createAdMarkersWithRetry(videoElement, signal, retryCount + 1);
-      }, 2000); // 每次重试间隔2秒
-      return;
-    }
-
-    // 找到进度条容器，继续创建标记
-    this.createAdMarkersInternal(videoElement, progressWrap, signal);
-  }
-
-  // 创建广告标记层的方法
-  private static createAdMarkers(videoElement: HTMLVideoElement, signal: AbortSignal): void {
-
-    // 清除已有标记层
-    this.removeAdMarkers();
-
-    // 获取进度条容器，添加重试机制
-    const progressWrap = this.waitForProgressWrap();
-    if (!progressWrap) {
-      console.log('【VideoAdGuard】未找到进度条容器，尝试延迟创建广告标记');
-      // 延迟重试
-      setTimeout(() => {
-        this.createAdMarkersWithRetry(videoElement, signal, 0);
-      }, 1000);
-      return;
-    }
-
-    // 直接创建标记
-    this.createAdMarkersInternal(videoElement, progressWrap, signal);
-  }
-
   /**
-   * 内部创建广告标记的实际逻辑 (增强版：支持点击切换、拖动、调整大小)
+   * 在当前播放器的进度条上创建可点击和拖动的广告区间。
    */
-  private static createAdMarkersInternal(videoElement: HTMLVideoElement, progressWrap: Element, signal: AbortSignal): void {
+  private static createAdMarkers(videoElement: HTMLVideoElement, progressWrap: Element, signal: AbortSignal): void {
     // 创建广告标记层
     const adMarkerLayer = document.createElement('div');
     adMarkerLayer.className = 'ad-marker-layer10032'; // 添加唯一标识
@@ -923,32 +831,18 @@ class AdDetector {
     console.log('【VideoAdGuard】已创建交互式广告标记层');
   }
   
-  // 添加：移除广告标记层的方法
   private static removeAdMarkers(): void {
-    if (this.adMarkerLayer) {
-      this.adMarkerLayer.remove();
-      this.adMarkerLayer = null;
-    }
-    // 同时清理可能存在的其他标记层元素
-    document.querySelectorAll('.ad-marker-layer10032').forEach(element => {
-      element.remove();
-    });
+    this.adMarkerLayer?.remove();
+    this.adMarkerLayer = null;
   }
 
   // 创建跳过提示按钮的方法
-  private static createSkipNotification(message: string, rangeKey: string, skippedRanges: Set<string>, adRange: number[]): void {
+  private static createSkipNotification(videoElement: HTMLVideoElement, message: string, rangeKey: string, skippedRanges: Set<string>, adRange: number[]): void {
     // 移除已有的提示
     this.removeSkipNotification();
 
-    // 获取视频元素
-    const videoElement = document.querySelector('video') as HTMLVideoElement;
-    if (!videoElement) {
-      console.warn('【VideoAdGuard】未找到视频元素');
-      return;
-    }
-
     // 绑定到视频播放器主容器（整个播放器区域，确保即使进度条未激活也能显示）
-    const playerContainer = videoElement.closest('.bpx-player-container') || videoElement.parentElement;
+    const playerContainer = videoElement.closest(this.PLAYER_SELECTOR);
     if (!playerContainer) {
       console.warn('【VideoAdGuard】未找到播放器容器');
       return;
@@ -1064,17 +958,7 @@ class AdDetector {
     return `${hour > 0 ? hour + ':' : ''}${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
   }
 
-  private static createSkipButton(videoElement: HTMLVideoElement, { part, signal }: VideoRun, hasAd: boolean) {
-    // 移除已有的跳过按钮
-    this.removeSkipButton();
-
-    // 绑定到播放器控制栏（进度条上方）
-    const controlBar = document.querySelector('.bpx-player-control-bottom');
-    if (!controlBar) {
-      console.warn("【VideoAdGuard】未找到播放器控制栏");
-      return;
-    };
-
+  private static createSkipButton(videoElement: HTMLVideoElement, controlBar: Element, { part, signal }: VideoRun, hasAd: boolean) {
     // 创建按钮容器
     const buttonContainer = document.createElement('div');
     buttonContainer.className = 'button-container10032';
@@ -1118,11 +1002,6 @@ class AdDetector {
       skipButton.style.background = 'rgba(0, 0, 0, 0.8)';
       skipButton.style.borderColor = 'rgba(255, 255, 255, 0.3)';
     });
-
-    // 保存引用
-    if (hasAd) {
-      this.skipButtonElement = skipButton;
-    }
 
     // 创建反馈按钮（与跳过按钮样式一致，正方形）
     const feedbackButton = document.createElement('button');
@@ -1184,15 +1063,13 @@ class AdDetector {
       });
     });
 
-    // 保存反馈按钮引用
-    this.feedbackButtonElement = feedbackButton;
-
     // 按顺序添加按钮（跳过按钮在左，反馈按钮在右）
     if (hasAd) {
       buttonContainer.appendChild(skipButton);
     }
     buttonContainer.appendChild(feedbackButton);
     controlBar.appendChild(buttonContainer);
+    this.buttonContainer = buttonContainer;
 
     // 点击跳过按钮
     if (hasAd) {
@@ -1237,21 +1114,8 @@ class AdDetector {
 
   // 移除跳过按钮的方法
   private static removeSkipButton(): void {
-    if (this.skipButtonElement) {
-      this.skipButtonElement.remove();
-      this.skipButtonElement = null;
-    }
-    if (this.feedbackButtonElement) {
-      this.feedbackButtonElement = null;
-    }
-    // 同时清理可能存在的其他跳过按钮元素
-    document.querySelectorAll('.skip-ad-button10032').forEach(element => {
-      element.remove();
-    });
-    // 清理按钮容器
-    document.querySelectorAll('.button-container10032').forEach(element => {
-      element.remove();
-    });
+    this.buttonContainer?.remove();
+    this.buttonContainer = null;
   }
 
   // 设置自动跳过监听器的方法
@@ -1282,7 +1146,7 @@ class AdDetector {
           if (timeToAdStart > 0 && timeToAdStart <= 3 && !notifiedRanges.has(rangeKey)) {
             // 显示即将跳过的提示按钮
             const message = `即将跳过广告 (点击取消跳过)`;
-            this.createSkipNotification(message, rangeKey, skippedRanges, [start, end]);
+            this.createSkipNotification(videoElement, message, rangeKey, skippedRanges, [start, end]);
             notifiedRanges.add(rangeKey);
           }
 
@@ -1343,7 +1207,7 @@ class AIScriptDetector {
     return this.badge === badge && !badge.hasManualLabel;
   }
 
-  public static async analyze({ part, info: videoInfo, signal }: VideoRun) {
+  public static async analyze({ part, info: videoInfo, signal, getCaptions }: VideoRun) {
     const { bvid, cid, page } = part;
     const badge = new AiScriptBadge(part);
     this.badge = badge;
@@ -1385,27 +1249,15 @@ class AIScriptDetector {
         return;
       }
 
-      const playerInfo = await BilibiliService.getPlayerInfo(bvid, cid);
-      if (!this.canScore(badge)) return;
-      if (!playerInfo.subtitle?.subtitles?.length) {
-        console.log('【VideoAdGuard】AI 感评分：视频无字幕，跳过');
-        return;
-      }
+      const { textByIndex } = await getCaptions();
+      if (signal.aborted || !this.canScore(badge)) return;
 
-      const captionsUrl = 'https:' + playerInfo.subtitle.subtitles[0].subtitle_url;
-      const captionsData = await BilibiliService.getCaptions(captionsUrl);
-      const captions: Record<number, string> = {};
-      captionsData.body.forEach((caption: CaptionItem, index: number) => {
-        captions[index] = caption.content;
-      });
-
-      const sample = sampleScriptText(captions);
+      const sample = sampleScriptText(textByIndex);
       if (!sample) {
         console.log('【VideoAdGuard】AI 感评分：字幕内容为空，跳过');
         return;
       }
 
-      if (!this.canScore(badge)) return;
       console.log('【VideoAdGuard】开始 AI 感评分（标题+简介+字幕抽样）');
       const result = await AIService.detectAIScript({
         title: part.title,
@@ -1528,7 +1380,17 @@ async function refreshVideoPage(force = false) {
     if (signal.aborted) return;
     const part = BilibiliService.resolveVideoPart(bvid, page, info);
     console.log(`【VideoAdGuard】当前分 P: ${bvid} P${page}（cid ${part.cid}）`);
-    const run = { part, info, signal };
+    // 两个检测器各自检查缓存，首次需要字幕时才为当前分 P 启动共享请求。
+    let captionsRequest: Promise<VideoCaptions> | undefined;
+    const run: VideoRun = {
+      part,
+      info,
+      signal,
+      getCaptions: () => captionsRequest ??= loadCaptionItems(part, signal).then(items => ({
+        items,
+        textByIndex: Object.fromEntries(items.map((item, index) => [index, item.content])),
+      })),
+    };
     if (featureFlags.enableAdDetection) void AdDetector.analyze(run);
     else AdDetector.clear();
     void AIScriptDetector.analyze(run);
@@ -1553,11 +1415,16 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 function onVideoPageChange() {
   void refreshVideoPage();
+  AdDetector.syncPlayerControls();
 }
 
 window.addEventListener('load', onVideoPageChange);
 window.addEventListener('popstate', onVideoPageChange);
 document.addEventListener('loadstart', onVideoPageChange, true);
-document.addEventListener('loadedmetadata', event => AdDetector.recordVideoMetadata(event), true);
+document.addEventListener('loadedmetadata', event => {
+  if (!(event.target instanceof HTMLVideoElement)) return;
+  AdDetector.recordVideoMetadata(event);
+  onVideoPageChange();
+}, true);
 new MutationObserver(onVideoPageChange).observe(document, { subtree: true, childList: true });
 onVideoPageChange();
