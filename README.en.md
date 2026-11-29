@@ -9,6 +9,10 @@
 </p>
 
 <p align="center">
+  <strong><a href="https://vag.xiaobaozi.cn/">Project website · vag.xiaobaozi.cn</a></strong>
+</p>
+
+<p align="center">
   <img alt="version" src="https://img.shields.io/badge/version-v2.0.0-blue" />
   <img alt="license" src="https://img.shields.io/badge/license-GPL--2.0-green" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white" />
@@ -36,9 +40,7 @@
   </a>
 </p>
 
-<p align="center">
-  <video src="https://raw.githubusercontent.com/ZeroTang05/VideoAdGuard/main/docs/assets/demo.mp4" controls muted loop playsinline width="800"></video>
-</p>
+https://github.com/user-attachments/assets/6cac8088-c9ff-4f3a-b33c-bfd5d0ed7754
 
 <details>
   <summary>View the GIF preview</summary>
@@ -109,7 +111,7 @@
 ### Extension settings
 
 <p align="center">
-  <img src="docs/assets/setting.png" alt="VideoAdGuard extension settings for detection, model configuration, and speech recognition" width="432" />
+  <img src="docs/assets/setting.png" alt="VideoAdGuard extension settings for detection, model configuration, and speech recognition" width="320" />
 </p>
 
 ## Quick start

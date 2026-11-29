@@ -9,6 +9,10 @@
 </p>
 
 <p align="center">
+  <strong><a href="https://vag.xiaobaozi.cn/">项目官网 · vag.xiaobaozi.cn</a></strong>
+</p>
+
+<p align="center">
   <img alt="version" src="https://img.shields.io/badge/version-v2.0.0-blue" />
   <img alt="license" src="https://img.shields.io/badge/license-GPL--2.0-green" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white" />
@@ -36,9 +40,7 @@
   </a>
 </p>
 
-<p align="center">
-  <video src="https://raw.githubusercontent.com/ZeroTang05/VideoAdGuard/main/docs/assets/demo.mp4" controls muted loop playsinline width="800"></video>
-</p>
+https://github.com/user-attachments/assets/6cac8088-c9ff-4f3a-b33c-bfd5d0ed7754
 
 <details>
   <summary>查看 GIF 兼容预览</summary>
@@ -109,7 +111,7 @@
 ### 设置界面
 
 <p align="center">
-  <img src="docs/assets/setting.png" alt="VideoAdGuard 扩展设置，包括检测开关、模型配置和语音识别" width="432" />
+  <img src="docs/assets/setting.png" alt="VideoAdGuard 扩展设置，包括检测开关、模型配置和语音识别" width="320" />
 </p>
 
 ## 快速开始
@@ -240,10 +242,10 @@ npm run build
 
 ## Star History
 
-<a href="https://www.star-history.com/#ZeroTang05/videoadguard&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ZeroTang05/videoadguard&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=ZeroTang05/videoadguard&type=Date" />
-    <img alt="VideoAdGuard Star History" src="https://api.star-history.com/svg?repos=ZeroTang05/videoadguard&type=Date" />
-  </picture>
+<a href="https://www.star-history.com/?type=date&repos=ZeroTang05%2Fvideoadguard">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=ZeroTang05/videoadguard&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=ZeroTang05/videoadguard&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=ZeroTang05/videoadguard&type=date&legend=top-left" />
+ </picture>
 </a>
