@@ -40,7 +40,7 @@
   </a>
 </p>
 
-https://github.com/user-attachments/assets/6cac8088-c9ff-4f3a-b33c-bfd5d0ed7754
+https://github.com/user-attachments/assets/e0c67cae-95e4-49bf-9cf4-72d201c9a7f4
 
 <details>
   <summary>View the GIF preview</summary>
