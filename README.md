@@ -236,6 +236,10 @@ npm run build
   <img src="https://contrib.rocks/image?repo=ZeroTang05/VideoAdGuard" alt="VideoAdGuard 贡献者" />
 </a>
 
+### 致谢
+
+感谢 [LINUX DO 社区](https://linux.do/) 对 VideoAdGuard 的支持。
+
 ## License
 
 本项目采用 [GPL-2.0](./LICENSE) 许可证开源。
