@@ -171,7 +171,7 @@ export async function invokeWithSystemOne(payload: LLMInvokePayload, settings: R
     baseURL: getSystemOneSdkBaseUrl(settings.baseUrl),
     defaultHeaders: findSystemOnePreset(settings.baseUrl)?.headers,
     dangerouslyAllowBrowser: true,
-    timeout: 30_000,
+    timeout: 120_000,
     retry: { maxRetries: 0 },
   });
   if (task.kind === 'detect_ai_script') {
