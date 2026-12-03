@@ -35,6 +35,7 @@ const SDK_OPTIONS: SDKPreset[] = [
   { value: 'custom_fetch', label: '自定义 Fetch' },
 ];
 
+
 const SDK_PRESETS: Record<LLMProvider, BaseUrlPreset[]> = {
   system_one: SYSTEM_ONE_PRESETS,
   openai: [
@@ -98,7 +99,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const messageDiv = document.getElementById('message') as HTMLDivElement;
   const resultDiv = document.getElementById('result') as HTMLDivElement;
   const enableAdDetectionCheckbox = document.getElementById('enableAdDetection') as HTMLInputElement;
-  const enableAiDetectionCheckbox = document.getElementById('enableAiDetection') as HTMLInputElement;
+  const enableAiScriptDetectionCheckbox = document.getElementById('enableAiScriptDetection') as HTMLInputElement;
+  const enableAiCommentBlockingCheckbox = document.getElementById('enableAiCommentBlocking') as HTMLInputElement;
   const autoSkipAdCheckbox = document.getElementById('autoSkipAd') as HTMLInputElement;
   const restrictedModeCheckbox = document.getElementById('restrictedMode') as HTMLInputElement;
   const togglePasswordBtn = document.getElementById('toggleApiKey') as HTMLInputElement;
@@ -114,7 +116,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const titleElement = document.querySelector('h3') as HTMLHeadingElement | null;
 
   enableAdDetectionCheckbox.checked = true;
-  enableAiDetectionCheckbox.checked = true;
+  enableAiScriptDetectionCheckbox.checked = true;
+  enableAiCommentBlockingCheckbox.checked = true;
   autoSkipAdCheckbox.checked = true;
 
   let apiKeysByBaseUrl: Record<string, string> = {};
@@ -256,7 +259,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const apiKey = apiKeyInput.value.trim();
     const model = modelInput.value.trim();
     const enableAdDetection = enableAdDetectionCheckbox.checked;
-    const enableAiDetection = enableAiDetectionCheckbox.checked;
+    const enableAiScriptDetection = enableAiScriptDetectionCheckbox.checked;
+    const enableAiCommentBlocking = enableAiCommentBlockingCheckbox.checked;
     const enableLocalOllama = provider === 'custom_fetch';
     const autoSkipAd = autoSkipAdCheckbox.checked;
     const restrictedMode = restrictedModeCheckbox.checked;
@@ -284,9 +288,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         apiKeysByBaseUrl: encryptedApiKeysByBaseUrl,
         model,
         modelsByBaseUrl,
-        enableExtension: enableAdDetection || enableAiDetection,
+        enableExtension: enableAdDetection || enableAiScriptDetection || enableAiCommentBlocking,
         enableAdDetection,
-        enableAiDetection,
+        enableAiScriptDetection,
+        enableAiCommentBlocking,
         enableLocalOllama,
         autoSkipAd,
         restrictedMode,
@@ -311,7 +316,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const allCheckboxes = [
     enableAdDetectionCheckbox,
-    enableAiDetectionCheckbox,
+    enableAiScriptDetectionCheckbox,
+    enableAiCommentBlockingCheckbox,
     autoSkipAdCheckbox,
     restrictedModeCheckbox,
     enableAudioTranscriptionCheckbox,
@@ -485,6 +491,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     'enableExtension',
     'enableAdDetection',
     'enableAiDetection',
+    'enableAiScriptDetection',
+    'enableAiCommentBlocking',
     'enableLocalOllama',
     'autoSkipAd',
     'restrictedMode',
@@ -521,13 +529,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const featureFlags = resolveFeatureFlags(settings as Record<string, unknown>);
   enableAdDetectionCheckbox.checked = featureFlags.enableAdDetection;
-  enableAiDetectionCheckbox.checked = featureFlags.enableAiDetection;
+  enableAiScriptDetectionCheckbox.checked = featureFlags.enableAiScriptDetection;
+  enableAiCommentBlockingCheckbox.checked = featureFlags.enableAiCommentBlocking;
   updateAdDetectionControls();
-  if (typeof settings.enableAdDetection !== 'boolean' || typeof settings.enableAiDetection !== 'boolean') {
+  if (typeof settings.enableAdDetection !== 'boolean' || typeof settings.enableAiScriptDetection !== 'boolean'
+    || typeof settings.enableAiCommentBlocking !== 'boolean') {
     await chrome.storage.local.set({
       enableExtension: featureFlags.pluginEnabled,
       enableAdDetection: featureFlags.enableAdDetection,
-      enableAiDetection: featureFlags.enableAiDetection,
+      enableAiScriptDetection: featureFlags.enableAiScriptDetection,
+      enableAiCommentBlocking: featureFlags.enableAiCommentBlocking,
     });
   }
 

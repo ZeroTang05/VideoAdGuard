@@ -1,6 +1,5 @@
 /**
- * 内存限流：与 worker/src/rateLimit.ts 语义一致（按 IP+端点分桶）。
- * 两个部署单元需同步修改。自建服务器重启即清零，与 Cloudflare 版行为相同。
+ * API 网关进程内限流，按 IP、安装、接口或整个网关分桶。
  */
 
 export interface RateLimitConfig {
@@ -20,7 +19,7 @@ export const RATE_LIMITS: Record<string, RateLimitConfig> = {
   saveAiScript: { windowMs: 60_000, max: 10 },
   getBatch: { windowMs: 1000, max: 2 },
   getAiCommentBlocklist: { windowMs: 10_000, max: 2 },
-  saveAiCommentBlocklist: { windowMs: 60_000, max: 20 },
+  saveAiCommentBlocklist: { windowMs: 60_000, max: 8 },
 };
 
 const RATE_LIMIT_CLEANUP_INTERVAL = 100;

@@ -14,6 +14,7 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 
 ENV PORT=8787
+ENV NODE_ENV=production
 ENV DB_PATH=/data/cache.lmdb
 EXPOSE 8787
 

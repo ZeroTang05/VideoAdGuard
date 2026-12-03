@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-v2.0.0-blue" />
+  <img alt="version" src="https://img.shields.io/badge/version-v2.0.1-blue" />
   <img alt="license" src="https://img.shields.io/badge/license-GPL--2.0-green" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white" />
   <img alt="Bilibili" src="https://img.shields.io/badge/platform-Bilibili-fb7299" />
@@ -95,7 +95,7 @@ https://github.com/user-attachments/assets/e0c67cae-95e4-49bf-9cf4-72d201c9a7f4
 - **本地即时反馈**：广告区间、AI 文案标注和 AI 评论屏蔽都会先在页面上立即生效。
 - **社区共享结果**：检测结果和用户反馈会在后台同步，减少重复识别和重复提交。
 - **模型选择自由**：支持 OpenAI 兼容、Anthropic 兼容、System One 和自定义 Fetch 接口，也支持本地 Ollama、LM Studio、vLLM 等模型。
-- **保留控制权**：广告检测和 AI 检测可以分别开关，AI 评论屏蔽可以单独关闭。
+- **保留控制权**：广告检测、AI 文案检测和 AI 评论屏蔽分别提供独立开关。
 - **UP 主白名单**：可以将信任的 UP 主加入白名单，跳过对其视频的检测。
 
 ## 安装
@@ -121,6 +121,8 @@ https://github.com/user-attachments/assets/e0c67cae-95e4-49bf-9cf4-72d201c9a7f4
 3. 打开 B 站视频。插件会根据当前开关执行广告检测、视频 AI 文案检测和 AI 评论屏蔽。
 4. 检测到广告后，播放器右下角会出现「跳过广告」，进度条上会显示广告区间。
 
+插件会自动注册当前安装的签名身份，用于查询社区缓存和提交共享反馈。
+
 完整界面说明请查看[使用教程](https://videoadguard.xiaobaozi.cn/guide/)。
 
 ## 三类反馈
@@ -141,16 +143,19 @@ https://github.com/user-attachments/assets/e0c67cae-95e4-49bf-9cf4-72d201c9a7f4
 ### AI 评论
 
 - 在 B 站视频评论区打开目标评论右侧的「⋯」菜单。
-- 点击「疑似 AI 评论」。评论会立即折叠，提交无需登录、输入理由或填写 UID。
-- 首次有效提交就会进入共享名单，其他用户同步名单后会自动屏蔽该作者的评论。
+- 点击「疑似 AI 评论」，该作者的评论会立即在本机折叠。
+- 扩展会提交所选评论的编号、作者 UID 和原文。TXY 后端核对 B 站原文并通过模型复核后，立即将作者加入共享名单。
 
 三类反馈都会先更新页面，网络请求在后台完成。
 
 ## 最近更新
 
+- **v2.0.1**
+  - 共享缓存与反馈统一接入自建 TXY 网关，采用本地 P-256 安装签名鉴权并兼容 Cloudflare Worker 历史归档。
+  - AI 评论共享举报改为服务端独立向 B 站核对原文、昵称与账号 LV 等级，经模型复核通过后发布共享名单，并拆分细化扩展内的功能开关。
 - **v2.0.0**
   - B 站视频卡片支持展示广告标签和 AI 感评分，播放页支持手动标注视频文案。
-  - 从 B 站评论菜单标记「疑似 AI 评论」，立即折叠该作者的评论。首条有效反馈会纳入共享名单。
+  - 从 B 站评论菜单标记「疑似 AI 评论」，立即折叠该作者的评论。
   - 广告检测和 AI 检测可分别开关。无字幕视频可让广告检测和 AI 文案检测共用一次 Groq Whisper 转录。
   - 广告检测与 AI 文案结果按分 P 缓存。播放器重新加载后会恢复广告区间和跳过控件。
   - 广告、文案和评论反馈即时生效，后台同步。API 密钥加密保存在本地，并新增图文使用教程。
@@ -200,6 +205,7 @@ https://github.com/user-attachments/assets/e0c67cae-95e4-49bf-9cf4-72d201c9a7f4
 
 - API 密钥只保存在本地，不会上传到 VideoAdGuard 服务端。
 - 云端共享服务只接收检测结果和用户主动提交的反馈所需数据。
+- 共享评论举报会把所选评论原文交给服务端配置的模型复核，新增举报通过复核后发布相应作者 UID。旧版已发布的作者名单沿用。
 - 使用本地 Ollama、LM Studio 或 vLLM 时，字幕和音频可以留在本机处理。
 - 详细说明请查看[隐私政策](https://videoadguard.xiaobaozi.cn/privacy/)。
 

@@ -29,33 +29,31 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
-async function loadOrCreateStorageKey(): Promise<CryptoKey> {
+/** 跨扩展页面与后台原子读取或创建本地密钥。 */
+export async function loadOrCreateLocalKey<T>(
+  id: string, isKey: (value: unknown) => value is T, generate: () => Promise<T>,
+): Promise<T> {
   const database = await openDatabase();
   try {
     const storedKey = await new Promise<unknown>((resolve, reject) => {
       const transaction = database.transaction(KEY_STORE_NAME, 'readonly');
-      const request = transaction.objectStore(KEY_STORE_NAME).get(STORAGE_KEY_ID);
+      const request = transaction.objectStore(KEY_STORE_NAME).get(id);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error || new Error('无法读取本地加密密钥'));
     });
 
-    if (storedKey instanceof CryptoKey) return storedKey;
-
-    const generatedKey = await crypto.subtle.generateKey(
-      { name: 'AES-GCM', length: 256 },
-      false,
-      ['encrypt', 'decrypt'],
-    );
+    if (isKey(storedKey)) return storedKey;
+    const generatedKey = await generate();
 
     // 设置页与后台可能同时初始化。读写事务保证只保存其中一个密钥。
-    return await new Promise<CryptoKey>((resolve, reject) => {
+    return await new Promise<T>((resolve, reject) => {
       const transaction = database.transaction(KEY_STORE_NAME, 'readwrite');
       const store = transaction.objectStore(KEY_STORE_NAME);
-      const request = store.get(STORAGE_KEY_ID);
-      let key = generatedKey;
+      const request = store.get(id);
+      let key: T = generatedKey;
       request.onsuccess = () => {
-        if (request.result instanceof CryptoKey) key = request.result;
-        else store.put(key, STORAGE_KEY_ID);
+        if (isKey(request.result)) key = request.result;
+        else store.put(key, id);
       };
       transaction.oncomplete = () => resolve(key);
       transaction.onabort = () => reject(transaction.error || new Error('无法保存本地加密密钥'));
@@ -67,7 +65,11 @@ async function loadOrCreateStorageKey(): Promise<CryptoKey> {
 
 function getStorageKey(): Promise<CryptoKey> {
   if (!storageKeyPromise) {
-    storageKeyPromise = loadOrCreateStorageKey().catch((error) => {
+    storageKeyPromise = loadOrCreateLocalKey(
+      STORAGE_KEY_ID,
+      (value): value is CryptoKey => value instanceof CryptoKey,
+      () => crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']),
+    ).catch((error) => {
       storageKeyPromise = null;
       throw error;
     });

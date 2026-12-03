@@ -860,7 +860,7 @@
         <section class="guide-section" id="comment-feedback">
             <div class="section-intro">
                 <h2>AI 评论检测与反馈</h2>
-                <p>评论屏蔽入口放在 B 站原生评论菜单中。提交不需要登录，不需要输入理由，也不需要填写 UID。</p>
+                <p>在 B 站原生评论菜单中可立即屏蔽疑似 AI 评论，并向 TXY 共享服务提交所选评论供复核。</p>
             </div>
             <div class="guide-panel">
                 <div class="guide-copy">
@@ -870,7 +870,7 @@
                         <li>打开目标评论右侧的「⋯」菜单。</li>
                         <li>点击菜单底部的「疑似 AI 评论」。</li>
                         <li>当前作者的评论会立即折叠。</li>
-                        <li>首次有效提交会立即进入共享名单。</li>
+                        <li>后端核对原文并完成模型复核，复核通过后作者立即进入共享名单。</li>
                     </ol>
                     <div class="note">屏蔽按评论作者 UID 生效。折叠主评论时，其他用户的楼中楼回复会保留。</div>
                 </div>
@@ -924,8 +924,8 @@
                     <p>广告检测完成后按钮才会出现。你可以等待检测结束，或检查模型 API 是否已经配置并可用。</p>
                 </details>
                 <details>
-                    <summary>两个功能开关分别控制什么？</summary>
-                    <p>开启广告检测会执行广告检测和视频 AI 文案检测。开启 AI 检测会执行视频 AI 文案检测和 AI 评论屏蔽。两项都关闭时，插件停止这些检测功能。</p>
+                    <summary>三个功能开关分别控制什么？</summary>
+                    <p>广告检测控制植入广告识别和标签。AI 文案检测控制视频 AI 感评分与文案标签。AI 评论屏蔽控制本机屏蔽、共享名单同步和评论举报。</p>
                 </details>
                 <details>
                     <summary>为什么 AI 文案没有显示？</summary>

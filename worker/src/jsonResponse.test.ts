@@ -4,27 +4,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-
-function jsonResponse(
-  data: unknown,
-  status = 200,
-  extraHeaders?: Record<string, string>
-): Response {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, X-Client-Version',
-      ...extraHeaders,
-    },
-  });
-}
-
-function errorResponse(message: string, status = 400): Response {
-  return jsonResponse({ success: false, error: message }, status);
-}
+import { errorResponse, jsonResponse } from './index';
 
 describe('JSON Response Building', () => {
   describe('jsonResponse', () => {
@@ -43,11 +23,12 @@ describe('JSON Response Building', () => {
       expect(response.headers.get('Content-Type')).toBe('application/json');
     });
 
-    it('includes CORS headers', () => {
+    it('允许旧插件跨域访问并禁用共享缓存', () => {
       const response = jsonResponse({ data: 'test' });
       expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
       expect(response.headers.get('Access-Control-Allow-Methods')).toBe('GET, POST, OPTIONS');
       expect(response.headers.get('Access-Control-Allow-Headers')).toBe('Content-Type, X-Client-Version');
+      expect(response.headers.get('Cache-Control')).toBe('no-store');
     });
 
     it('merges extra headers', () => {

@@ -1,8 +1,8 @@
 {
   "name": "videoadguard-cache-server",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
-  "description": "自建缓存服务：API 与 Cloudflare Worker 版完全对齐，部署在自己的服务器上作为第二后端",
+  "description": "共享 API 网关：安装签名鉴权、检测缓存与 AI 评论复核",
   "scripts": {
     "build": "tsc",
     "start": "node dist/index.js",
@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.92.0",
     "express": "^5.1.0",
     "lmdb": "^3.5.11"
   },

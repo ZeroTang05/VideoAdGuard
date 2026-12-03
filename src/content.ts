@@ -1278,6 +1278,7 @@ class AIScriptDetector {
         source: 'local' as const,
       };
       await AiScriptCacheService.save(bvid, cid, record);
+      if (!this.canScore(badge)) return;
 
       // 异步上传云端共享（不 await，不阻塞显示）
       void CloudCacheService.saveRemoteAIScript(part, {
@@ -1324,6 +1325,7 @@ chrome.runtime.onMessage.addListener((request, _sender, sendResponse) => {
 
 // 统一处理初次进入、同 BV 切 P、前进后退和自动连播的地址变化。
 let lastUrl = '';
+let refreshSequence = 0;
 let activeRoute: { bvid: string; page: number; controller: AbortController } | null = null;
 let videoInfoRequest: { bvid: string; info: ReturnType<typeof BilibiliService.getVideoInfo> } | undefined;
 
@@ -1345,6 +1347,7 @@ async function refreshVideoPage(force = false) {
   }
   if (!force && activeRoute && route?.bvid === activeRoute.bvid && route.page === activeRoute.page) return;
 
+  const sequence = ++refreshSequence;
   activeRoute?.controller.abort();
   if (activeRoute) {
     AdDetector.clear(!route);
@@ -1352,7 +1355,8 @@ async function refreshVideoPage(force = false) {
   }
   activeRoute = null;
   const featureFlags = await loadFeatureFlags();
-  if (!featureFlags.pluginEnabled) {
+  if (sequence !== refreshSequence) return;
+  if (!featureFlags.enableAdDetection && !featureFlags.enableAiScriptDetection) {
     if (!route) {
       videoInfoRequest = undefined;
       void VideoCardAnnotator.refresh();
@@ -1393,7 +1397,7 @@ async function refreshVideoPage(force = false) {
     };
     if (featureFlags.enableAdDetection) void AdDetector.analyze(run);
     else AdDetector.clear();
-    void AIScriptDetector.analyze(run);
+    if (featureFlags.enableAiScriptDetection) void AIScriptDetector.analyze(run);
   } catch (error) {
     if (signal.aborted) return;
     videoInfoRequest = undefined;
@@ -1404,7 +1408,8 @@ async function refreshVideoPage(force = false) {
 
 let featureRefreshTimer: number | null = null;
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'local' || !('enableExtension' in changes || 'enableAdDetection' in changes || 'enableAiDetection' in changes)) return;
+  if (area !== 'local' || !('enableExtension' in changes || 'enableAdDetection' in changes
+    || 'enableAiDetection' in changes || 'enableAiScriptDetection' in changes)) return;
   if (featureRefreshTimer !== null) return;
   featureRefreshTimer = window.setTimeout(() => {
     featureRefreshTimer = null;

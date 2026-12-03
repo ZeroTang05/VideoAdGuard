@@ -20,6 +20,7 @@ yarn.lock
 
 # VSCode settings
 .vscode/
+.DS_Store
 
 android/
 dev-docs/

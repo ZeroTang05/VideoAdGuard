@@ -1,6 +1,6 @@
 /**
  * VideoAdGuard 自建缓存服务：提供共享缓存及人工文案标注。
- * 部署在自己的服务器上作为第二后端（双写/兜底读），规避 Cloudflare 免费层限额。
+ * 扩展的所有共享请求从这里鉴权，旧 Worker 缓存只通过归档读取入口访问。
  *
  * 路由：
  *   GET  /api/cache/:bvid    - 查询广告缓存（仅返回 accurate 记录）
@@ -13,7 +13,9 @@
  */
 
 import express from 'express';
-import { AI_SCRIPT_KV_PREFIX, countAiCommentReport, kvGet, kvPut, initDb, listSharedAiCommentUids } from './db';
+import { AI_SCRIPT_KV_PREFIX, kvGet, kvPut, initDb, listSharedAiCommentUids } from './db';
+import { apiError, enrollment, protectedApi } from './api-access';
+import { postCommentReview } from './comment-review';
 import { maybeCleanupRateLimit, checkRateLimit, RATE_LIMITS } from './rateLimit';
 import { AI_SCRIPT_LABEL_PREFIX, isValidCid, mergePartCache, PartCache, readLabelCache, selectVideoRecord } from './part-cache';
 import {
@@ -21,7 +23,6 @@ import {
   AiScriptRecord,
   DATA_VERSION,
   MAX_BATCH_BVIDS,
-  MAX_BODY_SIZE,
   isValidBvid,
   validateAiScriptBody,
   validateSaveBody,
@@ -31,21 +32,17 @@ const app = express();
 const PORT = Number(process.env.PORT) || 8787;
 const BIND_ADDRESS = process.env.CACHE_BIND_ADDRESS || undefined;
 
-// JSON 解析与体积限制（与 Worker 的 content-length 检查一致）
-app.use(express.json({ limit: MAX_BODY_SIZE }));
-
-// CORS：客户端走 background 请求不受 CORS 约束，但保持与 Worker 相同的响应头
-app.use((req, res, next) => {
-  res.set({
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, X-Client-Version',
-  });
-  if (req.method === 'OPTIONS') {
-    res.status(204).end();
-    return;
-  }
+// 只信任运维明确配置的反代地址。反代必须覆盖客户端提交的代理头。
+if (process.env.CACHE_TRUST_PROXY) app.set('trust proxy', process.env.CACHE_TRUST_PROXY);
+app.disable('x-powered-by');
+app.use(['/auth', '/api'], (req, res, next) => {
+  if (process.env.NODE_ENV === 'production' && !req.secure) return apiError(res, 426, '共享服务需要 HTTPS');
   next();
+});
+app.use('/auth', enrollment);
+app.use('/api', protectedApi);
+app.get('/api/session', (_req, res) => {
+  res.json({ success: true });
 });
 
 function errorResponse(res: express.Response, message: string, status = 400): void {
@@ -177,7 +174,7 @@ app.post(['/api/ai-script-label', '/api/ai-script-label/part'], (req, res) => {
   res.json({ success: true, data: { bvid, cid, isAiScript } });
 });
 
-// 客户端只下载已发布名单，同一个 UID 的每次有效 POST 都独立计数。
+// 客户端下载已发布的共享名单。
 app.get('/api/ai-comment-blocklist', (req, res) => {
   maybeCleanupRateLimit();
   if (!checkRateLimit(`ai-comment:get:${req.ip}`, RATE_LIMITS.getAiCommentBlocklist)) {
@@ -186,16 +183,12 @@ app.get('/api/ai-comment-blocklist', (req, res) => {
   res.json({ success: true, data: { uids: listSharedAiCommentUids() } });
 });
 
-app.post('/api/ai-comment-blocklist', (req, res) => {
+app.post('/api/ai-comment-blocklist', async (req, res) => {
   maybeCleanupRateLimit();
   if (!checkRateLimit(`ai-comment:save:${req.ip}`, RATE_LIMITS.saveAiCommentBlocklist)) {
     return errorResponse(res, '请求过于频繁', 429);
   }
-  const uid: unknown = req.body?.uid;
-  if (typeof uid !== 'string' || !/^[1-9]\d{0,19}$/.test(uid)) {
-    return errorResponse(res, '无效的评论者 UID');
-  }
-  res.json({ success: true, data: { uid, ...countAiCommentReport(uid) } });
+  await postCommentReview(req, res);
 });
 
 // POST /api/batch：批量查询广告与 AI 感评分（首页卡片标注用）
@@ -246,9 +239,45 @@ app.post('/api/batch', (req, res) => {
   res.json({ success: true, data });
 });
 
+/** 通过公共 Worker 读取历史缓存，客户端请求仍由网关验签和限流。 */
+app.use('/api/archive', async (req, res) => {
+  const get = req.method === 'GET' && /^\/(?:cache|ai-script)\/BV1[0-9A-Za-z]{8,20}$/.test(req.path);
+  const batch = req.method === 'POST' && req.path === '/batch';
+  if (!get && !batch) return apiError(res, 404, '未找到归档接口');
+  const url = new URL(`/api${req.path}`, process.env.CACHE_WORKER_ORIGIN || 'https://videoadguard-api.0100320.xyz');
+  if (url.protocol !== 'https:') return apiError(res, 503, '归档服务需要 HTTPS');
+  if (get && req.query.parts === '1') url.searchParams.set('parts', '1');
+  if (batch) {
+    const ids: unknown = req.body?.bvids;
+    if (!Array.isArray(ids) || ids.length === 0 || ids.length > MAX_BATCH_BVIDS || ids.some(id => !isValidBvid(id))) {
+      return apiError(res, 400, '无效的批量查询');
+    }
+  }
+  try {
+    const body = batch ? JSON.stringify({ bvids: req.body.bvids }) : '';
+    const response = await fetch(url, {
+      method: req.method,
+      headers: { 'Content-Type': 'application/json' },
+      body: batch ? body : undefined,
+      redirect: 'error',
+      signal: AbortSignal.timeout(3_000),
+    });
+    res.status(response.status).json(await response.json());
+  } catch (error) {
+    console.warn('归档读取失败', error instanceof Error ? error.message : '未知错误');
+    apiError(res, 502, '归档读取暂不可用');
+  }
+});
+
 // 404 兜底
 app.use((_req, res) => {
   errorResponse(res, '未找到接口', 404);
+});
+
+app.use((error: { status?: number }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  const status = error.status && error.status >= 400 && error.status < 500 ? error.status : 500;
+  if (status === 500) console.error('缓存 API 请求处理失败', error);
+  apiError(res, status, status === 500 ? '服务器内部错误' : '无效的请求体');
 });
 
 // 启动（被 import 时不自动监听，便于测试）

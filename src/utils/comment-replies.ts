@@ -8,6 +8,10 @@ export const COMMENT_MENU_CLOSE_EVENT = 'videoadguard:comment-menu-close';
 export interface CommentIdentity {
   replyId?: string;
   uid?: string;
+  rootId?: string;
+  text?: string;
+  nickname?: string;
+  level?: number;
 }
 
 export interface CommentRules {
@@ -20,12 +24,23 @@ export function commentId(value: unknown): string | undefined {
   return typeof value === 'string' && /^[1-9]\d{0,19}$/.test(value) ? value : undefined;
 }
 
+export function commentLevel(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= 6 ? value : undefined;
+}
+
 interface Reply {
   rpid_str?: string;
   rpid?: number;
   mid_str?: string;
   mid?: number;
-  member?: { mid?: string };
+  member?: {
+    mid?: string;
+    uname?: string;
+    level_info?: { current_level?: number };
+  };
+  root_str?: string;
+  root?: number;
+  content?: { message?: string };
   replies?: Reply[] | null;
   rcount?: number;
   count?: number;
@@ -42,10 +57,16 @@ interface ReplyPayload {
   };
 }
 
-export function readReplyIdentity(reply: Reply | null | undefined): CommentIdentity {
+export function readReplyIdentity(reply: Reply | null | undefined, includeText = false): CommentIdentity {
+  const nickname = typeof reply?.member?.uname === 'string' ? reply.member.uname.trim() : undefined;
+  const level = commentLevel(reply?.member?.level_info?.current_level);
   return {
     replyId: commentId(reply?.rpid_str ?? reply?.rpid),
     uid: commentId(reply?.mid_str ?? reply?.member?.mid ?? reply?.mid),
+    rootId: commentId(reply?.root_str) ?? commentId(reply?.root),
+    ...(nickname ? { nickname } : {}),
+    ...(level !== undefined ? { level } : {}),
+    ...(includeText && typeof reply?.content?.message === 'string' ? { text: reply.content.message } : {}),
   };
 }
 

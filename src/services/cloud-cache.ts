@@ -9,17 +9,35 @@ export interface RemoteBatchItem {
   aiScriptLabel?: boolean;
 }
 
+/** 合并当前库与历史库的批量结果，保留当前库已有的记录和人工标注。 */
+export function mergeBatchResults(
+  current: Record<string, RemoteBatchItem>, history: Record<string, RemoteBatchItem>,
+): Record<string, RemoteBatchItem> {
+  const combined = { ...history, ...current };
+  for (const [bvid, item] of Object.entries(current)) {
+    const old = history[bvid];
+    combined[bvid] = {
+      ad: item.ad ?? old?.ad ?? null,
+      aiScript: item.aiScript ?? old?.aiScript ?? null,
+      aiScriptLabel: item.aiScriptLabel ?? old?.aiScriptLabel,
+    };
+  }
+  return combined;
+}
+
 export type RemoteAiScriptResult =
   | { source: 'user'; isAiScript: boolean }
   | { source: 'ai'; record: RemoteAiScriptRecord; matchedPart: boolean };
 
-const CLIENT_VERSION = '2.0.0';
+const CLIENT_VERSION = '2.0.1';
 
-// Cloudflare Worker 端点（兜底）
-const DEFAULT_WORKER_URL = 'https://videoadguard-api.0100320.xyz';
-
-// 自建服务器端点：留空时只使用 Cloudflare。
-const SELF_HOSTED_API_URL = 'https://vag-api.xiaobaozi.cn';
+export interface AiCommentReport {
+  aid: string;
+  replyId: string;
+  uid: string;
+  text: string;
+  rootId?: string;
+}
 
 interface WorkerResponse<T = unknown> {
   success: boolean;
@@ -33,35 +51,22 @@ interface WorkerResponse<T = unknown> {
 export class CloudCacheService {
   /** 共享名单在自建服务统一发布，读取结果只包含已达发布条件的 UID。 */
   static async fetchAiCommentBlocklist(): Promise<string[] | null> {
-    const result = await this.fetchWorker(`${SELF_HOSTED_API_URL}/api/ai-comment-blocklist`, 'GET');
+    const result = await this.fetchWorker('/api/ai-comment-blocklist', 'GET');
     if (!result?.success) return null;
     const data = result.data as { uids?: unknown } | undefined;
     return Array.isArray(data?.uids) && data.uids.every(uid => typeof uid === 'string') ? data.uids : null;
   }
 
-  /** 每次点击只向计数服务提交一次。 */
-  static async reportAiComment(uid: string): Promise<boolean> {
-    const result = await this.fetchWorker(`${SELF_HOSTED_API_URL}/api/ai-comment-blocklist`, 'POST', { uid });
-    return result?.success === true;
+  /** 提交单条原评论的身份与原文，由后端复核。 */
+  static async reportAiComment(report: AiCommentReport): Promise<boolean | null> {
+    const result = await this.fetchWorker('/api/ai-comment-blocklist', 'POST', { ...report });
+    const data = result?.data as { shared?: unknown } | undefined;
+    return typeof data?.shared === 'boolean' ? data.shared : null;
   }
 
-  /**
-   * 双后端端点列表：自有服务器在前（读优先、规避 Cloudflare 限额），
-   * Cloudflare 兜底。未配置自有服务器时只有 Cloudflare。
-   */
-  private static async getEndpoints(): Promise<string[]> {
-    const endpoints: string[] = [];
-    if (SELF_HOSTED_API_URL) endpoints.push(SELF_HOSTED_API_URL);
-    endpoints.push(DEFAULT_WORKER_URL);
-    return endpoints;
-  }
-
-  /**
-   * 通过 background script 代理请求后端
-   * 超时控制在 background.ts 中实现（3 秒）
-   */
+  /** 通过扩展后台向固定网关发送签名请求。 */
   private static async fetchWorker(
-    url: string,
+    path: string,
     method: 'GET' | 'POST',
     body?: Record<string, unknown>,
     writeOrderKey?: string,
@@ -70,12 +75,8 @@ export class CloudCacheService {
       const response = await chrome.runtime.sendMessage({
         type: 'CLOUD_CACHE_REQUEST',
         payload: {
-          url,
+          path,
           method,
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Client-Version': CLIENT_VERSION,
-          },
           body,
           writeOrderKey,
         },
@@ -93,62 +94,32 @@ export class CloudCacheService {
     }
   }
 
-  /**
-   * 顺序尝试各端点读取，返回第一个命中的响应。
-   * 批量查询需要区分“没有任何标签”和“请求失败”，可显式保留成功但未命中的响应。
-   */
+  /** 顺序读取当前记录和历史归档，返回第一个命中的响应。 */
   private static async fetchFirstHit(
     path: string,
     isHit: (response: WorkerResponse) => boolean,
-    { method = 'GET', body, acceptMiss = false, selfHostedOnly = false }: {
-      method?: 'GET' | 'POST';
-      body?: Record<string, unknown>;
-      acceptMiss?: boolean;
+    { selfHostedOnly = false }: {
       selfHostedOnly?: boolean;
     } = {}
   ): Promise<WorkerResponse | null> {
-    let lastMiss: WorkerResponse | null = null;
-    const endpoints = selfHostedOnly ? [SELF_HOSTED_API_URL].filter(Boolean) : await this.getEndpoints();
-    for (const base of endpoints) {
-      const result = await this.fetchWorker(`${base}${path}`, method, body);
+    const paths = selfHostedOnly ? [path] : [path, path.replace('/api/', '/api/archive/')];
+    for (const endpoint of paths) {
+      const result = await this.fetchWorker(endpoint, 'GET');
       if (!result?.success) continue;
       if (isHit(result)) return result;
-      if (acceptMiss) lastMiss = result;
     }
-    return lastMiss;
+    return null;
   }
 
-  /**
-   * 并行写入全部端点（双写）：任一成功即视为成功。
-   * @returns 是否至少有一个端点保存成功
-   */
-  private static async saveToAll(
-    path: string,
-    body: Record<string, unknown>,
-    label: string,
-    writeOrderKey?: string,
+  /** 写入自建服务，Worker 保存已有记录供历史读取。 */
+  private static async saveRecord(
+    path: string, body: Record<string, unknown>, writeOrderKey?: string,
   ): Promise<boolean> {
-    const endpoints = await this.getEndpoints();
-    const results = await Promise.allSettled(
-      endpoints.map((base) => this.fetchWorker(`${base}${path}`, 'POST', body, writeOrderKey))
-    );
-
-    let savedCount = 0;
-    results.forEach((result, index) => {
-      const ok = result.status === 'fulfilled' && result.value?.success === true;
-      if (ok) savedCount++;
-      else console.warn(`【VideoAdGuard】[CloudCache] ${label} 写入 ${endpoints[index]} 失败`);
-    });
-
-    if (savedCount > 0) {
-      console.log(`【VideoAdGuard】[CloudCache] ${label} 已写入 ${savedCount}/${endpoints.length} 个后端`);
-    }
-    return savedCount > 0;
+    const result = await this.fetchWorker(path, 'POST', body, writeOrderKey);
+    return result?.success === true;
   }
 
-  /**
-   * 从云端查询广告缓存（自有服务器优先，Cloudflare 兜底）
-   */
+  /** 先查自建缓存，未命中当前分 P 时查询归档。 */
   static async fetchRemoteCache(bvid: string, cid: string) {
     let legacy: RemoteAdRecord | undefined;
     const path = `/api/cache/${encodeURIComponent(bvid)}?parts=1`;
@@ -161,7 +132,7 @@ export class CloudCacheService {
   }
 
   /**
-   * 保存检测结果到云端（双写：自有服务器 + Cloudflare）
+   * 保存检测结果到共享缓存
    *
    * @param part 当前分 P
    * @param record 检测结果记录（accuracy 字段由调用方决定）
@@ -180,7 +151,7 @@ export class CloudCacheService {
 
     console.log(`【VideoAdGuard】[CloudCache] 保存: ${bvid}, 来源: ${body.source}, accuracy: ${body.accuracy}`);
 
-    return this.saveToAll('/api/cache/part', body, `广告缓存 ${bvid}`);
+    return this.saveRecord('/api/cache/part', body);
   }
 
   /**
@@ -189,22 +160,23 @@ export class CloudCacheService {
    */
   static async fetchRemoteBatch(bvids: string[]): Promise<Record<string, RemoteBatchItem> | null> {
     if (!bvids.length) return null;
+    const requested = bvids.slice(0, 30);
+    const result = await this.fetchWorker('/api/batch', 'POST', { bvids: requested });
+    const current = result?.success ? result.data as Record<string, RemoteBatchItem> | undefined : undefined;
+    // 按视频补齐缺少的广告或文案记录，当前人工标注优先保留。
+    const missing = requested.filter(bvid => {
+      const item = current?.[bvid];
+      return !item?.ad || (!item.aiScript && typeof item.aiScriptLabel !== 'boolean');
+    });
+    if (current && !missing.length) return current;
 
-    const result = await this.fetchFirstHit(
-      '/api/batch',
-      // 命中 = 至少一个视频有数据；两边都全空也返回最后一次成功响应
-      ({ data }) => Object.values((data as Record<string, RemoteBatchItem>) || {}).some(
-        (item) => item?.ad || item?.aiScript || typeof item?.aiScriptLabel === 'boolean'
-      ),
-      { method: 'POST', body: { bvids: bvids.slice(0, 30) }, acceptMiss: true }
-    );
-
-    if (!result?.success || !result.data) {
+    const archived = await this.fetchWorker('/api/archive/batch', 'POST', { bvids: missing });
+    const history = archived?.success ? archived.data as Record<string, RemoteBatchItem> | undefined : undefined;
+    if (!current && !history) {
       console.log('【VideoAdGuard】[CloudCache] 批量查询未命中或失败');
       return null;
     }
-
-    return result.data as Record<string, RemoteBatchItem>;
+    return mergeBatchResults(current ?? {}, history ?? {});
   }
 
   /** 人工标注优先，历史 BV 评分只对应 P1。 */
@@ -240,8 +212,8 @@ export class CloudCacheService {
 
   /** 同一分 P 的人工标注以最后一次保存为准。 */
   static async saveRemoteAIScriptLabel({ bvid, cid, page }: VideoPart, isAiScript: boolean): Promise<boolean> {
-    return this.saveToAll(
-      '/api/ai-script-label/part', { bvid, cid, page, isAiScript }, `文案标注 ${bvid} P${page}`, `${bvid}:${cid}`,
+    return this.saveRecord(
+      '/api/ai-script-label/part', { bvid, cid, page, isAiScript }, `${bvid}:${cid}`,
     );
   }
 
@@ -249,10 +221,9 @@ export class CloudCacheService {
     { bvid, cid, page }: VideoPart,
     record: Omit<RemoteAiScriptRecord, 'bvid' | 'version'>
   ): Promise<boolean> {
-    return this.saveToAll(
+    return this.saveRecord(
       '/api/ai-script/part',
-      { ...record, bvid, cid, page, clientVersion: CLIENT_VERSION },
-      `AI 感评分 ${bvid} P${page}`
+      { ...record, bvid, cid, page, clientVersion: CLIENT_VERSION }
     );
   }
 }

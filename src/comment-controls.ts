@@ -8,7 +8,8 @@ import {
 import { loadFeatureFlags } from './utils/feature-flags';
 
 const LOCAL_PREFIX = 'aiCommentBlocked:';
-const SHARED_KEY = 'aiCommentSharedUids';
+const SHARED_KEY = 'aiCommentReviewedSharedUids';
+const SHARED_SYNC_MS = 120_000;
 const HIDDEN = 'data-vag-ai-comment-hidden';
 const NATIVE_ROW = 'bili-comment-renderer,bili-comment-reply-renderer';
 const ROW = `${NATIVE_ROW},.root-reply-container,.sub-reply-item,.bb-comment .list-item,.bb-comment .reply-item`;
@@ -20,6 +21,7 @@ let videoPath = location.pathname;
 let commentArea: HTMLElement | null = null;
 let local = new Set<string>();
 let shared = new Set<string>();
+let lastSharedSync = 0;
 const authors = new Map<string, Map<string, string>>();
 const menuItems = new Map<HTMLElement, HTMLLIElement>();
 const resolvingAuthors = new WeakSet<HTMLElement>();
@@ -74,7 +76,7 @@ function scheduleScan(): void {
 }
 
 /** 从当前评论组件读取数据，并在作者区用主页链接或属性识别旧版评论。 */
-function identify(row: HTMLElement): CommentIdentity {
+function identify(row: HTMLElement, includeText = false): CommentIdentity {
   const root = row.shadowRoot ?? row;
   const user = root.querySelector('bili-comment-user-info')?.shadowRoot;
   const author = user?.querySelector('#user-name') ?? root.querySelector(
@@ -95,9 +97,14 @@ function identify(row: HTMLElement): CommentIdentity {
   };
   row.addEventListener(COMMENT_IDENTITY_EVENT, readIdentity);
   // dispatchEvent 同步执行，组件可能尚未渲染头像，此时仍可读取它持有的数据。
-  row.dispatchEvent(new Event(COMMENT_IDENTITY_REQUEST, { bubbles: true, composed: true }));
+  row.dispatchEvent(new CustomEvent(COMMENT_IDENTITY_REQUEST, {
+    bubbles: true, composed: true, detail: includeText ? 'report' : 'identity',
+  }));
   row.removeEventListener(COMMENT_IDENTITY_EVENT, readIdentity);
-  return { uid: uid ?? commentId(identity.uid), replyId: replyId ?? commentId(identity.replyId) };
+  return {
+    uid: commentId(identity.uid) ?? uid, replyId: commentId(identity.replyId) ?? replyId,
+    rootId: commentId(identity.rootId), text: includeText ? identity.text : undefined,
+  };
 }
 
 function currentAid(): string | undefined {
@@ -223,24 +230,49 @@ async function submit(row: HTMLElement): Promise<void> {
   const path = location.pathname;
   status.textContent = '';
   try {
-    const { replyId, uid: directUid } = identify(row);
-    const aid = currentAid();
+    const { replyId, uid: directUid, rootId, text: directText } = identify(row, true);
+    let aid = currentAid() ?? path.match(/^\/video\/av([1-9]\d{0,19})(?:\/|$)/i)?.[1];
     let uid = directUid ?? (aid && replyId ? authors.get(aid)?.get(replyId) : undefined);
+    let text = typeof directText === 'string' ? directText.trim() : undefined;
+    const bvid = path.match(/^\/video\/(BV[0-9A-Za-z]{10})/i)?.[1];
     if (!uid && replyId) {
-      const bvid = path.match(/^\/video\/(BV[0-9A-Za-z]{10})/i)?.[1];
-      const resolvedAid = aid ?? (bvid ? commentId((await BilibiliService.getVideoInfo(bvid)).aid) : undefined);
-      if (resolvedAid) uid = await BilibiliService.getCommentAuthor(resolvedAid, replyId);
+      aid ??= bvid ? commentId((await BilibiliService.getVideoInfo(bvid)).aid) : undefined;
+      if (aid) {
+        const details = await BilibiliService.getCommentDetails(aid, replyId, rootId);
+        uid = details.uid;
+        text = details.text?.trim();
+      }
     }
+    if (!enabled || location.pathname !== path) return;
     if (!uid) throw new Error('评论缺少可核实的作者 UID');
     if (local.has(uid) || shared.has(uid)) return;
 
     local.add(uid);
     publishRules();
-    if (location.pathname === path) status.textContent = '已屏蔽此作者';
+    status.textContent = '已在本机屏蔽此作者';
     void chrome.storage.local.set({ [LOCAL_PREFIX + uid]: true }).catch(error => {
       console.warn('【VideoAdGuard】本地屏蔽保存失败', error);
     });
-    void CloudCacheService.reportAiComment(uid);
+    try {
+      aid ??= bvid ? commentId((await BilibiliService.getVideoInfo(bvid)).aid) : undefined;
+      if (aid && replyId && !text) {
+        const details = await BilibiliService.getCommentDetails(aid, replyId, rootId);
+        if (uid === details.uid) text = details.text?.trim();
+      }
+    } catch (error) {
+      console.warn('【VideoAdGuard】无法获取举报评论原文', error);
+    }
+    if (!enabled || location.pathname !== path) return;
+    if (!aid || !replyId || !text || text.length > 2000) {
+      status.textContent = '已在本机屏蔽。缺少评论原文或编号，无法提交复核。';
+      return;
+    }
+    status.textContent = '已在本机屏蔽，正在复核共享举报。';
+    const result = await CloudCacheService.reportAiComment({ aid, replyId, uid, text, rootId });
+    if (!enabled || location.pathname !== path) return;
+    status.textContent = result === true ? '已在本机屏蔽，并加入共享名单。'
+      : result === false ? '已在本机屏蔽。复核未达到共享标准。'
+        : '已在本机屏蔽。暂时无法完成共享复核。';
   } catch (error) {
     console.warn('【VideoAdGuard】评论标注失败', error);
     if (location.pathname === path) status.textContent = '无法识别评论作者';
@@ -252,19 +284,19 @@ async function submit(row: HTMLElement): Promise<void> {
 /** 初次打开使用本机名单，同时获取云端已发布的 UID。 */
 void (async () => {
   const stored = await chrome.storage.local.get(null);
-  enabled = (await loadFeatureFlags()).enableAiDetection;
+  enabled = (await loadFeatureFlags()).enableAiCommentBlocking;
   local = new Set(Object.keys(stored).filter(key => key.startsWith(LOCAL_PREFIX) && stored[key] === true)
     .map(key => key.slice(LOCAL_PREFIX.length)));
   shared = new Set(Array.isArray(stored[SHARED_KEY]) ? stored[SHARED_KEY] : []);
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     let refresh = false;
-    if (changes.enableExtension || changes.enableAdDetection || changes.enableAiDetection) {
+    if (changes.enableExtension || changes.enableAiDetection || changes.enableAiCommentBlocking) {
       void loadFeatureFlags().then((flags) => {
-        const changed = enabled !== flags.enableAiDetection;
-        enabled = flags.enableAiDetection;
+        const changed = enabled !== flags.enableAiCommentBlocking;
+        enabled = flags.enableAiCommentBlocking;
         if (enabled) void syncShared();
-        if (changed || changes.enableAdDetection || changes.enableExtension) publishRules();
+        if (changed) publishRules();
       });
     }
     if (changes[SHARED_KEY]) {
@@ -282,14 +314,24 @@ void (async () => {
   });
   pageObserver.observe(document, { childList: true, subtree: true });
   window.addEventListener('popstate', scheduleScan);
+  window.setInterval(() => {
+    if (enabled && !document.hidden) void syncShared();
+  }, SHARED_SYNC_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (enabled && !document.hidden) void syncShared();
+  });
   publishRules();
   if (enabled) void syncShared();
 })().catch(error => console.warn('【VideoAdGuard】评论标注初始化失败', error));
 
-async function syncShared(): Promise<void> {
+async function syncShared(force = false): Promise<void> {
+  if (!force && Date.now() - lastSharedSync < SHARED_SYNC_MS) return;
+  lastSharedSync = Date.now();
   try {
     const uids = await CloudCacheService.fetchAiCommentBlocklist();
-    if (uids) await chrome.storage.local.set({ [SHARED_KEY]: uids });
+    if (uids && enabled) {
+      await chrome.storage.local.set({ [SHARED_KEY]: uids });
+    }
   } catch (error) {
     console.warn('【VideoAdGuard】共享评论名单保存失败', error);
   }

@@ -1,13 +1,15 @@
-/** 自建缓存服务 API 测试：路由行为与 Cloudflare Worker 逐一对齐。 */
+/** 使用真实 LMDB、HTTP 路由和 P-256 签名检查共享 API。 */
+import { createHash, generateKeyPairSync, randomUUID, sign, webcrypto, type KeyObject } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import express from 'express';
-import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import http from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { app, initDb } from './index';
 import { RATE_LIMITS } from './rateLimit';
-import { closeDb } from './db';
+import { closeDb, kvPut, saveCommentVerdict } from './db';
+import { importLegacySharedAuthors } from './migrate-comment-blocklist';
 
 // 测试执行远快于真实用户，放开限流避免测试互相撞 429
 for (const limit of Object.values(RATE_LIMITS)) {
@@ -17,16 +19,49 @@ for (const limit of Object.values(RATE_LIMITS)) {
 
 let appWithDb: express.Express;
 const testDir = mkdtempSync(join(tmpdir(), 'vag-server-test-'));
+let install: string;
+let keys: { publicKey: KeyObject; privateKey: KeyObject };
 
 beforeAll(() => {
   initDb(join(testDir, 'cache.lmdb'));
   appWithDb = app;
 });
 
+beforeEach(() => {
+  install = randomUUID();
+  keys = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  kvPut(`api-install:${install}`, keys.publicKey.export({ type: 'spki', format: 'pem' }).toString());
+});
+
 afterAll(async () => {
   await closeDb();
   rmSync(testDir, { recursive: true, force: true });
 });
+
+function signedHeaders(method: string, path: string, body = '', time = Date.now()) {
+  const timestamp = String(time);
+  const nonce = randomUUID();
+  const digest = createHash('sha256').update(body).digest('hex');
+  const payload = JSON.stringify(['vag-v1', install, timestamp, nonce, method, path, digest]);
+  const signature = sign('sha256', Buffer.from(payload), { key: keys.privateKey, dsaEncoding: 'ieee-p1363' });
+  return {
+    'Content-Type': 'application/json', 'X-VAG-Install': install, 'X-VAG-Nonce': nonce,
+    'X-VAG-Time': timestamp, 'X-VAG-Signature': signature.toString('base64url'),
+  };
+}
+
+function request(server: express.Express) {
+  const client = http(server);
+  return {
+    get: (path: string) => client.get(path).set(signedHeaders('GET', path)),
+    post: (path: string) => ({
+      send: (data: object) => {
+        const body = JSON.stringify(data);
+        return client.post(path).set(signedHeaders('POST', path, body)).send(body);
+      },
+    }),
+  };
+}
 
 const adBody = {
   bvid: 'BV1xx411c7mD',
@@ -49,18 +84,111 @@ describe('自建缓存服务 API', () => {
     expect(res.body.success).toBe(true);
   });
 
-  it('首次提交立即发布 UID，同来源的并发提交各计一次', async () => {
+  it('使用 Web Crypto 安装身份自动注册，并通过网关签名校验', async () => {
+    const id = randomUUID();
+    const generated = await webcrypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
+    const { x, y } = await webcrypto.subtle.exportKey('jwk', generated.publicKey);
+    const timestamp = String(Date.now());
+    const nonce = randomUUID();
+    const encoder = new TextEncoder();
+    const proof = await webcrypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, generated.privateKey,
+      encoder.encode(JSON.stringify(['vag-register-v1', id, x, y, timestamp, nonce])));
+    const registration = { id, x, y, timestamp, nonce, signature: Buffer.from(proof).toString('base64url') };
+    const registered = await http(appWithDb).post('/auth/register').set('X-VAG-Client', '1').send(registration);
+    expect(registered.status).toBe(200);
+    expect(registered.body.success).toBe(true);
+    expect((await http(appWithDb).post('/auth/register').set('X-VAG-Client', '1').send(registration)).status).toBe(409);
+
+    const requestTime = String(Date.now());
+    const requestNonce = randomUUID();
+    const path = '/api/session';
+    const digest = createHash('sha256').update('').digest('hex');
+    const signature = await webcrypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, generated.privateKey,
+      encoder.encode(JSON.stringify(['vag-v1', id, requestTime, requestNonce, 'GET', path, digest])));
+    const response = await http(appWithDb).get(path).set({
+      'X-VAG-Install': id, 'X-VAG-Time': requestTime, 'X-VAG-Nonce': requestNonce,
+      'X-VAG-Signature': Buffer.from(signature).toString('base64url'),
+    });
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+  });
+
+  it('注册拒绝网页来源和无效的密钥持有证明', async () => {
+    expect((await http(appWithDb).post('/auth/register').set('X-VAG-Client', '1')
+      .set('Origin', 'https://www.bilibili.com').send({})).status).toBe(403);
+    const { x, y } = keys.publicKey.export({ format: 'jwk' });
+    const registration = {
+      id: randomUUID(), x, y, timestamp: String(Date.now()), nonce: randomUUID(),
+      signature: Buffer.alloc(64).toString('base64url'),
+    };
+    expect((await http(appWithDb).post('/auth/register').set('X-VAG-Client', '1').send(registration)).status).toBe(401);
+  });
+
+  it('未配置内部令牌时仍可读取真实 Worker 历史缓存', async () => {
+    const response = await request(appWithDb).get(`/api/archive/cache/${adBody.bvid}?parts=1`);
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    if (response.body.exists) expect(response.body.data.bvid).toBe(adBody.bvid);
+  }, 15_000);
+
+  it('归档批量查询读取真实 Worker，并拒绝评论和写入代理', async () => {
+    const response = await request(appWithDb).post('/api/archive/batch').send({ bvids: [adBody.bvid] });
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.data).toHaveProperty(adBody.bvid);
+    expect((await request(appWithDb).get('/api/archive/ai-comment-blocklist')).status).toBe(404);
+    expect((await request(appWithDb).post('/api/archive/cache').send(adBody)).status).toBe(404);
+  }, 15_000);
+
+  it('共享名单包含导入的旧作者和新复核作者，新增举报须提交完整评论', async () => {
     const path = '/api/ai-comment-blocklist';
     const uid = '3546999999999999';
-    const first = await request(appWithDb).post(path).send({ uid });
-    expect(first.body.data).toEqual({ uid, count: 1, shared: true });
-    expect((await request(appWithDb).get(path)).body.data.uids).toContain(uid);
+    kvPut('comment-ai-shared:456', '1');
+    kvPut('comment-ai-report:789', '2');
+    saveCommentVerdict('approved', uid, true);
+    saveCommentVerdict('uncertain', '100', false);
+    expect(importLegacySharedAuthors(initDb())).toBe(1);
+    expect((await request(appWithDb).post(path).send({ uid })).status).toBe(400);
+    expect((await request(appWithDb).get(path)).body.data.uids).toEqual([uid, '456']);
+  });
 
-    const responses = await Promise.all([1, 2].map(() => request(appWithDb).post(path).send({ uid })));
-    expect(responses.map(result => result.body.data.count).sort()).toEqual([2, 3]);
-    expect(responses.every(result => result.body.data.shared)).toBe(true);
-    expect((await request(appWithDb).get(path)).body.data.uids.filter((item: string) => item === uid)).toEqual([uid]);
-    expect((await request(appWithDb).post(path).send({ uid: 123 })).status).toBe(400);
+  it('拒绝无签名、网页跨域、过期签名和已篡改的请求', async () => {
+    const path = '/api/cache';
+    const body = JSON.stringify(adBody);
+    expect((await http(appWithDb).get(`${path}/${adBody.bvid}`)).status).toBe(401);
+    expect((await http(appWithDb).post(path).send(adBody)).status).toBe(401);
+    const foreign = await http(appWithDb).post(path).set(signedHeaders('POST', path, body))
+      .set('Origin', 'https://other.example').send(body);
+    expect(foreign.status).toBe(403);
+    expect(foreign.headers['access-control-allow-origin']).toBeUndefined();
+    expect((await http(appWithDb).post(path).set(signedHeaders('POST', path, body, Date.now() - 61_000)).send(body)).status).toBe(401);
+    expect((await http(appWithDb).post(path).set(signedHeaders('POST', path, body)).send('{"exist":false}')).status).toBe(401);
+    expect((await http(appWithDb).get('/api/session').set(signedHeaders('GET', '/api/session?x=1'))).status).toBe(401);
+  });
+
+  it('允许扩展来源，且同一个签名并发抵达时只处理一次', async () => {
+    const path = '/api/cache';
+    const body = JSON.stringify({ ...adBody, bvid: 'BV1rs411c7mD' });
+    const headers = { ...signedHeaders('POST', path, body), Origin: 'chrome-extension://nmkkpflniidbbodhjhjaijadbccidbgi' };
+    const results = await Promise.all([1, 2].map(() => http(appWithDb).post(path).set(headers).send(body)));
+    expect(results.map(result => result.status).sort()).toEqual([200, 409]);
+  });
+
+  it('有效签名仍受每个安装的写入限额约束', async () => {
+    for (let index = 0; index < 16; index += 1) {
+      expect((await request(appWithDb).post('/api/cache').send({})).status).toBe(400);
+    }
+    expect((await request(appWithDb).post('/api/cache').send({})).status).toBe(429);
+    expect((await request(appWithDb).get('/api/session')).status).toBe(200);
+  });
+
+  it('读取签名在数据库重开后仍然只能使用一次', async () => {
+    const path = '/api/session';
+    const headers = signedHeaders('GET', path);
+    expect((await http(appWithDb).get(path).set(headers)).status).toBe(200);
+    await closeDb();
+    initDb(join(testDir, 'cache.lmdb'));
+    expect((await http(appWithDb).get(path).set(headers)).status).toBe(409);
   });
 
   it('POST /api/cache 保存后 GET 可查回', async () => {

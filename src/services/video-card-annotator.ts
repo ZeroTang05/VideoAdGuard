@@ -189,7 +189,8 @@ export class VideoCardAnnotator {
   private static refreshPromise: Promise<void> | null = null;
   private static featureFlags: FeatureFlags = {
     enableAdDetection: true,
-    enableAiDetection: true,
+    enableAiScriptDetection: true,
+    enableAiCommentBlocking: true,
     pluginEnabled: true,
   };
 
@@ -207,13 +208,14 @@ export class VideoCardAnnotator {
 
   private static async refreshInternal(): Promise<void> {
     const featureFlags = await loadFeatureFlags();
-    if (!featureFlags.pluginEnabled || getVideoCardScenarios(location.href).length === 0) {
+    if ((!featureFlags.enableAdDetection && !featureFlags.enableAiScriptDetection)
+      || getVideoCardScenarios(location.href).length === 0) {
       this.stop();
       return;
     }
 
     const flagsChanged = this.featureFlags.enableAdDetection !== featureFlags.enableAdDetection
-      || this.featureFlags.enableAiDetection !== featureFlags.enableAiDetection;
+      || this.featureFlags.enableAiScriptDetection !== featureFlags.enableAiScriptDetection;
     this.featureFlags = featureFlags;
 
     if (this.started) {
@@ -409,6 +411,7 @@ export class VideoCardAnnotator {
     this.lastRequestAt = performance.now();
     try {
       const data = await CloudCacheService.fetchRemoteBatch(bvids);
+      if (!this.started) return;
       if (!data) {
         this.failures += 1;
         this.retryAt = performance.now() + RETRY_DELAY_MS;
@@ -419,8 +422,7 @@ export class VideoCardAnnotator {
       this.retryAt = -Infinity;
       for (const bvid of bvids) {
         const item = data[bvid];
-        const hasBadge = (this.featureFlags.enableAdDetection && item?.ad?.exist)
-          || (this.featureFlags.pluginEnabled && (item?.aiScript || typeof item?.aiScriptLabel === 'boolean'));
+        const hasBadge = item?.ad?.exist || item?.aiScript || typeof item?.aiScriptLabel === 'boolean';
         this.results.set(bvid, hasBadge ? item : null);
         const cards = this.waiting.get(bvid);
         this.waiting.delete(bvid);
@@ -451,13 +453,13 @@ export class VideoCardAnnotator {
     }
 
     const ai = item.aiScript;
-    if (this.featureFlags.pluginEnabled && typeof item.aiScriptLabel === 'boolean') {
+    if (this.featureFlags.enableAiScriptDetection && typeof item.aiScriptLabel === 'boolean') {
       labels.push({
         text: aiScriptLabelText(item.aiScriptLabel),
         color: item.aiScriptLabel ? '#f25d8e' : '#9499a0',
         title: '人工标注',
       });
-    } else if (this.featureFlags.pluginEnabled && ai) {
+    } else if (this.featureFlags.enableAiScriptDetection && ai) {
       labels.push({
         text: `AI 感 ${ai.aiScore}`,
         color: ai.aiScore >= 70 ? '#f25d8e' : ai.aiScore >= 40 ? '#ff7f24' : '#9499a0',

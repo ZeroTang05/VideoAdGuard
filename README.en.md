@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-v2.0.0-blue" />
+  <img alt="version" src="https://img.shields.io/badge/version-v2.0.1-blue" />
   <img alt="license" src="https://img.shields.io/badge/license-GPL--2.0-green" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white" />
   <img alt="Bilibili" src="https://img.shields.io/badge/platform-Bilibili-fb7299" />
@@ -95,7 +95,7 @@ https://github.com/user-attachments/assets/e0c67cae-95e4-49bf-9cf4-72d201c9a7f4
 - **See feedback take effect immediately.** Changes to ad segments, script labels, and comment filtering appear on the page when you submit them.
 - **Reuse community results.** Detection results and feedback sync in the background to reduce repeat detections and reports.
 - **Choose your model.** The extension supports OpenAI-compatible, Anthropic-compatible, System One, and custom Fetch endpoints, including local models through Ollama, LM Studio, and vLLM.
-- **Choose what to filter.** Ad detection and AI detection have separate switches. You can keep ad skipping on with AI comment filtering off.
+- **Choose what to filter.** Ad detection, AI script detection, and AI comment filtering each have their own switch.
 - **Allowlist trusted creators.** Add creators to the allowlist to skip detection on their videos.
 
 ## Install
@@ -121,6 +121,8 @@ https://github.com/user-attachments/assets/e0c67cae-95e4-49bf-9cf4-72d201c9a7f4
 3. Open a Bilibili video. Ad detection, AI script detection, and comment filtering follow your settings.
 4. When an ad is detected, the player shows **Skip ad** (跳过广告) in the lower-right corner and marks the ad segment on the progress bar.
 
+The extension automatically registers its installation signing identity to access shared results and submit community feedback.
+
 For a walkthrough of the interface, see the [user guide](https://videoadguard.xiaobaozi.cn/guide/).
 
 ## Sending feedback
@@ -141,16 +143,19 @@ For a walkthrough of the interface, see the [user guide](https://videoadguard.xi
 ### AI comments
 
 - Open the **⋯** menu next to the comment you want to mark.
-- Choose **Suspected AI comment** (疑似 AI 评论). The comment collapses immediately. You can submit in two clicks without signing in or entering a reason or account ID.
-- The first valid report adds the author to the shared list. Other users automatically filter that author's comments once their copy of the list syncs.
+- Choose **Suspected AI comment** (疑似 AI 评论) to hide that author's comments on your device.
+- The extension submits the selected comment's ID, author UID, and text. The TXY server verifies the original on Bilibili and adds the author to the shared list immediately after model review approves it.
 
 All three forms of feedback update the page immediately and submit in the background.
 
 ## Recent updates
 
+- **v2.0.1**
+  - Unified shared cache and feedback through the self-hosted TXY gateway with local P-256 installation signing and Cloudflare Worker archive fallback.
+  - Upgraded shared AI comment reports to verify original text, nickname, and Bilibili account level server-side before model review and publication, with finer feature toggles in the extension.
 - **v2.0.0**
   - Bilibili video cards can show ad badges and AI writing scores. You can also label video scripts from the watch page.
-  - Mark a suspected AI comment from Bilibili's comment menu to collapse the author's comments immediately. The first valid report adds the author to the shared list.
+  - Mark a suspected AI comment from Bilibili's comment menu to collapse the author's comments immediately.
   - Ad detection and AI detection have separate switches. For videos without subtitles, both ad detection and AI script detection can use the same Groq Whisper transcript.
   - Ad detection and AI script results are cached for each video part. Ad markers and skip controls are restored when the player reloads.
   - Ad, script, and comment feedback take effect immediately and sync in the background. API keys are encrypted locally, and the new user guide illustrates each feedback flow.
@@ -200,6 +205,7 @@ If your network cannot reach Groq directly, the extension settings let you use a
 
 - The extension stores API keys locally and never sends them to the VideoAdGuard server.
 - The shared service receives detection results and the data needed to process feedback you submit.
+- The configured review model receives the reported comment text. Newly reported authors are published after model review approves them. Authors already published by the previous version are carried over.
 - Subtitles and audio can be processed on your own device when you use a local model such as Ollama, LM Studio, or vLLM.
 - See the [privacy policy](https://videoadguard.xiaobaozi.cn/privacy/) for details.
 
