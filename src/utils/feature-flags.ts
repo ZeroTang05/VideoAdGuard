@@ -1,11 +1,12 @@
 /**
  * 统一解析插件功能开关。
- * 旧版本只有 enableExtension，新版本首次读取时按旧值迁移到两个独立开关。
+ * 广告检测、AI 文案检测和 AI 评论屏蔽分别控制各自的处理流程。
  */
 
 export interface FeatureFlags {
   enableAdDetection: boolean;
-  enableAiDetection: boolean;
+  enableAiScriptDetection: boolean;
+  enableAiCommentBlocking: boolean;
   pluginEnabled: boolean;
 }
 
@@ -14,14 +15,19 @@ export function resolveFeatureFlags(settings: Record<string, unknown>): FeatureF
   const enableAdDetection = typeof settings.enableAdDetection === 'boolean'
     ? settings.enableAdDetection
     : legacyEnabled;
-  const enableAiDetection = typeof settings.enableAiDetection === 'boolean'
+  const legacyAiEnabled = typeof settings.enableAiDetection === 'boolean'
     ? settings.enableAiDetection
     : legacyEnabled;
+  const enableAiScriptDetection = typeof settings.enableAiScriptDetection === 'boolean'
+    ? settings.enableAiScriptDetection : legacyAiEnabled;
+  const enableAiCommentBlocking = typeof settings.enableAiCommentBlocking === 'boolean'
+    ? settings.enableAiCommentBlocking : legacyAiEnabled;
 
   return {
     enableAdDetection,
-    enableAiDetection,
-    pluginEnabled: enableAdDetection || enableAiDetection,
+    enableAiScriptDetection,
+    enableAiCommentBlocking,
+    pluginEnabled: enableAdDetection || enableAiScriptDetection || enableAiCommentBlocking,
   };
 }
 
@@ -30,6 +36,8 @@ export async function loadFeatureFlags(): Promise<FeatureFlags> {
     'enableExtension',
     'enableAdDetection',
     'enableAiDetection',
+    'enableAiScriptDetection',
+    'enableAiCommentBlocking',
   ]);
   return resolveFeatureFlags(settings as Record<string, unknown>);
 }

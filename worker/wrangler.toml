@@ -1,6 +1,8 @@
 name = "video-ad-guard"
 main = "src/index.ts"
 compatibility_date = "2025-01-01"
+workers_dev = true
+preview_urls = true
 
 [observability]
 enabled = true

@@ -61,39 +61,16 @@ Webpack 通过别名替换 `./services/audio`：
 
 ### 云端缓存架构
 
-**数据模型：**
-- Key: `{bvid}`（每个视频一个主记录，直接使用 BV 号）
-- `accuracy: 'accurate'` — 正常记录，查询时返回
-- `accuracy: 'inaccurate'` — 用户标记不准确，查询时跳过
-- `source: 'ai' | 'user'` — 来源（AI检测或用户手动修正）
-- `model` / `provider` — 检测时使用的模型信息
-
-**数据流：**
-- 检测前并行查询云端缓存（Promise.allSettled）
-- 查询时 Worker 仅返回 `accuracy === 'accurate'` 的记录
-- 命中则跳过 AI 调用，加速用户体验
-- AI 检测完成后异步上传（不阻塞正常流程）
-- 用户反馈：
-  - **标记不准确**：云端 accuracy 设为 'inaccurate'，本地标记 inaccurate
-  - **手动修正**：云端用本地区间覆盖，仅更新 accuracy 和 source，保留其他字段
-- 本地缓存准确时读取跳过（不等同于删除）
-
-**API 端点（Worker）：**
-- `GET /api/cache/:bvid` — 查询缓存（仅返回 accurate 记录）
-- `POST /api/cache` — 保存/更新广告缓存
-
-**安全措施：**
-- BVID 格式校验：`^BV1[0-9A-Za-z]{8,}$`
-- Rate Limiting（GET 2次/秒，POST 10次/分）
-- 云端服务异常时静默降级，不影响本地检测
-
-**Worker 部署：** `https://videoadguard-api.0100320.xyz`
+- 扩展后台在 `src/services/cloud-access.ts` 生成并保存当前安装的私钥，自动向 TXY 登记公钥，并为读取和写入请求签名。
+- 自建网关在 `server/src/api-access.ts` 拒绝非扩展网页来源，校验签名和一次性随机数，并按 IP、安装和接口限流。数据库写入 LMDB，历史缓存从 Worker 归档读取。
+- 共享评论举报提交所选评论的原文和编号。后端独立向 B 站核对身份和原文，再调用复核模型。发布名单包含已导入的旧共享作者和新复核通过的作者。
+- 部署和配置见 [自建缓存服务](server/README.md) 与 [Worker 归档](worker/README.md)。
 
 ### 关键技术细节
 - **AV to BV 转换**：`BilibiliService.convertAvToBv()` 本地算法
 - **WBI 签名**：Bilibili API 需要通过 `utils/wbi.ts` 签名参数
 - **本地缓存**：24小时过期，`accuracy: 'inaccurate'` 时读取跳过，保留数据
-- **云端缓存**：Cloudflare Worker + KV，永久保留
+- **云端缓存**：自建网关和 LMDB，Cloudflare KV 保存历史记录
 - **交互式广告标记**：点击切换激活状态，拖拽调整大小/位置
 - **用户反馈**：标记不准确或提交修正，反馈按钮在检测完成后始终显示
 
@@ -108,7 +85,7 @@ src/
 │   ├── ai.ts             # AI 检测提示词和解析
 │   ├── bilibili.ts       # Bilibili API 客户端
 │   ├── cache.ts          # 本地检测结果缓存（24h TTL）
-│   ├── cloud-cache.ts    # 云端缓存服务（Cloudflare KV）
+│   ├── cloud-cache.ts    # 扩展后台代理的共享缓存服务
 │   ├── whitelist.ts      # UP主白名单
 │   ├── audio.ts          # 音频转录（浏览器特定实现）
 │   └── llm/              # LLM Provider 抽象层
@@ -122,7 +99,7 @@ src/
     ├── errors.ts         # 错误规范化
     └── logger.ts         # 日志工具
 
-worker/                   # Cloudflare Worker（云端缓存网关）
+worker/                   # Cloudflare Worker（历史缓存归档）
 ├── src/index.ts         # Worker 入口，API 路由
 ├── wrangler.toml       # Worker 配置（KV namespace binding）
 ├── package.json         # Worker 依赖（wrangler）

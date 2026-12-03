@@ -8,6 +8,7 @@
     "build:firefox": "webpack --config webpack.config.js --env browser=firefox",
     "clean": "rimraf builds VideoAdGuard",
     "test": "vitest",
+    "eval:ai-comments": "node scripts/evaluate-ai-comments.mjs",
     "test:coverage": "vitest --coverage"
   },
   "devDependencies": {
@@ -27,6 +28,8 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.92.0",
     "@typesafe-ai/sdk": "^0.7.0",
+    "csv-parse": "^7.0.3",
+    "csv-stringify": "^6.9.0",
     "md5": "^2.3.0",
     "openai": "^6.34.0"
   }

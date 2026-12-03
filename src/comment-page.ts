@@ -15,11 +15,14 @@ document.addEventListener(COMMENT_RULES_EVENT, event => {
   blocked = new Set(rules.uids);
 });
 
-// 组件的数据属性在网页脚本环境里可读，只把评论编号和作者 UID 传给扩展。
+// 评论原文只在用户主动标记时从页面组件读取。
 document.addEventListener(COMMENT_IDENTITY_REQUEST, event => {
   const element = event.composedPath()[0];
   if (!(element instanceof HTMLElement) || !element.matches('bili-comment-renderer,bili-comment-reply-renderer')) return;
-  const identity = readReplyIdentity((element as HTMLElement & { data?: Parameters<typeof readReplyIdentity>[0] }).data);
+  const identity = readReplyIdentity(
+    (element as HTMLElement & { data?: Parameters<typeof readReplyIdentity>[0] }).data,
+    (event as CustomEvent<string>).detail === 'report',
+  );
   element.dispatchEvent(new CustomEvent(COMMENT_IDENTITY_EVENT, { detail: JSON.stringify(identity) }));
 });
 

@@ -9,6 +9,9 @@ import { LLMGateway } from './services/llm/providers';
 import { LLMInvokePayload, StoredLLMSettings } from './services/llm/types';
 import { createHttpError, normalizeErrorForUser } from './utils/errors';
 import { decryptSecret, encryptSecret, isEncryptedSecret } from './services/secret-storage';
+import { signedCloudFetch } from './services/cloud-access';
+import { CLOUD_CACHE_ORIGIN } from './services/cloud-config';
+import { loadFeatureFlags } from './utils/feature-flags';
 
 export {}
 
@@ -68,9 +71,8 @@ interface AudioTranscriptionMessage extends BaseMessage {
 interface CloudCacheRequestMessage extends BaseMessage {
   type: MessageType.CLOUD_CACHE_REQUEST;
   payload: {
-    url: string;
+    path: string;
     method: 'GET' | 'POST';
-    headers: Record<string, string>;
     body?: Record<string, unknown>;
     writeOrderKey?: string;
   };
@@ -96,7 +98,7 @@ class MessageHandler {
   /**
    * 处理来自content script的消息
    */
-  static handleMessage(message: BaseMessage | ApiRequestMessage | LLMInvokeMessage | AudioTranscriptionMessage | CloudCacheRequestMessage, _sender: chrome.runtime.MessageSender, sendResponse: (response: ApiResponse) => void): boolean {
+  static handleMessage(message: BaseMessage | ApiRequestMessage | LLMInvokeMessage | AudioTranscriptionMessage | CloudCacheRequestMessage, sender: chrome.runtime.MessageSender, sendResponse: (response: ApiResponse) => void): boolean {
     try {
       // 处理语音识别请求
       if (message.type === MessageType.TRANSCRIBE_AUDIO_FILE_STREAM) {
@@ -118,6 +120,7 @@ class MessageHandler {
 
       // 处理云端缓存请求
       if (message.type === MessageType.CLOUD_CACHE_REQUEST) {
+        if (sender.id !== chrome.runtime.id) return false;
         CloudCacheRequestHandler.handle((message as CloudCacheRequestMessage).payload, sendResponse);
         return true; // 异步响应
       }
@@ -195,6 +198,9 @@ class LLMInvokeHandler {
 
       if (!payload || typeof payload.systemPrompt !== 'string' || typeof payload.userPrompt !== 'string') {
         throw new Error('模型请求参数无效');
+      }
+      if (payload.task?.kind === 'detect_ai_script' && !(await loadFeatureFlags()).enableAiScriptDetection) {
+        throw new Error('AI 文案检测已关闭');
       }
 
       const rawStoredSettings = (await chrome.storage.local.get(
@@ -467,14 +473,13 @@ class AudioTranscriptionHandler {
 
 // 云端缓存请求处理器
 class CloudCacheRequestHandler {
-  private static readonly REQUEST_TIMEOUT_MS = 3000;
   private static readonly pendingWrites = new Map<string, Promise<void>>();
 
   static async handle(payload: CloudCacheRequestMessage['payload'], sendResponse: (response: ApiResponse) => void): Promise<void> {
     if (!payload.writeOrderKey) return this.request(payload, sendResponse);
 
     // 同一后端同一分 P 按点击顺序写入，其他分 P 和后端继续并行。
-    const key = `${payload.url}|${payload.writeOrderKey}`;
+    const key = `${payload.path}|${payload.writeOrderKey}`;
     const previous = this.pendingWrites.get(key);
     const send = () => this.request(payload, sendResponse);
     const pending = previous ? previous.then(send, send) : send();
@@ -488,52 +493,22 @@ class CloudCacheRequestHandler {
 
   private static async request(payload: CloudCacheRequestMessage['payload'], sendResponse: (response: ApiResponse) => void): Promise<void> {
     try {
-      const { url, method, headers, body } = payload;
-
-      if (!url || typeof url !== 'string') {
-        throw new Error('Worker URL 为空');
-      }
-
-      console.log(`【VideoAdGuard】[Background] 云端缓存请求: ${method} ${url}`);
-
-      const fetchOptions: RequestInit = {
-        method: method || 'GET',
-        headers: headers || { 'Content-Type': 'application/json' },
-      };
-
-      if (body && method === 'POST') {
-        fetchOptions.body = JSON.stringify(body);
-      }
-
-      // 使用 AbortController 实现可取消的超时
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), CloudCacheRequestHandler.REQUEST_TIMEOUT_MS);
-      fetchOptions.signal = controller.signal;
-
-      let response: Response;
-      try {
-        response = await fetch(url, fetchOptions);
-      } catch (error) {
-        clearTimeout(timeoutId);
-        if (error instanceof Error && error.name === 'AbortError') {
-          throw new Error('请求超时');
-        }
-        throw error;
-      }
-      clearTimeout(timeoutId);
+      const { path, method, body } = payload;
+      if (typeof path !== 'string' || !/^\/api\/(?:archive\/)?[A-Za-z0-9/-]+(?:\?parts=1)?$/.test(path)
+        || (method !== 'GET' && method !== 'POST')) throw new Error('无效的共享请求');
+      const commentRequest = path === '/api/ai-comment-blocklist';
+      const commentReview = method === 'POST' && commentRequest;
+      if (commentRequest && !(await loadFeatureFlags()).enableAiCommentBlocking) throw new Error('AI 评论屏蔽已关闭');
+      const response = await signedCloudFetch(new URL(path, CLOUD_CACHE_ORIGIN), method, body ? JSON.stringify(body) : '',
+        commentReview ? 30_000 : 4_500);
 
       if (!response.ok) {
-        const errorText = await response.text().catch(() => '未知错误');
-        throw new Error(`${response.status} ${response.statusText} - ${errorText}`);
+        const error = await response.json() as { error?: string };
+        sendResponse({ success: false, error: error.error || `共享服务 HTTP ${response.status}` });
+        return;
       }
 
-      const contentType = response.headers.get('content-type') || '';
-      const data = contentType.includes('application/json')
-        ? await response.json()
-        : await response.text();
-
-      console.log(`【VideoAdGuard】[Background] 云端缓存响应成功: ${url}`);
-      sendResponse({ success: true, data });
+      sendResponse({ success: true, data: await response.json() });
     } catch (error) {
       console.warn(`【VideoAdGuard】[Background] 云端缓存请求失败: ${error}`);
       sendResponse({

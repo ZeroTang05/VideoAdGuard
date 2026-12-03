@@ -1,4 +1,5 @@
 import { WbiUtils } from '../utils/wbi';
+import { readReplyIdentity, type CommentIdentity } from '../utils/comment-replies';
 
 export interface VideoPart {
   bvid: string;
@@ -71,17 +72,17 @@ export class BilibiliService {
     return data;
   }
 
-  /** 用户发起标注且页面缺少 UID 时，只查询选中的那条评论。 */
-  public static async getCommentAuthor(aid: string, replyId: string): Promise<string> {
+  /** 用户主动标注但原组件缺少原文时，查询该评论的正文和身份。 */
+  public static async getCommentDetails(aid: string, replyId: string, rootId?: string): Promise<CommentIdentity> {
     const data = await this.fetchWithCookie('https://api.bilibili.com/x/v2/reply/detail', {
-      type: 1, oid: aid, root: replyId,
+      type: 1, oid: aid, root: rootId ?? replyId,
     });
-    const reply = data?.root;
-    const uid = reply?.mid_str ?? reply?.member?.mid;
-    if (reply?.rpid_str !== replyId || typeof uid !== 'string' || !/^[1-9]\d{0,19}$/.test(uid)) {
-      throw new Error('评论详情缺少匹配的作者 UID');
+    const candidates: Parameters<typeof readReplyIdentity>[0][] = [data?.root, ...(data?.root?.replies ?? data?.replies ?? [])];
+    for (const reply of candidates) {
+      const identity = readReplyIdentity(reply, true);
+      if (identity.replyId === replyId && identity.uid) return identity;
     }
-    return uid;
+    throw new Error('评论详情缺少匹配的作者 UID');
   }
 
   public static async getTopComments(bvid: string) {

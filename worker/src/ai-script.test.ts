@@ -1,6 +1,6 @@
 /** 验证 AI 感评分保存请求的字段校验。 */
 import { describe, expect, it } from 'vitest';
-import { validateAiScriptBody } from './index';
+import { validateAiScriptBody } from '../../server/src/validate';
 
 const validBody = {
   bvid: 'BV1xx411c7mD',
