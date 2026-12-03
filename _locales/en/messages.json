@@ -4,16 +4,24 @@
     "description": "Extension name"
   },
   "extensionDescription": {
-    "message": "Based on large language models, automatically detects embedded/sponsored ads in Bilibili videos. When videos enter irrelevant sponsored content, it can automatically skip ads.",
+    "message": "Detect and skip sponsored ads in Bilibili videos, with AI script scoring, manual labeling, and AI comment blocking.",
     "description": "Extension description"
   },
   "settingsTitle": {
-    "message": "Bilibili Ad Detection Settings",
+    "message": "Bilibili Video Detection",
     "description": "Settings page title"
   },
-  "enableExtension": {
-    "message": "Enable Extension",
-    "description": "Enable extension checkbox label"
+  "enableAdDetection": {
+    "message": "Ad Detection",
+    "description": "Enable ad detection checkbox label"
+  },
+  "enableAiScriptDetection": {
+    "message": "AI Script Detection",
+    "description": "Enable AI script detection checkbox label"
+  },
+  "enableAiCommentBlocking": {
+    "message": "AI Comment Blocking",
+    "description": "Enable AI comment blocking checkbox label"
   },
   "autoSkipAd": {
     "message": "Auto Skip Ads",
@@ -23,56 +31,104 @@
     "message": "Restricted Mode",
     "description": "Restricted mode checkbox label"
   },
-  "localOllama": {
-    "message": "Connect to Local Ollama",
-    "description": "Local Ollama checkbox label"
+  "restrictedModeTooltip": {
+    "message": "Only run ad detection when product links are detected in the video description or comments",
+    "description": "Restricted mode tooltip"
   },
-  "apiUrl": {
-    "message": "API URL:",
-    "description": "API URL input label"
+  "sdkLabel": {
+    "message": "SDK:",
+    "description": "SDK select label"
   },
-  "apiUrlPlaceholder": {
-    "message": "Please enter API URL",
-    "description": "API URL input placeholder"
+  "sdkOpenai": {
+    "message": "OpenAI Compatible",
+    "description": "OpenAI compatible provider label"
+  },
+  "sdkAnthropic": {
+    "message": "Anthropic Compatible",
+    "description": "Anthropic compatible provider label"
+  },
+  "sdkSystemOne": {
+    "message": "System One",
+    "description": "System One provider label"
+  },
+  "sdkCustomFetch": {
+    "message": "Custom Fetch",
+    "description": "Custom Fetch provider label"
+  },
+  "baseUrlLabel": {
+    "message": "Base URL:",
+    "description": "Base URL input label"
+  },
+  "baseUrlPlaceholder": {
+    "message": "Select a preset or enter URL",
+    "description": "Base URL input placeholder"
   },
   "apiKey": {
     "message": "API Key:",
     "description": "API key input label"
   },
   "apiKeyPlaceholder": {
-    "message": "Please enter API key",
+    "message": "Enter API key",
     "description": "API key input placeholder"
   },
+  "apiKeyOptionalPlaceholder": {
+    "message": "Optional unless local service requires auth",
+    "description": "Optional API key placeholder for custom fetch"
+  },
   "model": {
-    "message": "Model Name:",
+    "message": "Model:",
     "description": "Model name input label"
   },
   "modelPlaceholder": {
-    "message": "Please enter model name",
+    "message": "Enter model name",
     "description": "Model name input placeholder"
   },
+  "actionRegister": {
+    "message": "Sign up",
+    "description": "Provider sign up link text"
+  },
+  "actionConsole": {
+    "message": "Console",
+    "description": "Provider console link text"
+  },
+  "actionDownload": {
+    "message": "Download",
+    "description": "Local runtime download link text"
+  },
+  "actionDocs": {
+    "message": "Docs",
+    "description": "Documentation link text"
+  },
+  "actionGetKey": {
+    "message": "Get Key",
+    "description": "Get API key link text"
+  },
   "enableAudioTranscription": {
-    "message": "Enable Speech Recognition",
+    "message": "Speech Recognition",
     "description": "Enable audio transcription checkbox label"
   },
+  "enableGroqProxy": {
+    "message": "Use proxy if official API fails",
+    "description": "Enable Groq proxy fallback checkbox label"
+  },
   "groqApiKey": {
-    "message": "Groq API Key:",
+    "message": "Groq Key:",
     "description": "Groq API key input label"
   },
   "groqApiKeyPlaceholder": {
-    "message": "Please enter Groq API key",
+    "message": "Enter Groq API key",
     "description": "Groq API key input placeholder"
   },
   "enableWhitelist": {
-    "message": "Enable UP Whitelist",
+    "message": "Creator Whitelist",
     "description": "Enable whitelist checkbox label"
   },
   "upUidPlaceholder": {
-    "message": "Enter UP UID",
-    "description": "UP UID input placeholder"
+    "message": "Enter creator UID",
+    "description": "Creator UID input placeholder"
   },
   "addToWhitelist": {
-    "message": "Add to Whitelist",
+    "message": "Add",
     "description": "Add to whitelist button text"
   },
   "removeFromWhitelist": {
@@ -80,23 +136,23 @@
     "description": "Remove from whitelist button text"
   },
   "register": {
-    "message": "Register",
+    "message": "Sign up",
     "description": "Register link text"
   },
   "currentNotOnBilibili": {
-    "message": "Not currently on Bilibili video page",
-    "description": "Message when not on Bilibili page"
+    "message": "Not on a Bilibili video page",
+    "description": "Message when not on Bilibili video page"
   },
   "extensionNotLoaded": {
-    "message": "Extension not fully loaded, please wait or refresh",
+    "message": "Extension not loaded yet, please wait or refresh",
     "description": "Message when extension is not loaded"
   },
   "noAdDetected": {
-    "message": "No ad information detected",
+    "message": "No ads detected",
     "description": "Message when no ads are detected"
   },
   "pleaseEnterUid": {
-    "message": "Please enter UP UID",
+    "message": "Please enter creator UID",
     "description": "Error message for empty UID"
   },
   "addedToWhitelist": {
@@ -104,15 +160,23 @@
     "description": "Success message for adding to whitelist"
   },
   "alreadyInWhitelist": {
-    "message": "This UP is already in the whitelist",
-    "description": "Error message when UP is already whitelisted"
-  },
-  "addFailed": {
-    "message": "Add failed: ",
-    "description": "Error message prefix for add failure"
+    "message": "Creator is already in whitelist",
+    "description": "Error message when creator is already whitelisted"
   },
   "removedFromWhitelist": {
     "message": "Removed from whitelist",
     "description": "Success message for removing from whitelist"
+  },
+  "debugLogsEnabled": {
+    "message": "Debug logs enabled",
+    "description": "Toast when debug logging is enabled"
+  },
+  "debugLogsDisabled": {
+    "message": "Debug logs disabled",
+    "description": "Toast when debug logging is disabled"
+  },
+  "groqKeyDecryptFailed": {
+    "message": "Unable to decrypt local Groq key, please re-enter",
+    "description": "Error when local Groq key cannot be decrypted"
   }
 }
