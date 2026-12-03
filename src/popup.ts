@@ -7,6 +7,7 @@ import { normalizeErrorForUser } from './utils/errors';
 import { DEBUG_MODE_STORAGE_KEY } from './utils/logger';
 import { isBilibiliVideoPage } from './utils/video-page';
 import { resolveFeatureFlags } from './utils/feature-flags';
+import { applyI18n, isChineseUi, t } from './utils/i18n';
 import { findSystemOnePreset, SYSTEM_ONE_PRESETS } from './services/llm/system-one-presets';
 import {
   decryptSecret,
@@ -25,15 +26,58 @@ interface BaseUrlPreset {
 
 interface SDKPreset {
   value: LLMProvider;
-  label: string;
+  labelKey: string;
+  fallbackLabel: string;
 }
 
 const SDK_OPTIONS: SDKPreset[] = [
-  { value: 'openai', label: 'OpenAI 兼容' },
-  { value: 'anthropic', label: 'Anthropic 兼容' },
-  { value: 'system_one', label: 'System One' },
-  { value: 'custom_fetch', label: '自定义 Fetch' },
+  { value: 'openai', labelKey: 'sdkOpenai', fallbackLabel: 'OpenAI 兼容' },
+  { value: 'anthropic', labelKey: 'sdkAnthropic', fallbackLabel: 'Anthropic 兼容' },
+  { value: 'system_one', labelKey: 'sdkSystemOne', fallbackLabel: 'System One' },
+  { value: 'custom_fetch', labelKey: 'sdkCustomFetch', fallbackLabel: '自定义 Fetch' },
 ];
+
+const ACTION_LABEL_KEYS: Record<string, string> = {
+  注册: 'actionRegister',
+  控制台: 'actionConsole',
+  下载: 'actionDownload',
+  文档: 'actionDocs',
+  获取密钥: 'actionGetKey',
+};
+
+const PRESET_ENGLISH_NAMES: Record<string, string> = {
+  '智谱 AI': 'Zhipu AI',
+  '智谱 Coding Plan': 'Zhipu Coding Plan',
+  '硅基流动': 'SiliconFlow',
+  '腾讯混元': 'Tencent Hunyuan',
+  '腾讯云 Coding Plan': 'Tencent Cloud Coding Plan',
+  '阿里云百炼': 'Alibaba Bailian',
+  '阿里云 Coding Plan': 'Alibaba Cloud Coding Plan',
+  '火山方舟': 'Volcengine Ark',
+  '火山 Coding Plan': 'Volcengine Coding Plan',
+  '阶跃星辰': 'StepFun',
+  '百度千帆': 'Baidu Qianfan',
+  '百度 Coding Plan': 'Baidu Coding Plan',
+  '小米 Token Plan': 'Xiaomi Token Plan',
+  'Modelink（中国大陆）': 'Modelink (CN)',
+  'Modelink（海外）': 'Modelink (Global)',
+};
+
+function getSdkLabel(provider: LLMProvider): string {
+  const option = SDK_OPTIONS.find((item) => item.value === provider);
+  return option ? t(option.labelKey, option.fallbackLabel) : provider;
+}
+
+function getPresetName(name: string): string {
+  if (isChineseUi()) return name;
+  if (PRESET_ENGLISH_NAMES[name]) return PRESET_ENGLISH_NAMES[name];
+  return name.endsWith(' 本地') ? `${name.slice(0, -3)} Local` : name;
+}
+
+function getActionLabel(label: string): string {
+  const key = ACTION_LABEL_KEYS[label];
+  return key ? t(key, label) : label;
+}
 
 
 const SDK_PRESETS: Record<LLMProvider, BaseUrlPreset[]> = {
@@ -91,6 +135,7 @@ const SDK_PRESETS: Record<LLMProvider, BaseUrlPreset[]> = {
 };
 
 document.addEventListener('DOMContentLoaded', async () => {
+  applyI18n();
   const providerInput = document.getElementById('provider') as HTMLInputElement;
   const providerDisplayInput = document.getElementById('providerDisplay') as HTMLInputElement;
   const baseUrlInput = document.getElementById('baseUrl') as HTMLInputElement;
@@ -153,7 +198,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function setSelectedProvider(provider: LLMProvider) {
     providerInput.value = provider;
-    providerDisplayInput.value = SDK_OPTIONS.find((option) => option.value === provider)?.label || provider;
+    providerDisplayInput.value = getSdkLabel(provider);
   }
 
   function normalizeCompleteBaseUrl(input: string): string | null {
@@ -223,8 +268,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         (preset) => `
         <div class="dropdown-item" data-base-url="${preset.baseUrl}">
           <div class="provider-info">
-            <span class="provider-name">${preset.name}</span>
-            <a href="${preset.actionUrl}" target="_blank" class="register-link">${preset.actionLabel}</a>
+            <span class="provider-name">${getPresetName(preset.name)}</span>
+            <a href="${preset.actionUrl}" target="_blank" class="register-link">${getActionLabel(preset.actionLabel)}</a>
           </div>
           <div class="api-url">${preset.baseUrl}</div>
         </div>
@@ -238,7 +283,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!preserveBaseUrl) {
       baseUrlInput.value = getCachedBaseUrl(provider) || (provider === 'system_one' ? 'https://api.typesafe.ai/v1' : '');
     }
-    apiKeyInput.placeholder = provider === 'custom_fetch' ? '可留空，本地服务如需鉴权可填写' : '请输入API密钥';
+    apiKeyInput.placeholder = provider === 'custom_fetch'
+      ? t('apiKeyOptionalPlaceholder', '可留空，本地服务如需鉴权可填写')
+      : t('apiKeyPlaceholder', '请输入API密钥');
     renderBaseUrlPresets(provider);
   }
 
@@ -246,7 +293,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     providerDropdownMenu.innerHTML = SDK_OPTIONS.map((option) => `
       <div class="dropdown-item" data-provider="${option.value}">
         <div class="provider-info">
-          <span class="provider-name">${option.label}</span>
+          <span class="provider-name">${getSdkLabel(option.value)}</span>
         </div>
       </div>
     `).join('');
@@ -434,7 +481,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       debugModeEnabled = !debugModeEnabled;
       await chrome.storage.local.set({ [DEBUG_MODE_STORAGE_KEY]: debugModeEnabled });
-      showMessage(`调试日志已${debugModeEnabled ? '开启' : '关闭'}`, 'success', 2000);
+      showMessage(
+        debugModeEnabled ? t('debugLogsEnabled', '调试日志已开启') : t('debugLogsDisabled', '调试日志已关闭'),
+        'success',
+        2000
+      );
     });
   }
 
@@ -510,7 +561,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   } catch (error) {
     if (!(error instanceof DOMException) || error.name !== 'OperationError') throw error;
     // 旧版可能在 B 站页面加密了 Groq 密钥。保留其他设置，允许重新填写这一项。
-    showMessage('本地 Groq 密钥无法解密，请重新填写', 'error');
+    showMessage(t('groqKeyDecryptFailed', '本地 Groq 密钥无法解密，请重新填写'), 'error');
   }
 
   const migratedSecrets: Record<string, unknown> = {};
@@ -612,17 +663,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     const currentTab = tabs[0];
     if (!currentTab || !currentTab.id) return;
     if (!isBilibiliVideoPage(currentTab.url)) {
-      resultDiv.textContent = '当前不在哔哩哔哩视频页面';
+      resultDiv.textContent = t('currentNotOnBilibili', '当前不在哔哩哔哩视频页面');
       return;
     }
 
     chrome.tabs.sendMessage(currentTab.id, { type: 'GET_AD_INFO' }, async (response) => {
       if (chrome.runtime.lastError) {
-        resultDiv.textContent = '插件未完全加载，请等待或刷新';
+        resultDiv.textContent = t('extensionNotLoaded', '插件未完全加载，请等待或刷新');
         return;
       }
       if (response && response.adInfo) resultDiv.textContent = `${response.adInfo}`;
-      else resultDiv.textContent = '未检测到广告信息';
+      else resultDiv.textContent = t('noAdDetected', '未检测到广告信息');
     });
   });
 
@@ -645,7 +696,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       span.textContent = `${up.name} (UID: ${up.uid})`;
 
       const button = document.createElement('button');
-      button.textContent = '移除';
+      button.textContent = t('removeFromWhitelist', '移除');
       button.dataset.uid = up.uid;
 
       itemDiv.appendChild(span);
@@ -663,7 +714,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   addToWhitelistButton.addEventListener('click', async () => {
     const uid = upUidInput.value.trim();
     if (!uid) {
-      showMessage('请输入UP主UID', 'error');
+      showMessage(t('pleaseEnterUid', '请输入UP主UID'), 'error');
       return;
     }
 
@@ -675,12 +726,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
 
       if (added) {
-        showMessage('已添加到白名单', 'success');
+        showMessage(t('addedToWhitelist', '已添加到白名单'), 'success');
         upUidInput.value = '';
         whitelistConfig.whitelistedUPs = (await WhitelistService.getConfig()).whitelistedUPs;
         renderWhitelistItems();
       } else {
-        showMessage('该UP主已在白名单中', 'error');
+        showMessage(t('alreadyInWhitelist', '该UP主已在白名单中'), 'error');
       }
     } catch (error) {
       showMessage(normalizeErrorForUser(error, 'whitelist'), 'error');
@@ -695,6 +746,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     await WhitelistService.removeFromWhitelist(uid);
     whitelistConfig.whitelistedUPs = (await WhitelistService.getConfig()).whitelistedUPs;
     renderWhitelistItems();
-    showMessage('已从白名单移除', 'success');
+    showMessage(t('removedFromWhitelist', '已从白名单移除'), 'success');
   });
 });

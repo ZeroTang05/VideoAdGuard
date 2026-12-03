@@ -12,6 +12,11 @@ import {
 
 const MINIMAX_API_HOSTS = new Set(['api.minimax.cn', 'api.minimax.io', 'api.minimaxi.com']);
 const ANTHROPIC_REQUIRED_MAX_TOKENS = 8192;
+const LLM_REQUEST_TIMEOUT_MS = 120_000;
+
+/** 仅使用 API 密钥鉴权，不附带浏览器中同域站点的 Cookie。 */
+const fetchWithoutCookies: typeof fetch = (input, init) =>
+  fetch(input, { ...init, credentials: 'omit' });
 
 type OpenAICompatibleRequest = {
   model: string;
@@ -65,8 +70,9 @@ export class LLMGateway {
       apiKey: settings.apiKey,
       baseURL: settings.baseUrl,
       dangerouslyAllowBrowser: true,
+      fetch: fetchWithoutCookies,
       maxRetries: 1,
-      timeout: 30_000,
+      timeout: LLM_REQUEST_TIMEOUT_MS,
     });
 
     const request = buildOpenAICompatibleRequest(payload, settings.model);
@@ -98,8 +104,9 @@ export class LLMGateway {
       apiKey: settings.apiKey,
       baseURL: settings.baseUrl,
       dangerouslyAllowBrowser: true,
+      fetch: fetchWithoutCookies,
       maxRetries: 1,
-      timeout: 30_000,
+      timeout: LLM_REQUEST_TIMEOUT_MS,
     });
 
     const request: Omit<Anthropic.MessageCreateParamsNonStreaming, 'max_tokens'> = {
@@ -154,9 +161,10 @@ export class LLMGateway {
     }
 
     const isOpenAICompatible = settings.apiUrl.includes('/chat/completions');
-    const response = await fetch(settings.apiUrl, {
+    const response = await fetchWithoutCookies(settings.apiUrl, {
       method: 'POST',
       headers,
+      signal: AbortSignal.timeout(LLM_REQUEST_TIMEOUT_MS),
       body: JSON.stringify(
         isOpenAICompatible
           ? buildOpenAICompatibleRequest(payload, settings.model)

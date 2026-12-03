@@ -4,16 +4,24 @@
     "description": "扩展名称"
   },
   "extensionDescription": {
-    "message": "基于大语言模型，自动识别B站视频中的植入/口播广告，当视频进入与内容不相关口播广告时，可自动跳过广告。",
+    "message": "识别 B 站视频中的植入广告并在进度条标记与跳过，同时支持视频 AI 文案评分标注与 AI 评论屏蔽。",
     "description": "扩展描述"
   },
   "settingsTitle": {
-    "message": "B站广告检测设置",
+    "message": "B站视频检测设置",
     "description": "设置页面标题"
   },
-  "enableExtension": {
-    "message": "启用插件",
-    "description": "启用插件复选框标签"
+  "enableAdDetection": {
+    "message": "开启广告检测",
+    "description": "开启广告检测复选框标签"
+  },
+  "enableAiScriptDetection": {
+    "message": "AI 文案检测",
+    "description": "开启 AI 文案检测复选框标签"
+  },
+  "enableAiCommentBlocking": {
+    "message": "AI 评论屏蔽",
+    "description": "开启 AI 评论屏蔽复选框标签"
   },
   "autoSkipAd": {
     "message": "自动跳过广告",
@@ -23,17 +31,37 @@
     "message": "限制模式",
     "description": "限制模式复选框标签"
   },
-  "localOllama": {
-    "message": "连接本地 Ollama",
-    "description": "本地Ollama复选框标签"
+  "restrictedModeTooltip": {
+    "message": "开启后，仅在视频简介/评论中检测到商品链接时才进行广告检测",
+    "description": "限制模式提示说明"
   },
-  "apiUrl": {
-    "message": "API 地址:",
-    "description": "API地址输入框标签"
+  "sdkLabel": {
+    "message": "SDK:",
+    "description": "SDK 选择标签"
   },
-  "apiUrlPlaceholder": {
-    "message": "请输入API地址",
-    "description": "API地址输入框占位符"
+  "sdkOpenai": {
+    "message": "OpenAI 兼容",
+    "description": "OpenAI 兼容接口名称"
+  },
+  "sdkAnthropic": {
+    "message": "Anthropic 兼容",
+    "description": "Anthropic 兼容接口名称"
+  },
+  "sdkSystemOne": {
+    "message": "System One",
+    "description": "System One 接口名称"
+  },
+  "sdkCustomFetch": {
+    "message": "自定义 Fetch",
+    "description": "自定义 Fetch 接口名称"
+  },
+  "baseUrlLabel": {
+    "message": "Base URL:",
+    "description": "基础地址输入框标签"
+  },
+  "baseUrlPlaceholder": {
+    "message": "请选择下拉地址或手动输入",
+    "description": "基础地址输入框占位符"
   },
   "apiKey": {
     "message": "API 密钥:",
@@ -43,6 +71,10 @@
     "message": "请输入API密钥",
     "description": "API密钥输入框占位符"
   },
+  "apiKeyOptionalPlaceholder": {
+    "message": "可留空，本地服务如需鉴权可填写",
+    "description": "自定义 Fetch 模式 API 密钥输入框占位符"
+  },
   "model": {
     "message": "模型名称:",
     "description": "模型名称输入框标签"
@@ -51,16 +83,40 @@
     "message": "请输入模型名称",
     "description": "模型名称输入框占位符"
   },
+  "actionRegister": {
+    "message": "注册",
+    "description": "服务商注册链接文本"
+  },
+  "actionConsole": {
+    "message": "控制台",
+    "description": "服务商控制台链接文本"
+  },
+  "actionDownload": {
+    "message": "下载",
+    "description": "本地工具下载链接文本"
+  },
+  "actionDocs": {
+    "message": "文档",
+    "description": "文档链接文本"
+  },
+  "actionGetKey": {
+    "message": "获取密钥",
+    "description": "获取密钥链接文本"
+  },
   "enableAudioTranscription": {
     "message": "启用语音识别",
     "description": "启用语音识别复选框标签"
+  },
+  "enableGroqProxy": {
+    "message": "官方接口失败时使用代理（无网络要求）",
+    "description": "启用 Groq 代理复选框标签"
   },
   "groqApiKey": {
     "message": "Groq 密钥：",
     "description": "Groq API密钥输入框标签"
   },
   "groqApiKeyPlaceholder": {
-    "message": "请输入Groq API密钥",
+    "message": "刚需非大陆、非港澳台网络",
     "description": "Groq API密钥输入框占位符"
   },
   "enableWhitelist": {
@@ -72,7 +128,7 @@
     "description": "UP主UID输入框占位符"
   },
   "addToWhitelist": {
-    "message": "添加到白名单",
+    "message": "添加",
     "description": "添加到白名单按钮文本"
   },
   "removeFromWhitelist": {
@@ -107,12 +163,20 @@
     "message": "该UP主已在白名单中",
     "description": "UP主已在白名单中的错误信息"
   },
-  "addFailed": {
-    "message": "添加失败：",
-    "description": "添加失败错误信息前缀"
-  },
   "removedFromWhitelist": {
     "message": "已从白名单移除",
     "description": "从白名单移除成功信息"
+  },
+  "debugLogsEnabled": {
+    "message": "调试日志已开启",
+    "description": "开启调试日志提示"
+  },
+  "debugLogsDisabled": {
+    "message": "调试日志已关闭",
+    "description": "关闭调试日志提示"
+  },
+  "groqKeyDecryptFailed": {
+    "message": "本地 Groq 密钥无法解密，请重新填写",
+    "description": "Groq 密钥解密失败提示"
   }
 }

@@ -4,34 +4,34 @@
   <meta charset="UTF-8">
 </head>
 <body>
-  <h3>B站视频检测设置</h3>
+  <h3 data-i18n="settingsTitle">B站视频检测设置</h3>
 
   <div class="card checkbox-card">
     <div class="form-group enable-ad-detection-field">
-      <label for="enableAdDetection">开启广告检测</label>
+      <label for="enableAdDetection" data-i18n="enableAdDetection">开启广告检测</label>
       <input type="checkbox" id="enableAdDetection" checked>
     </div>
     <div class="form-group enable-ai-script-field">
-      <label for="enableAiScriptDetection">AI 文案检测</label>
+      <label for="enableAiScriptDetection" data-i18n="enableAiScriptDetection">AI 文案检测</label>
       <input type="checkbox" id="enableAiScriptDetection" checked>
     </div>
     <div class="form-group enable-ai-comment-field">
-      <label for="enableAiCommentBlocking">AI 评论屏蔽</label>
+      <label for="enableAiCommentBlocking" data-i18n="enableAiCommentBlocking">AI 评论屏蔽</label>
       <input type="checkbox" id="enableAiCommentBlocking" checked>
     </div>
     <div class="form-group autoSkipAd-field">
-      <label for="autoSkipAd">自动跳过广告</label>
+      <label for="autoSkipAd" data-i18n="autoSkipAd">自动跳过广告</label>
       <input type="checkbox" id="autoSkipAd" checked>
     </div>
     <div class="form-group restrictedMode-field">
-      <label for="restrictedMode">限制模式 <span class="info-icon" id="restrictedModeInfo" title="开启后，仅在视频简介/评论中检测到商品链接时才进行广告检测"><span class="info-icon-inner">i</span></span></label>
+      <label for="restrictedMode"><span data-i18n="restrictedMode">限制模式</span> <span class="info-icon" id="restrictedModeInfo" data-i18n-title="restrictedModeTooltip" title="开启后，仅在视频简介/评论中检测到商品链接时才进行广告检测"><span class="info-icon-inner">i</span></span></label>
       <input type="checkbox" id="restrictedMode">
     </div>
   </div>
 
   <div class="card api-settings-card">
     <div class="form-group provider-field">
-      <label for="provider">SDK:</label>
+      <label for="provider" data-i18n="sdkLabel">SDK:</label>
       <div class="api-url-container">
         <input type="hidden" id="provider" value="openai">
         <input type="text" id="providerDisplay" value="OpenAI 兼容" readonly>
@@ -40,17 +40,17 @@
       </div>
     </div>
     <div class="form-group baseUrl-field">
-      <label for="baseUrl">Base url:</label>
+      <label for="baseUrl" data-i18n="baseUrlLabel">Base URL:</label>
       <div class="api-url-container">
-        <input type="text" id="baseUrl" placeholder="请选择下拉地址或手动输入" value="">
+        <input type="text" id="baseUrl" data-i18n-placeholder="baseUrlPlaceholder" placeholder="请选择下拉地址或手动输入" value="">
         <button type="button" class="dropdown-toggle" id="baseUrlDropdown">▼</button>
         <div class="dropdown-menu" id="baseUrlDropdownMenu"></div>
       </div>
     </div>
     <div class="form-group apiKey-field">
-      <label for="apiKey">API 密钥:</label>
+      <label for="apiKey" data-i18n="apiKey">API 密钥:</label>
       <div class="input-with-icon">
-        <input type="password" id="apiKey" placeholder="请输入API密钥">
+        <input type="password" id="apiKey" data-i18n-placeholder="apiKeyPlaceholder" placeholder="请输入API密钥">
         <span class="toggle-password" id="toggleApiKey">
           <svg class="eye-icon eye-open" viewBox="0 0 24 24" width="16" height="16">
             <path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"></path>
@@ -62,27 +62,27 @@
       </div>
     </div>
     <div class="form-group model-field">
-      <label for="model">模型名称:</label>
-      <input type="text" id="model" placeholder="请输入模型名称">
+      <label for="model" data-i18n="model">模型名称:</label>
+      <input type="text" id="model" data-i18n-placeholder="modelPlaceholder" placeholder="请输入模型名称">
     </div>
   </div>
 
   <div class="card groq-settings-card">
     <div class="form-group enableAudioTranscription-field">
-      <label for="enableAudioTranscription">启用语音识别</label>
+      <label for="enableAudioTranscription" data-i18n="enableAudioTranscription">启用语音识别</label>
       <div class="groq-register-link">
-        <a href="https://console.groq.com/keys" target="_blank" class="register-link">注册</a>
+        <a href="https://console.groq.com/keys" target="_blank" class="register-link" data-i18n="register">注册</a>
       </div>
       <input type="checkbox" id="enableAudioTranscription">
     </div>
     <div class="form-group groq-proxy-field">
-      <label for="enableGroqProxy">官方接口失败时使用代理（无网络要求）</label>
+      <label for="enableGroqProxy" data-i18n="enableGroqProxy">官方接口失败时使用代理（无网络要求）</label>
       <input type="checkbox" id="enableGroqProxy">
     </div>
     <div class="form-group groqApiKey-field">
-      <label for="groqApiKey">Groq 密钥：</label>
+      <label for="groqApiKey" data-i18n="groqApiKey">Groq 密钥：</label>
       <div class="input-with-icon">
-        <input type="password" id="groqApiKey" placeholder="刚需非大陆、非港澳台网络">
+        <input type="password" id="groqApiKey" data-i18n-placeholder="groqApiKeyPlaceholder" placeholder="刚需非大陆、非港澳台网络">
         <span class="toggle-password" id="toggleGroqApiKey">
           <svg class="eye-icon eye-open" viewBox="0 0 24 24" width="16" height="16">
             <path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"></path>
@@ -102,13 +102,13 @@
 
   <div class="card whitelist-card">
     <div class="form-group whitelist-switch">
-      <label for="enableWhitelist">启用UP主白名单</label>
+      <label for="enableWhitelist" data-i18n="enableWhitelist">启用UP主白名单</label>
       <input type="checkbox" id="enableWhitelist">
     </div>
     <div class="whitelist-content">
       <div class="whitelist-add">
-        <input type="text" id="upUid" placeholder="输入UP主UID">
-        <button id="addToWhitelist">添加</button>
+        <input type="text" id="upUid" data-i18n-placeholder="upUidPlaceholder" placeholder="输入UP主UID">
+        <button id="addToWhitelist" data-i18n="addToWhitelist">添加</button>
       </div>
       <div class="whitelist-list"></div>
     </div>
@@ -303,7 +303,7 @@
     }
 
     .api-settings-card label {
-      flex-basis: 60px;
+      flex-basis: 72px;
       flex-shrink: 0;
       text-align: left;
       margin-right: 10px;
@@ -603,13 +603,13 @@
     }
 
     .whitelist-item button {
-      padding: 2px 2px;
+      padding: 2px 6px;
       margin: 0;
       background-color: var(--bg-btn-remove);
       font-size: 12px;
-      width: 40px;
+      width: auto;
       height: 24px;
-      min-width: 40px;
+      min-width: 48px;
       min-height: 24px;
     }
   </style>
