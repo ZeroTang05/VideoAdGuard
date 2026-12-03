@@ -1,6 +1,6 @@
 {
   "name": "videoadguard-cache-server",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
   "description": "共享 API 网关：安装签名鉴权、检测缓存与 AI 评论复核",
   "scripts": {

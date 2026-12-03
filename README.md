@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-v2.0.0-blue" />
+  <img alt="version" src="https://img.shields.io/badge/version-v2.0.1-blue" />
   <img alt="license" src="https://img.shields.io/badge/license-GPL--2.0-green" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white" />
   <img alt="Bilibili" src="https://img.shields.io/badge/platform-Bilibili-fb7299" />
@@ -150,6 +150,9 @@ https://github.com/user-attachments/assets/e0c67cae-95e4-49bf-9cf4-72d201c9a7f4
 
 ## 最近更新
 
+- **v2.0.1**
+  - 共享缓存与反馈统一接入自建 TXY 网关，采用本地 P-256 安装签名鉴权并兼容 Cloudflare Worker 历史归档。
+  - AI 评论共享举报改为服务端独立向 B 站核对原文、昵称与账号 LV 等级，经模型复核通过后发布共享名单，并拆分细化扩展内的功能开关。
 - **v2.0.0**
   - B 站视频卡片支持展示广告标签和 AI 感评分，播放页支持手动标注视频文案。
   - 从 B 站评论菜单标记「疑似 AI 评论」，立即折叠该作者的评论。

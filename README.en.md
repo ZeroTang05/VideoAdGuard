@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-v2.0.0-blue" />
+  <img alt="version" src="https://img.shields.io/badge/version-v2.0.1-blue" />
   <img alt="license" src="https://img.shields.io/badge/license-GPL--2.0-green" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white" />
   <img alt="Bilibili" src="https://img.shields.io/badge/platform-Bilibili-fb7299" />
@@ -150,6 +150,9 @@ All three forms of feedback update the page immediately and submit in the backgr
 
 ## Recent updates
 
+- **v2.0.1**
+  - Unified shared cache and feedback through the self-hosted TXY gateway with local P-256 installation signing and Cloudflare Worker archive fallback.
+  - Upgraded shared AI comment reports to verify original text, nickname, and Bilibili account level server-side before model review and publication, with finer feature toggles in the extension.
 - **v2.0.0**
   - Bilibili video cards can show ad badges and AI writing scores. You can also label video scripts from the watch page.
   - Mark a suspected AI comment from Bilibili's comment menu to collapse the author's comments immediately.
