@@ -4,7 +4,7 @@
     "description": "扩展名称"
   },
   "extensionDescription": {
-    "message": "识别 B 站视频中的植入广告并在进度条标记与跳过，同时支持视频 AI 文案评分标注与 AI 评论屏蔽。",
+    "message": "面向 B 站的 AI 内容检测扩展，支持视频 AI 文案评分标注与疑似 AI 评论识别屏蔽。",
     "description": "扩展描述"
   },
   "settingsTitle": {
