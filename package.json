@@ -6,6 +6,7 @@
     "build": "node scripts/build.js",
     "build:chrome": "webpack --config webpack.config.js --env browser=chrome",
     "build:firefox": "webpack --config webpack.config.js --env browser=firefox",
+    "pack:source": "node scripts/pack-source.js",
     "clean": "rimraf builds VideoAdGuard",
     "test": "vitest",
     "eval:ai-comments": "node scripts/evaluate-ai-comments.mjs",
