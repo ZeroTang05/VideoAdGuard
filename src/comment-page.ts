@@ -76,7 +76,7 @@ window.fetch = async function (input, init) {
       headers, status: response.status, statusText: response.statusText,
     }), response);
   } catch (error) {
-    console.warn('【VideoAdGuard】评论响应处理失败', error);
+    console.warn('【VideoAIGuard】评论响应处理失败', error);
     return response;
   }
 };

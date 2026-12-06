@@ -143,7 +143,7 @@ export class AiScriptBadge {
     if (this.panel.contains(document.activeElement)) this.trigger.focus({ preventScroll: true });
     this.closePanel();
     void AiScriptCacheService.saveManualLabel(this.part, isAiScript).catch(error => {
-      console.warn('【VideoAdGuard】本地文案标注保存失败', error);
+      console.warn('【VideoAIGuard】本地文案标注保存失败', error);
     });
     void CloudCacheService.saveRemoteAIScriptLabel(this.part, isAiScript);
   }

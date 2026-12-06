@@ -47,7 +47,7 @@ export class AiScriptCacheService {
       const result = await chrome.storage.local.get(AiScriptCacheService.CACHE_KEY);
       return result[AiScriptCacheService.CACHE_KEY] || {};
     } catch (error) {
-      console.warn('【VideoAdGuard】[AiScriptCache] 获取缓存失败:', error);
+      console.warn('【VideoAIGuard】[AiScriptCache] 获取缓存失败:', error);
       return {};
     }
   }
@@ -56,7 +56,7 @@ export class AiScriptCacheService {
     try {
       await chrome.storage.local.set({ [AiScriptCacheService.CACHE_KEY]: cache });
     } catch (error) {
-      console.warn('【VideoAdGuard】[AiScriptCache] 保存缓存失败:', error);
+      console.warn('【VideoAIGuard】[AiScriptCache] 保存缓存失败:', error);
     }
   }
 
@@ -88,7 +88,7 @@ export class AiScriptCacheService {
         legacy: page === 1 && !part && isCurrent(legacy) ? legacy : undefined,
       };
     } catch (error) {
-      console.warn('【VideoAdGuard】[AiScriptCache] 获取缓存失败:', error);
+      console.warn('【VideoAIGuard】[AiScriptCache] 获取缓存失败:', error);
       return {};
     }
   }
@@ -104,9 +104,9 @@ export class AiScriptCacheService {
         .filter(([, part]) => Date.now() - part.createdAt <= this.CACHE_EXPIRY_MS));
       cache[bvid] = { ...value, parts: { ...freshParts, [cid]: { ...item, createdAt: Date.now() } } };
       await AiScriptCacheService.saveAll(cache);
-      console.log(`【VideoAdGuard】[AiScriptCache] 已保存 ${bvid} 的 AI 感评分（来源: ${item.source}）`);
+      console.log(`【VideoAIGuard】[AiScriptCache] 已保存 ${bvid} 的 AI 感评分（来源: ${item.source}）`);
     } catch (error) {
-      console.warn('【VideoAdGuard】[AiScriptCache] 保存缓存失败:', error);
+      console.warn('【VideoAIGuard】[AiScriptCache] 保存缓存失败:', error);
     }
   }
 }

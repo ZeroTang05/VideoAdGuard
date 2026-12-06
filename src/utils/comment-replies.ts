@@ -1,9 +1,9 @@
 /** 评论接口数据与跨脚本事件。UID、评论编号和投稿编号均使用字符串。 */
-export const COMMENT_RULES_EVENT = 'videoadguard:comment-rules';
-export const COMMENT_INDEX_EVENT = 'videoadguard:comment-index';
-export const COMMENT_IDENTITY_REQUEST = 'videoadguard:comment-identity-request';
-export const COMMENT_IDENTITY_EVENT = 'videoadguard:comment-identity';
-export const COMMENT_MENU_CLOSE_EVENT = 'videoadguard:comment-menu-close';
+export const COMMENT_RULES_EVENT = 'videoaiguard:comment-rules';
+export const COMMENT_INDEX_EVENT = 'videoaiguard:comment-index';
+export const COMMENT_IDENTITY_REQUEST = 'videoaiguard:comment-identity-request';
+export const COMMENT_IDENTITY_EVENT = 'videoaiguard:comment-identity';
+export const COMMENT_MENU_CLOSE_EVENT = 'videoaiguard:comment-menu-close';
 
 export interface CommentIdentity {
   replyId?: string;

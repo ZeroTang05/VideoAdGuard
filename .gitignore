@@ -10,10 +10,10 @@ coverage/
 
 temp/
 
-VideoAdGuard/
+VideoAIGuard/
 
-VideoAdGuard.crx
-VideoAdGuard.pem
+VideoAIGuard.crx
+VideoAIGuard.pem
 
 # Lock files - keep only package-lock.json
 yarn.lock

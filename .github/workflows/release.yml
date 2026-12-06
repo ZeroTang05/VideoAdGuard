@@ -104,7 +104,7 @@ jobs:
           cat > /tmp/release_notes.md << 'EOF'
           ## 安装步骤
 
-          1. 下载对应版本的 VideoAdGuard.zip
+          1. 下载对应版本的 VideoAIGuard.zip
           2. 解压压缩包
           3. 在浏览器扩展页面打开`开发者模式`
           4. 点击"加载解压缩的扩展"，选择你解压后的文件夹
@@ -137,7 +137,7 @@ jobs:
           draft: true
           prerelease: false
           files: |
-            builds/VideoAdGuard-chrome-v*.zip
-            builds/VideoAdGuard-firefox-v*.zip
+            builds/VideoAIGuard-chrome-v*.zip
+            builds/VideoAIGuard-firefox-v*.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -68,7 +68,7 @@ function collectDirFiles(relDir) {
 
 /** 生成面向插件商店审核员的构建复现说明。 */
 function createBuildInstructions(version) {
-  return `# VideoAdGuard v${version} Source Code Build Instructions
+  return `# VideoAIGuard v${version} Source Code Build Instructions
 
 ## Environment
 
@@ -93,9 +93,9 @@ npm run build:chrome
 ## Output Locations
 
 - Firefox unpacked extension: \`builds/firefox/\`
-- Firefox packaged zip: \`builds/VideoAdGuard-firefox-v${version}.zip\`
+- Firefox packaged zip: \`builds/VideoAIGuard-firefox-v${version}.zip\`
 - Chrome / Edge unpacked extension: \`builds/chrome/\`
-- Chrome / Edge packaged zip: \`builds/VideoAdGuard-chrome-v${version}.zip\`
+- Chrome / Edge packaged zip: \`builds/VideoAIGuard-chrome-v${version}.zip\`
 
 ## Notes
 
@@ -143,7 +143,7 @@ async function main() {
     ...REQUIRED_FILES,
     ...REQUIRED_DIRS.flatMap((dir) => collectDirFiles(dir)),
   ];
-  const outputName = `VideoAdGuard-source-v${version}.zip`;
+  const outputName = `VideoAIGuard-source-v${version}.zip`;
   const outputPath = path.join(OUTPUT_DIR, outputName);
   if (fs.existsSync(outputPath)) {
     fs.unlinkSync(outputPath);

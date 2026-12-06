@@ -145,7 +145,7 @@ class MessageHandler {
       sendResponse({ success: false, error: "Invalid message structure" });
       return false;
     } catch (error) {
-      console.warn('【VideoAdGuard】[Background] 消息处理失败:', error);
+      console.warn('【VideoAIGuard】[Background] 消息处理失败:', error);
       sendResponse({
         success: false,
         error: normalizeErrorForUser(error)
@@ -198,7 +198,7 @@ class ApiRequestHandler {
         : await response.text();
       sendResponse({ success: true, data });
     } catch (error) {
-      console.warn('【VideoAdGuard】[Background] API请求失败:', error);
+      console.warn('【VideoAIGuard】[Background] API请求失败:', error);
       sendResponse({
         success: false,
         error: normalizeErrorForUser(error, 'network')
@@ -241,7 +241,7 @@ class LLMInvokeHandler {
 
       sendResponse({ success: true, data: result });
     } catch (error) {
-      console.warn('【VideoAdGuard】[Background] 模型请求失败:', error);
+      console.warn('【VideoAIGuard】[Background] 模型请求失败:', error);
       sendResponse({
         success: false,
         error: normalizeErrorForUser(error, 'llm')
@@ -266,7 +266,7 @@ class AudioTranscriptionHandler {
    */
   static async handle(data: AudioTranscriptionMessage['data'], sendResponse: (response: ApiResponse) => void): Promise<void> {
     try {
-      console.log('【VideoAdGuard】[Background] 开始语音识别...');
+      console.log('【VideoAIGuard】[Background] 开始语音识别...');
 
       const { audioUrl, audioBytes, audioBlobUrl, fileInfo, options } = data;
       // 扩展后台与设置页共享扩展的 IndexedDB，网页脚本只传音频。
@@ -285,7 +285,7 @@ class AudioTranscriptionHandler {
       // 如果仅提供了 URL（无 bytes / 无 blobUrl），直接走流式上传，避免二次缓冲
       if (audioUrl && !(audioBytes instanceof ArrayBuffer) && !audioBlobUrl) {
         const result = await this.callGroqApiWithStream(audioUrl, fileInfo || {}, options || {}, apiKey, allowProxyFallback);
-        console.log('【VideoAdGuard】[Background] 语音识别成功(流)');
+        console.log('【VideoAIGuard】[Background] 语音识别成功(流)');
         sendResponse({ success: true, data: result });
         return;
       }
@@ -293,15 +293,15 @@ class AudioTranscriptionHandler {
       const builtBlob = await this.buildAudioBlob(data);
 
       const sizeMB = (builtBlob.size / 1024 / 1024).toFixed(2);
-      console.log(`【VideoAdGuard】[Background] 准备上传音频，大小: ${sizeMB}MB`);
+      console.log(`【VideoAIGuard】[Background] 准备上传音频，大小: ${sizeMB}MB`);
 
       // 使用Blob调用Groq API
       const result = await this.callGroqApiWithBlob(builtBlob, fileInfo || {}, options || {}, apiKey, allowProxyFallback);
 
-      console.log('【VideoAdGuard】[Background] 语音识别成功');
+      console.log('【VideoAIGuard】[Background] 语音识别成功');
       sendResponse({ success: true, data: result });
     } catch (error) {
-      console.warn('【VideoAdGuard】[Background] 语音识别失败:', error);
+      console.warn('【VideoAIGuard】[Background] 语音识别失败:', error);
       sendResponse({
         success: false,
         error: normalizeErrorForUser(error, 'audio')
@@ -403,7 +403,7 @@ class AudioTranscriptionHandler {
     // Groq 限制：建议小于 19MB
     const maxSize = 19 * 1024 * 1024; // 19MB限制
     const fileSizeMB = audioBlob.size / 1024 / 1024;
-    console.log(`【VideoAdGuard】[Background] 音频文件大小: ${fileSizeMB.toFixed(2)}MB`);
+    console.log(`【VideoAIGuard】[Background] 音频文件大小: ${fileSizeMB.toFixed(2)}MB`);
     if (audioBlob.size > maxSize) {
       throw new Error(`音频文件过大 (${fileSizeMB.toFixed(2)}MB)，超过Groq API限制(19MB)。`);
     }
@@ -464,7 +464,7 @@ class AudioTranscriptionHandler {
         }
 
         if (label === '代理') {
-          console.log('【VideoAdGuard】[Background] Groq代理接口调用成功');
+          console.log('【VideoAIGuard】[Background] Groq代理接口调用成功');
         }
 
         return await response.json();
@@ -472,10 +472,10 @@ class AudioTranscriptionHandler {
         const err = error instanceof Error ? error : new Error(String(error));
         lastError = err;
 
-        console.warn(`【VideoAdGuard】[Background] Groq${label}接口调用失败:`, err.message);
+        console.warn(`【VideoAIGuard】[Background] Groq${label}接口调用失败:`, err.message);
 
         if (!isLastAttempt) {
-          console.warn('【VideoAdGuard】[Background] 准备使用Groq代理接口作为回退...');
+          console.warn('【VideoAIGuard】[Background] 准备使用Groq代理接口作为回退...');
           continue;
         }
 
@@ -527,7 +527,7 @@ class CloudCacheRequestHandler {
 
       sendResponse({ success: true, data: await response.json() });
     } catch (error) {
-      console.warn(`【VideoAdGuard】[Background] 云端缓存请求失败: ${error}`);
+      console.warn(`【VideoAIGuard】[Background] 云端缓存请求失败: ${error}`);
       sendResponse({
         success: false,
         error: normalizeErrorForUser(error, 'network'),

@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         B站视频植入广告检测器 VideoAdGuard
+// @name         B站视频植入广告检测器 VideoAIGuard
 // @version      1.1.2
 // @author       ZeroTang05
 // @namespace    https://github.com/ZeroTang05/
@@ -95,7 +95,7 @@
                 GM_setValue('wbi_cache', cache);
                 return [imgKey, subKey];
             } catch (error) {
-                console.error('【VideoAdGuard】获取WBI密钥失败:', error);
+                console.error('【VideoAIGuard】获取WBI密钥失败:', error);
                 throw error;
             }
         },
@@ -135,7 +135,7 @@
         async fetchWithCookie(url, params = {}) {
             const queryString = new URLSearchParams(params).toString();
             const fullUrl = `${url}?${queryString}`;
-            console.log('【VideoAdGuard】[BilibiliService] Fetching URL:', fullUrl);
+            console.log('【VideoAIGuard】[BilibiliService] Fetching URL:', fullUrl);
             
             try {
                 const response = await fetch(fullUrl, {
@@ -148,7 +148,7 @@
                 });
                 
                 const data = await response.json();
-                console.log('【VideoAdGuard】[BilibiliService] Response data:', data);
+                console.log('【VideoAIGuard】[BilibiliService] Response data:', data);
                 
                 if (data.code !== 0) {
                     throw new Error(data.message);
@@ -156,52 +156,52 @@
                 
                 return data.data;
             } catch (error) {
-                console.error('【VideoAdGuard】请求失败:', error);
+                console.error('【VideoAIGuard】请求失败:', error);
                 throw error;
             }
         },
         
         async getVideoInfo(bvid) {
-            console.log('【VideoAdGuard】[BilibiliService] Getting video info for bvid:', bvid);
+            console.log('【VideoAIGuard】[BilibiliService] Getting video info for bvid:', bvid);
             const data = await this.fetchWithCookie(
                 'https://api.bilibili.com/x/web-interface/view',
                 { bvid }
             );
-            console.log('【VideoAdGuard】[BilibiliService] Video info result:', data);
+            console.log('【VideoAIGuard】[BilibiliService] Video info result:', data);
             return data;
         },
         
         async getComments(bvid) {
-            console.log('【VideoAdGuard】[BilibiliService] Getting comments for bvid:', bvid);
+            console.log('【VideoAIGuard】[BilibiliService] Getting comments for bvid:', bvid);
             const data = await this.fetchWithCookie(
                 'https://api.bilibili.com/x/v2/reply',
                 { oid: bvid, type: 1 }
             );
-            console.log('【VideoAdGuard】[BilibiliService] Comments result:', data);
+            console.log('【VideoAIGuard】[BilibiliService] Comments result:', data);
             return data;
         },
         
         async getPlayerInfo(bvid, cid) {
-            console.log('【VideoAdGuard】[BilibiliService] Getting player info for bvid:', bvid, 'cid:', cid);
+            console.log('【VideoAIGuard】[BilibiliService] Getting player info for bvid:', bvid, 'cid:', cid);
             const params = { bvid, cid };
             const signedParams = await WbiUtils.encWbi(params);
             const data = await this.fetchWithCookie(
                 'https://api.bilibili.com/x/player/wbi/v2',
                 signedParams
             );
-            console.log('【VideoAdGuard】[BilibiliService] Player info result:', data);
+            console.log('【VideoAIGuard】[BilibiliService] Player info result:', data);
             return data;
         },
         
         async getCaptions(url) {
-            console.log('【VideoAdGuard】[BilibiliService] Getting captions from URL:', url);
+            console.log('【VideoAIGuard】[BilibiliService] Getting captions from URL:', url);
             try {
                 const response = await fetch(url);
                 const data = await response.json();
-                console.log('【VideoAdGuard】[BilibiliService] Captions result:', data);
+                console.log('【VideoAIGuard】[BilibiliService] Captions result:', data);
                 return data;
             } catch (error) {
-                console.error('【VideoAdGuard】获取字幕失败:', error);
+                console.error('【VideoAIGuard】获取字幕失败:', error);
                 throw error;
             }
         }
@@ -211,7 +211,7 @@
     const AIService = {
         // 添加通用请求方法
         async makeRequest(videoInfo, config) {
-            console.log('【VideoAdGuard】准备向大模型发送请求');
+            console.log('【VideoAIGuard】准备向大模型发送请求');
             
             return new Promise((resolve, reject) => {
                 GM_xmlhttpRequest({
@@ -238,19 +238,19 @@
                         if (response.status >= 200 && response.status < 300) {
                             try {
                                 const data = JSON.parse(response.responseText);
-                                console.log('【VideoAdGuard】收到大模型响应:', data);
+                                console.log('【VideoAIGuard】收到大模型响应:', data);
                                 resolve(data);
                             } catch (error) {
-                                console.error('【VideoAdGuard】解析大模型响应失败:', error);
+                                console.error('【VideoAIGuard】解析大模型响应失败:', error);
                                 reject(error);
                             }
                         } else {
-                            console.error('【VideoAdGuard】请求大模型失败:', response.statusText);
+                            console.error('【VideoAIGuard】请求大模型失败:', response.statusText);
                             reject(new Error('请求失败: ' + response.statusText));
                         }
                     },
                     onerror: function(error) {
-                        console.error('【VideoAdGuard】请求大模型错误:', error);
+                        console.error('【VideoAIGuard】请求大模型错误:', error);
                         reject(error);
                     }
                 });
@@ -258,12 +258,12 @@
         },
         
         async analyze(videoInfo) {
-            console.log('【VideoAdGuard】开始分析视频信息:', videoInfo);
+            console.log('【VideoAIGuard】开始分析视频信息:', videoInfo);
             const enableLocalOllama = this.getEnableLocalOllama();
             
             try {
                 if (enableLocalOllama) {
-                    console.log('【VideoAdGuard】使用本地Ollama模式');
+                    console.log('【VideoAIGuard】使用本地Ollama模式');
                     const data = await this.makeRequest(videoInfo, {
                         headers: {
                             'Content-Type': 'application/json'
@@ -292,7 +292,7 @@
                     return JSON.parse(data.choices[0].message.content);
                 }
             } catch (error) {
-                console.error('【VideoAdGuard】分析失败:', error);
+                console.error('【VideoAIGuard】分析失败:', error);
                 throw error;
             }
         },
@@ -305,7 +305,7 @@
 字幕内容：${JSON.stringify(videoInfo.captions)}
 先返回'exist': bool。true表示存在植入广告，false表示不存在植入广告。
 再返回'index_lists': list[list[int]]。二维数组，行数表示广告的段数，一般来说视频是没有广告的，但也有小部分会植入一段广告，极少部分是多段广告，因此不要返回过多，只返回与标题最不相关或者与置顶链接中的商品最相关的部分。每一行是长度为2的数组[start, end]，表示一段广告的开头结尾，start和end是字幕的index。`;
-            console.log('【VideoAdGuard】构建提示词成功:', prompt);
+            console.log('【VideoAIGuard】构建提示词成功:', prompt);
             return prompt;
         },
 
@@ -354,7 +354,7 @@
                 
                 // 获取字幕
                 if (!playerInfo.subtitle?.subtitles?.length) {
-                    console.log('【VideoAdGuard】无字幕');
+                    console.log('【VideoAIGuard】无字幕');
                     this.adDetectionResult = '当前视频无字幕，无法检测';
                     return;
                 }
@@ -376,7 +376,7 @@
                 });
                 
                 if (result.exist) {
-                    console.log('【VideoAdGuard】检测到广告片段:', JSON.stringify(result.index_lists));
+                    console.log('【VideoAIGuard】检测到广告片段:', JSON.stringify(result.index_lists));
                     const second_lists = this.index2second(result.index_lists, captionsData.body);
                     this.adTimeRanges = second_lists;
                     this.adDetectionResult = `发现${second_lists.length}处广告：${
@@ -385,7 +385,7 @@
                     
                     // 添加控制台输出广告时间段
                     second_lists.forEach(([start, end]) => {
-                        console.log(`【VideoAdGuard】检测到广告片段: [${this.second2time(start)}~${this.second2time(end)}]`);
+                        console.log(`【VideoAIGuard】检测到广告片段: [${this.second2time(start)}~${this.second2time(end)}]`);
                     });
                     
                     // 注入跳过按钮
@@ -394,7 +394,7 @@
                     this.showNotification(this.adDetectionResult);
                 } else {
                     this.adDetectionResult = '无广告内容';
-                    console.log('【VideoAdGuard】未检测到广告内容');
+                    console.log('【VideoAIGuard】未检测到广告内容');
                 }
                 
             } catch (error) {
@@ -454,14 +454,14 @@
             // 点击跳过按钮
             skipButton.addEventListener('click', () => {
                 const currentTime = video.currentTime;
-                console.log('【VideoAdGuard】当前时间:', currentTime);
+                console.log('【VideoAIGuard】当前时间:', currentTime);
                 const adSegment = this.adTimeRanges.find(([start, end]) => 
                     currentTime >= start && currentTime < end
                 );
                 
                 if (adSegment) {
                     video.currentTime = adSegment[1]; // 跳到广告段结束时间
-                    console.log('【VideoAdGuard】跳转时间:', adSegment[1]);
+                    console.log('【VideoAIGuard】跳转时间:', adSegment[1]);
                 }
             });
         },
@@ -779,18 +779,18 @@
 
                 // 只有当BV号发生变化时才触发检测逻辑
                 if (currentBvid !== previousBvid) {
-                    console.log('【VideoAdGuard】URL changed with different BV:', url, 'Previous BV:', previousBvid, 'Current BV:', currentBvid);
+                    console.log('【VideoAIGuard】URL changed with different BV:', url, 'Previous BV:', previousBvid, 'Current BV:', currentBvid);
                     lastBvid = currentBvid;
                     AdDetector.analyze();
                 } else {
-                    console.log('【VideoAdGuard】URL changed but BV unchanged, skipping detection:', url);
+                    console.log('【VideoAIGuard】URL changed but BV unchanged, skipping detection:', url);
                 }
             }
         }).observe(document, { subtree: true, childList: true });
         
         // 监听 history 变化
         window.addEventListener('popstate', () => {
-            console.log('【VideoAdGuard】History changed:', location.href);
+            console.log('【VideoAIGuard】History changed:', location.href);
             AdDetector.analyze();
         });
     }

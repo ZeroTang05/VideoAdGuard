@@ -83,13 +83,13 @@ export class CloudCacheService {
       });
 
       if (!response?.success) {
-        console.warn('【VideoAdGuard】[CloudCache] 请求失败:', response?.error);
+        console.warn('【VideoAIGuard】[CloudCache] 请求失败:', response?.error);
         return null;
       }
 
       return response.data as WorkerResponse;
     } catch (error) {
-      console.warn('【VideoAdGuard】[CloudCache] 请求异常:', error);
+      console.warn('【VideoAIGuard】[CloudCache] 请求异常:', error);
       return null;
     }
   }
@@ -149,7 +149,7 @@ export class CloudCacheService {
       clientVersion: CLIENT_VERSION,
     };
 
-    console.log(`【VideoAdGuard】[CloudCache] 保存: ${bvid}, 来源: ${body.source}, accuracy: ${body.accuracy}`);
+    console.log(`【VideoAIGuard】[CloudCache] 保存: ${bvid}, 来源: ${body.source}, accuracy: ${body.accuracy}`);
 
     return this.saveRecord('/api/cache/part', body);
   }
@@ -173,7 +173,7 @@ export class CloudCacheService {
     const archived = await this.fetchWorker('/api/archive/batch', 'POST', { bvids: missing });
     const history = archived?.success ? archived.data as Record<string, RemoteBatchItem> | undefined : undefined;
     if (!current && !history) {
-      console.log('【VideoAdGuard】[CloudCache] 批量查询未命中或失败');
+      console.log('【VideoAIGuard】[CloudCache] 批量查询未命中或失败');
       return null;
     }
     return mergeBatchResults(current ?? {}, history ?? {});

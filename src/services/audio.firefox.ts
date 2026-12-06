@@ -109,7 +109,7 @@ export class AudioService {
       const transcription = await this.transcribeAudioBytes(bytes, { name, type });
       return { transcription };
     } catch (e) {
-      console.warn('【VideoAdGuard】[Audio] 完整流程处理失败(Firefox):', e);
+      console.warn('【VideoAIGuard】[Audio] 完整流程处理失败(Firefox):', e);
       return null;
     }
   }

@@ -10,7 +10,7 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": false,
-    "outDir": "./VideoAdGuard",
+    "outDir": "./VideoAIGuard",
     "rootDir": "./src",
     "typeRoots": ["./node_modules/@types"],
     "lib": ["dom", "es2020"]

@@ -1,7 +1,7 @@
-<h1 align="center">VideoAdGuard</h1>
+<h1 align="center">VideoAIGuard</h1>
 
 <p align="center">
-  <img src="icons/icon128.png" alt="VideoAdGuard 图标" width="96" />
+  <img src="icons/icon128.png" alt="VideoAIGuard 图标" width="96" />
 </p>
 
 <p align="center">
@@ -24,18 +24,18 @@
   <a href="#安装">安装</a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="#三类反馈">三类反馈</a> ·
-  <a href="https://videoadguard.xiaobaozi.cn/guide/">使用教程</a> ·
+  <a href="https://vag.xiaobaozi.cn/guide/">使用教程</a> ·
   <a href="README.en.md">English</a>
 </p>
 
 <p align="center">
-  <a href="https://microsoftedge.microsoft.com/addons/detail/videoadguard/mpfelbgplaolpbjmdbjjajonkmmgekgo/">
+  <a href="https://microsoftedge.microsoft.com/addons/detail/videoaiguard/mpfelbgplaolpbjmdbjjajonkmmgekgo/">
     <img src="https://img.shields.io/badge/Microsoft%20Edge-0078D4?style=for-the-badge&logo=Microsoft-edge&logoColor=white" alt="安装 Edge 扩展">
   </a>
-  <a href="https://chromewebstore.google.com/detail/videoadguard/nmkkpflniidbbodhjhjaijadbccidbgi/">
+  <a href="https://chromewebstore.google.com/detail/videoaiguard/nmkkpflniidbbodhjhjaijadbccidbgi/">
     <img src="https://img.shields.io/badge/Google%20Chrome-EEDD82?style=for-the-badge&logo=GoogleChrome&logoColor=red" alt="安装 Chrome 扩展">
   </a>
-  <a href="https://addons.mozilla.org/zh-CN/firefox/addon/videoadguard/">
+  <a href="https://addons.mozilla.org/zh-CN/firefox/addon/videoaiguard/">
     <img src="https://img.shields.io/badge/Firefox-FF7139?style=for-the-badge&logo=Firefox-Browser&logoColor=white" alt="安装 Firefox 扩展">
   </a>
 </p>
@@ -46,15 +46,15 @@ https://github.com/user-attachments/assets/e0c67cae-95e4-49bf-9cf4-72d201c9a7f4
   <summary>查看 GIF 兼容预览</summary>
 
 <p align="center">
-    <img src="docs/assets/demo.gif" alt="VideoAdGuard 演示动画" width="480" />
+    <img src="docs/assets/demo.gif" alt="VideoAIGuard 演示动画" width="480" />
   </p>
 </details>
 
 <p align="center">
-  <strong>如果 VideoAdGuard 帮你减少了重复跳广告和内容筛选的操作，欢迎点一个 Star，让更多 B 站用户找到它。</strong>
+  <strong>如果 VideoAIGuard 帮你减少了重复跳广告和内容筛选的操作，欢迎点一个 Star，让更多 B 站用户找到它。</strong>
 </p>
 
-> VideoAdGuard 是一款面向 B 站的浏览器扩展。它会识别视频中的植入广告，在进度条上标记广告区间并提供跳过操作，同时提供视频 AI 文案标注和 AI 评论屏蔽功能。
+> VideoAIGuard（原 VideoAdGuard）是一款面向 B 站的浏览器扩展。它会识别视频中的植入广告，在进度条上标记广告区间并提供跳过操作，同时提供视频 AI 文案标注和 AI 评论屏蔽功能。
 
 ## 功能展示
 
@@ -104,26 +104,26 @@ https://github.com/user-attachments/assets/e0c67cae-95e4-49bf-9cf4-72d201c9a7f4
 
 | 浏览器         | 安装入口                                                                                                        |
 | -------------- | --------------------------------------------------------------------------------------------------------------- |
-| Microsoft Edge | [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/videoadguard/mpfelbgplaolpbjmdbjjajonkmmgekgo/) |
-| Google Chrome  | [Chrome Web Store](https://chromewebstore.google.com/detail/videoadguard/nmkkpflniidbbodhjhjaijadbccidbgi/)      |
-| Firefox        | [Firefox Add-ons](https://addons.mozilla.org/zh-CN/firefox/addon/videoadguard/)                                  |
+| Microsoft Edge | [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/videoaiguard/mpfelbgplaolpbjmdbjjajonkmmgekgo/) |
+| Google Chrome  | [Chrome Web Store](https://chromewebstore.google.com/detail/videoaiguard/nmkkpflniidbbodhjhjaijadbccidbgi/)      |
+| Firefox        | [Firefox Add-ons](https://addons.mozilla.org/zh-CN/firefox/addon/videoaiguard/)                                  |
 
 ### 设置界面
 
 <p align="center">
-  <img src="docs/assets/setting.png" alt="VideoAdGuard 扩展设置，包括检测开关、模型配置和语音识别" width="320" />
+  <img src="docs/assets/setting.png" alt="VideoAIGuard 扩展设置，包括检测开关、模型配置和语音识别" width="320" />
 </p>
 
 ## 快速开始
 
-1. 安装浏览器扩展，点击浏览器工具栏中的 VideoAdGuard 图标。
+1. 安装浏览器扩展，点击浏览器工具栏中的 VideoAIGuard 图标。
 2. 选择模型接口，填写对应 API 密钥和模型名称。
 3. 打开 B 站视频。插件会根据当前开关执行广告检测、视频 AI 文案检测和 AI 评论屏蔽。
 4. 检测到广告后，播放器右下角会出现「跳过广告」，进度条上会显示广告区间。
 
 插件会自动注册当前安装的签名身份，用于查询社区缓存和提交共享反馈。
 
-完整界面说明请查看[使用教程](https://videoadguard.xiaobaozi.cn/guide/)。
+完整界面说明请查看[使用教程](https://vag.xiaobaozi.cn/guide/)。
 
 ## 三类反馈
 
@@ -195,7 +195,7 @@ https://github.com/user-attachments/assets/e0c67cae-95e4-49bf-9cf4-72d201c9a7f4
 
 ### 音频识别 API
 
-音频识别用于无字幕视频检测，目前支持 Groq 的 Whisper 模型。API 密钥只保存在本地配置中，不会传输给 VideoAdGuard 服务端。
+音频识别用于无字幕视频检测，目前支持 Groq 的 Whisper 模型。API 密钥只保存在本地配置中，不会传输给 VideoAIGuard 服务端。
 
 如果使用 Groq API，需要满足其网络访问条件，也可以在设置中启用官方接口失败后的代理选项。
 
@@ -203,11 +203,11 @@ https://github.com/user-attachments/assets/e0c67cae-95e4-49bf-9cf4-72d201c9a7f4
 
 ## 隐私与数据
 
-- API 密钥只保存在本地，不会上传到 VideoAdGuard 服务端。
+- API 密钥只保存在本地，不会上传到 VideoAIGuard 服务端。
 - 云端共享服务只接收检测结果和用户主动提交的反馈所需数据。
 - 共享评论举报会把所选评论原文交给服务端配置的模型复核，新增举报通过复核后发布相应作者 UID。旧版已发布的作者名单沿用。
 - 使用本地 Ollama、LM Studio 或 vLLM 时，字幕和音频可以留在本机处理。
-- 详细说明请查看[隐私政策](https://videoadguard.xiaobaozi.cn/privacy/)。
+- 详细说明请查看[隐私政策](https://vag.xiaobaozi.cn/privacy/)。
 
 ## 自行构建与自建共享后端
 
@@ -232,7 +232,7 @@ npm run build
 
 - [GitHub 仓库](https://github.com/ZeroTang05/VideoAdGuard)
 - [提交 Issue](https://github.com/ZeroTang05/VideoAdGuard/issues)
-- [VideoAdGuard 使用教程](https://videoadguard.xiaobaozi.cn/guide/)
+- [VideoAIGuard 使用教程](https://vag.xiaobaozi.cn/guide/)
 
 提交问题时，请附上浏览器版本、插件版本，以及浏览器开发者工具 Console 中的错误日志或截图。
 
@@ -247,12 +247,12 @@ npm run build
 ### 贡献者
 
 <a href="https://github.com/ZeroTang05/VideoAdGuard/contributors">
-  <img src="https://contrib.rocks/image?repo=ZeroTang05/VideoAdGuard" alt="VideoAdGuard 贡献者" />
+  <img src="https://contrib.rocks/image?repo=ZeroTang05/VideoAdGuard" alt="VideoAIGuard 贡献者" />
 </a>
 
 ### 致谢
 
-感谢 [LINUX DO 社区](https://linux.do/) 对 VideoAdGuard 的支持。
+感谢 [LINUX DO 社区](https://linux.do/) 对 VideoAIGuard 的支持。
 
 ## License
 

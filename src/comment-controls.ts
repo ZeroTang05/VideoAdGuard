@@ -251,7 +251,7 @@ async function submit(row: HTMLElement): Promise<void> {
     publishRules();
     status.textContent = '已在本机屏蔽此作者';
     void chrome.storage.local.set({ [LOCAL_PREFIX + uid]: true }).catch(error => {
-      console.warn('【VideoAdGuard】本地屏蔽保存失败', error);
+      console.warn('【VideoAIGuard】本地屏蔽保存失败', error);
     });
     try {
       aid ??= bvid ? commentId((await BilibiliService.getVideoInfo(bvid)).aid) : undefined;
@@ -260,7 +260,7 @@ async function submit(row: HTMLElement): Promise<void> {
         if (uid === details.uid) text = details.text?.trim();
       }
     } catch (error) {
-      console.warn('【VideoAdGuard】无法获取举报评论原文', error);
+      console.warn('【VideoAIGuard】无法获取举报评论原文', error);
     }
     if (!enabled || location.pathname !== path) return;
     if (!aid || !replyId || !text || text.length > 2000) {
@@ -274,7 +274,7 @@ async function submit(row: HTMLElement): Promise<void> {
       : result === false ? '已在本机屏蔽。复核未达到共享标准。'
         : '已在本机屏蔽。暂时无法完成共享复核。';
   } catch (error) {
-    console.warn('【VideoAdGuard】评论标注失败', error);
+    console.warn('【VideoAIGuard】评论标注失败', error);
     if (location.pathname === path) status.textContent = '无法识别评论作者';
   } finally {
     resolvingAuthors.delete(row);
@@ -325,7 +325,7 @@ void (async () => {
   });
   publishRules();
   if (enabled) void syncShared();
-})().catch(error => console.warn('【VideoAdGuard】评论标注初始化失败', error));
+})().catch(error => console.warn('【VideoAIGuard】评论标注初始化失败', error));
 
 async function syncShared(force = false): Promise<void> {
   if (!force && Date.now() - lastSharedSync < SHARED_SYNC_MS) return;
@@ -336,6 +336,6 @@ async function syncShared(force = false): Promise<void> {
       await chrome.storage.local.set({ [SHARED_KEY]: uids });
     }
   } catch (error) {
-    console.warn('【VideoAdGuard】共享评论名单保存失败', error);
+    console.warn('【VideoAIGuard】共享评论名单保存失败', error);
   }
 }

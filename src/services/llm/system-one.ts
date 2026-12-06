@@ -177,7 +177,7 @@ export async function invokeWithSystemOne(payload: LLMInvokePayload, settings: R
   if (task.kind === 'detect_ai_script') {
     const scriptResult = await client.systemOne(buildAIScriptRequest(task.scriptInfo, settings.model)).withResponse();
     const finalScore = readAiStyleScore(scriptResult.data.answers);
-    console.log('【VideoAdGuard】System One AI 感评分完成:', {
+    console.log('【VideoAIGuard】System One AI 感评分完成:', {
       requestId: scriptResult.requestId,
       model: scriptResult.data.model,
       finalScore,
@@ -190,7 +190,7 @@ export async function invokeWithSystemOne(payload: LLMInvokePayload, settings: R
     };
   }
   const { request, indices, products } = buildAdRequest(task.videoInfo, task.restricted, settings.model);
-  console.log('【VideoAdGuard】System One 请求规模:', {
+  console.log('【VideoAIGuard】System One 请求规模:', {
     model: settings.model,
     captions: indices.length,
     questions: Object.keys(request.questions).length,
@@ -205,7 +205,7 @@ export async function invokeWithSystemOne(payload: LLMInvokePayload, settings: R
     const probability = readAdProbability(answers, `product_${index}`);
     return adIndices.length > 0 && probability >= JEV_PRODUCT_THRESHOLD;
   });
-  console.log('【VideoAdGuard】System One 字幕检测完成:', {
+  console.log('【VideoAIGuard】System One 字幕检测完成:', {
     requestId, model, captions: indices.length, adCaptions: adIndices.length,
   });
   const ranges = mergeAdIndices(adIndices);

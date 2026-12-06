@@ -61,7 +61,7 @@ async function loadCaptionItems({ bvid, cid }: VideoPart, signal: AbortSignal): 
   const { enableAudioTranscription } = await chrome.storage.local.get(['enableAudioTranscription']);
   if (signal.aborted || !enableAudioTranscription) return [];
 
-  console.log('【VideoAdGuard】无可用字幕，开始语音识别');
+  console.log('【VideoAIGuard】无可用字幕，开始语音识别');
   try {
     const playUrl = await BilibiliService.getPlayUrl(bvid, cid);
     if (signal.aborted) return [];
@@ -78,7 +78,7 @@ async function loadCaptionItems({ bvid, cid }: VideoPart, signal: AbortSignal): 
     }
     return items;
   } catch (error) {
-    console.warn('【VideoAdGuard】音频识别失败:', error);
+    console.warn('【VideoAIGuard】音频识别失败:', error);
     throw new Error(normalizeErrorForUser(error, 'audio'));
   }
 }
@@ -352,7 +352,7 @@ class AdDetector {
       
     // 如果有自动跳过监听器，由于引用的 adTimeRanges 内容变了，逻辑会自动应用新范围
     // 但为了确保日志和状态正确，打印一下
-    // console.log('【VideoAdGuard】同步广告区间:', this.adTimeRanges);
+    // console.log('【VideoAIGuard】同步广告区间:', this.adTimeRanges);
   }
 
   private static async persistAdSegmentsToCache() {
@@ -401,7 +401,7 @@ class AdDetector {
       // 检查UP主是否在白名单中
       const isUPWhitelisted = await WhitelistService.isWhitelisted(videoInfo.owner.mid.toString());
       if (isUPWhitelisted) {
-        console.log('【VideoAdGuard】当前UP主在白名单中，跳过广告检测');
+        console.log('【VideoAIGuard】当前UP主在白名单中，跳过广告检测');
         this.adDetectionResult = (this.adDetectionResult ? this.adDetectionResult + ' | ' : '') + 'UP主在白名单中，跳过检测';
         return;
       }
@@ -439,7 +439,7 @@ class AdDetector {
 
       // 检查是否开启限制模式
       const isRestrictedMode = settings.restrictedMode || false;
-      console.log('【VideoAdGuard】限制模式状态:', isRestrictedMode ? '已开启' : '已关闭');
+      console.log('【VideoAIGuard】限制模式状态:', isRestrictedMode ? '已开启' : '已关闭');
       let hasAdCondition = false;
       let good_name: string[] = [];
       if (isRestrictedMode) { 
@@ -452,9 +452,9 @@ class AdDetector {
             try {
               const response = await AIService.extractProductName(ad_text, String(jumpUrlMessage['链接标题']));
               good_name.push(response);
-              console.log('【VideoAdGuard】限制模式：成功提取商品名称:', response);
+              console.log('【VideoAIGuard】限制模式：成功提取商品名称:', response);
             } catch (error) {
-              console.warn('【VideoAdGuard】限制模式：提取商品名称失败:', error);
+              console.warn('【VideoAIGuard】限制模式：提取商品名称失败:', error);
               // 如果提取失败，使用原始链接标题作为商品名
               good_name.push(ad_text);
             }
@@ -463,7 +463,7 @@ class AdDetector {
         // 如果没有检测到广告条件，则直接返回
         if (signal.aborted) return;
         if (!hasAdCondition) {
-          console.log('【VideoAdGuard】限制模式：未检测到广告条件，跳过大模型分析');
+          console.log('【VideoAIGuard】限制模式：未检测到广告条件，跳过大模型分析');
           this.adDetectionResult = (this.adDetectionResult ? this.adDetectionResult + ' | ' : '') + '未检测到广告条件';
           this.removeAutoSkipListener();
           // 保存无广告结果到缓存
@@ -475,7 +475,7 @@ class AdDetector {
       const { items, textByIndex: captions } = await run.getCaptions();
       if (signal.aborted) return;
       if (items.length === 0) {
-        console.log('【VideoAdGuard】当前视频无可用字幕，跳过广告检测');
+        console.log('【VideoAIGuard】当前视频无可用字幕，跳过广告检测');
         this.adDetectionResult = (this.adDetectionResult ? this.adDetectionResult + ' | ' : '') + '当前视频无字幕，无法检测';
         return;
       }
@@ -483,8 +483,8 @@ class AdDetector {
       // 限制模式处理逻辑
       let rawResult;
       if (isRestrictedMode && hasAdCondition) {
-        console.log('【VideoAdGuard】限制模式：检测到可能存在广告，调用大模型进行详细分析...');
-        console.log('【VideoAdGuard】限制模式：预提取的商品名称:', good_name);
+        console.log('【VideoAIGuard】限制模式：检测到可能存在广告，调用大模型进行详细分析...');
+        console.log('【VideoAIGuard】限制模式：预提取的商品名称:', good_name);
         const restrictResult = await AIService.detectAdRestricted({
           title: part.title,
           topComment: topComment,
@@ -496,7 +496,7 @@ class AdDetector {
         llmMeta = { provider: restrictResult.provider, model: restrictResult.model };
       } else {
         // 正常模式：使用统一的captions数据进行AI分析
-        console.log('【VideoAdGuard】开始AI广告检测分析...');
+        console.log('【VideoAIGuard】开始AI广告检测分析...');
         const normalResult = await AIService.detectAd({
           title: part.title,
           topComment: topComment,
@@ -537,9 +537,9 @@ class AdDetector {
           throw new Error(normalizeErrorForUser('广告时间段格式错误', 'detection'));
         }
 
-        console.log('【VideoAdGuard】AI分析完成，检测结果:', result);
+        console.log('【VideoAIGuard】AI分析完成，检测结果:', result);
       } catch (e) {
-        console.warn('【VideoAdGuard】大模型返回数据JSON解析失败:', e);
+        console.warn('【VideoAIGuard】大模型返回数据JSON解析失败:', e);
         throw new Error(normalizeErrorForUser('AI返回数据格式错误', 'detection'));
       }
 
@@ -598,7 +598,7 @@ class AdDetector {
         }, 'ai');
 
       } else {
-        console.log('【VideoAdGuard】无广告内容');
+        console.log('【VideoAIGuard】无广告内容');
         this.removeAutoSkipListener();
 
         await CacheService.saveDetectionResult(bvid, cid, false, [], [], false);
@@ -627,7 +627,7 @@ class AdDetector {
 
     } catch (error) {
       if (signal.aborted) return;
-      console.warn('【VideoAdGuard】AI分析失败:', error);
+      console.warn('【VideoAIGuard】AI分析失败:', error);
       this.adDetectionResult =
         (this.adDetectionResult ? this.adDetectionResult + ' | ' : '') +
         normalizeErrorForUser(error, 'detection');
@@ -808,11 +808,11 @@ class AdDetector {
             // 如果没有发生拖拽，则视为点击，切换激活状态
             segment.active = !segment.active;
             updateMarkerVisual(marker, segment, duration);
-            console.log(`【VideoAdGuard】切换广告段状态: ${segment.active ? '开启' : '关闭'}`);
+            console.log(`【VideoAIGuard】切换广告段状态: ${segment.active ? '开启' : '关闭'}`);
             // 点击切换状态也视为用户修正
             AdDetector.userModifiedSegments = true;
           } else {
-             console.log(`【VideoAdGuard】调整广告段完成: ${this.second2time(segment.start)} - ${this.second2time(segment.end)}`);
+             console.log(`【VideoAIGuard】调整广告段完成: ${this.second2time(segment.start)} - ${this.second2time(segment.end)}`);
              // 标记为用户手动修改
              AdDetector.userModifiedSegments = true;
           }
@@ -828,7 +828,7 @@ class AdDetector {
       });
     }
 
-    console.log('【VideoAdGuard】已创建交互式广告标记层');
+    console.log('【VideoAIGuard】已创建交互式广告标记层');
   }
   
   private static removeAdMarkers(): void {
@@ -844,7 +844,7 @@ class AdDetector {
     // 绑定到视频播放器主容器（整个播放器区域，确保即使进度条未激活也能显示）
     const playerContainer = videoElement.closest(this.PLAYER_SELECTOR);
     if (!playerContainer) {
-      console.warn('【VideoAdGuard】未找到播放器容器');
+      console.warn('【VideoAIGuard】未找到播放器容器');
       return;
     }
 
@@ -892,15 +892,15 @@ class AdDetector {
       if (!isAlreadySkipped && currentTime < start) {
         // 情况1：广告还未跳过且当前时间在广告开始前，取消跳过这一段广告
         skippedRanges.add(rangeKey);
-        console.log(`【VideoAdGuard】用户选择不跳过广告: ${rangeKey}`);
+        console.log(`【VideoAIGuard】用户选择不跳过广告: ${rangeKey}`);
       } else if (isAlreadySkipped && currentTime > end - 1) {
         // 情况2：广告已跳过且当前时间在广告结束前1秒后，跳转到广告区间开头
         videoElement.currentTime = Math.max(start - 1, 0);
-        console.log(`【VideoAdGuard】用户选择跳回广告开始位置: ${this.second2time(start)}`);
+        console.log(`【VideoAIGuard】用户选择跳回广告开始位置: ${this.second2time(start)}`);
       } else {
         // 其他情况：取消跳过当前广告
         skippedRanges.add(rangeKey);
-        console.log(`【VideoAdGuard】用户选择不跳过当前广告: ${rangeKey}`);
+        console.log(`【VideoAIGuard】用户选择不跳过当前广告: ${rangeKey}`);
       }
 
       // 移除提示按钮
@@ -918,7 +918,7 @@ class AdDetector {
       this.removeSkipNotification();
     }, 5000);
 
-    console.log('【VideoAdGuard】已创建跳过提示按钮，将在5秒后自动消失');
+    console.log('【VideoAIGuard】已创建跳过提示按钮，将在5秒后自动消失');
   }
 
   // 移除跳过提示的方法
@@ -1059,7 +1059,7 @@ class AdDetector {
       }, 2000);
 
       void this.saveAdFeedback(part, this.adTimeRanges, isUserModified).catch(error => {
-        console.warn('【VideoAdGuard】反馈后台同步失败', error);
+        console.warn('【VideoAIGuard】反馈后台同步失败', error);
       });
     });
 
@@ -1075,7 +1075,7 @@ class AdDetector {
     if (hasAd) {
       skipButton.addEventListener('click', () => {
         const currentTime = videoElement.currentTime;
-        console.log('【VideoAdGuard】当前时间:', currentTime);
+        console.log('【VideoAIGuard】当前时间:', currentTime);
         // 查找当前是否在某个活跃广告段内
         const adSegment = this.adTimeRanges.find(([start, end]) =>
           currentTime >= Math.max(start-10,0) && currentTime < end
@@ -1083,12 +1083,12 @@ class AdDetector {
 
         if (adSegment) {
           videoElement.currentTime = adSegment[1]; // 跳到广告段结束时间
-          console.log('【VideoAdGuard】跳转时间:',adSegment[1]);
+          console.log('【VideoAIGuard】跳转时间:',adSegment[1]);
         }
       });
     }
 
-    console.log('【VideoAdGuard】已创建跳过按钮');
+    console.log('【VideoAIGuard】已创建跳过按钮');
   }
 
   /** 同步点击时的广告区间，并在本地标记需要重新检测的结果。 */
@@ -1152,12 +1152,12 @@ class AdDetector {
 
           // 如果当前时间在广告区间内，且该区间还未被跳过
           if (currentTime >= start && currentTime < end && !skippedRanges.has(rangeKey)) {
-              console.log(`【VideoAdGuard】检测到广告时间 ${this.second2time(start)}~${this.second2time(end)}，当前时间 (${currentTime}s)，准备跳过...`);
+              console.log(`【VideoAIGuard】检测到广告时间 ${this.second2time(start)}~${this.second2time(end)}，当前时间 (${currentTime}s)，准备跳过...`);
 
               // 目标时间略微超过广告结束时间，防止误差，并确保不超出视频总长
               const targetTime = Math.min(end + 0.1, videoElement.duration);
               videoElement.currentTime = targetTime;
-              console.log(`【VideoAdGuard】已自动跳过到 ${this.second2time(targetTime)}`);
+              console.log(`【VideoAIGuard】已自动跳过到 ${this.second2time(targetTime)}`);
 
               // 将当前区间标记为已跳过
               skippedRanges.add(rangeKey);
@@ -1173,7 +1173,7 @@ class AdDetector {
     // 添加事件监听
     this.autoSkipVideo = videoElement;
     videoElement.addEventListener('timeupdate', this.timeUpdateListener);
-    console.log("【VideoAdGuard】已添加 timeupdate 监听器用于自动跳过");
+    console.log("【VideoAIGuard】已添加 timeupdate 监听器用于自动跳过");
   }
 
   // 移除自动跳过监听器的方法
@@ -1182,7 +1182,7 @@ class AdDetector {
     if (videoElement && this.timeUpdateListener) {
       this.autoSkipVideo = null;
       videoElement.removeEventListener('timeupdate', this.timeUpdateListener);
-      console.log("【VideoAdGuard】已移除 timeupdate 监听器");
+      console.log("【VideoAIGuard】已移除 timeupdate 监听器");
       this.timeUpdateListener = null;
     }
   }
@@ -1254,11 +1254,11 @@ class AIScriptDetector {
 
       const sample = sampleScriptText(textByIndex);
       if (!sample) {
-        console.log('【VideoAdGuard】AI 感评分：字幕内容为空，跳过');
+        console.log('【VideoAIGuard】AI 感评分：字幕内容为空，跳过');
         return;
       }
 
-      console.log('【VideoAdGuard】开始 AI 感评分（标题+简介+字幕抽样）');
+      console.log('【VideoAIGuard】开始 AI 感评分（标题+简介+字幕抽样）');
       const result = await AIService.detectAIScript({
         title: part.title,
         description: videoInfo.desc || '',
@@ -1289,11 +1289,11 @@ class AIScriptDetector {
         detectedAt: record.detectedAt,
       });
 
-      console.log('【VideoAdGuard】AI 感评分结果:', { score, provider: result.provider, model: result.model });
+      console.log('【VideoAIGuard】AI 感评分结果:', { score, provider: result.provider, model: result.model });
       if (this.canScore(badge)) badge.showScore(score, record.provider, record.model, 'ai');
     } catch (error) {
       if (signal.aborted) return;
-      console.warn('【VideoAdGuard】AI 感评分失败:', error);
+      console.warn('【VideoAIGuard】AI 感评分失败:', error);
     }
   }
 
@@ -1341,7 +1341,7 @@ async function refreshVideoPage(force = false) {
       try {
         route = { bvid: AdDetector.getBvidFromUrl(url), page };
       } catch (error) {
-        console.warn('【VideoAdGuard】无法识别当前视频:', error);
+        console.warn('【VideoAIGuard】无法识别当前视频:', error);
       }
     }
   }
@@ -1383,7 +1383,7 @@ async function refreshVideoPage(force = false) {
     const info = await request.info;
     if (signal.aborted) return;
     const part = BilibiliService.resolveVideoPart(bvid, page, info);
-    console.log(`【VideoAdGuard】当前分 P: ${bvid} P${page}（cid ${part.cid}）`);
+    console.log(`【VideoAIGuard】当前分 P: ${bvid} P${page}（cid ${part.cid}）`);
     // 两个检测器各自检查缓存，首次需要字幕时才为当前分 P 启动共享请求。
     let captionsRequest: Promise<VideoCaptions> | undefined;
     const run: VideoRun = {
@@ -1402,7 +1402,7 @@ async function refreshVideoPage(force = false) {
     if (signal.aborted) return;
     videoInfoRequest = undefined;
     AdDetector.adDetectionResult = normalizeErrorForUser(error, 'detection');
-    console.warn('【VideoAdGuard】未能加载当前分 P:', error);
+    console.warn('【VideoAIGuard】未能加载当前分 P:', error);
   }
 }
 

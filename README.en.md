@@ -1,7 +1,7 @@
-<h1 align="center">VideoAdGuard</h1>
+<h1 align="center">VideoAIGuard</h1>
 
 <p align="center">
-  <img src="icons/icon128.png" alt="VideoAdGuard icon" width="96" />
+  <img src="icons/icon128.png" alt="VideoAIGuard icon" width="96" />
 </p>
 
 <p align="center">
@@ -24,18 +24,18 @@
   <a href="#install">Install</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#sending-feedback">Sending feedback</a> ·
-  <a href="https://videoadguard.xiaobaozi.cn/guide/">User guide</a> ·
+  <a href="https://vag.xiaobaozi.cn/guide/">User guide</a> ·
   <a href="README.md">中文</a>
 </p>
 
 <p align="center">
-  <a href="https://microsoftedge.microsoft.com/addons/detail/videoadguard/mpfelbgplaolpbjmdbjjajonkmmgekgo/">
+  <a href="https://microsoftedge.microsoft.com/addons/detail/videoaiguard/mpfelbgplaolpbjmdbjjajonkmmgekgo/">
     <img src="https://img.shields.io/badge/Microsoft%20Edge-0078D4?style=for-the-badge&logo=Microsoft-edge&logoColor=white" alt="Install the Edge extension">
   </a>
-  <a href="https://chromewebstore.google.com/detail/videoadguard/nmkkpflniidbbodhjhjaijadbccidbgi/">
+  <a href="https://chromewebstore.google.com/detail/videoaiguard/nmkkpflniidbbodhjhjaijadbccidbgi/">
     <img src="https://img.shields.io/badge/Google%20Chrome-EEDD82?style=for-the-badge&logo=GoogleChrome&logoColor=red" alt="Install the Chrome extension">
   </a>
-  <a href="https://addons.mozilla.org/firefox/addon/videoadguard/">
+  <a href="https://addons.mozilla.org/firefox/addon/videoaiguard/">
     <img src="https://img.shields.io/badge/Firefox-FF7139?style=for-the-badge&logo=Firefox-Browser&logoColor=white" alt="Install the Firefox extension">
   </a>
 </p>
@@ -46,15 +46,15 @@ https://github.com/user-attachments/assets/e0c67cae-95e4-49bf-9cf4-72d201c9a7f4
   <summary>View the GIF preview</summary>
 
   <p align="center">
-    <img src="docs/assets/demo.gif" alt="Animated VideoAdGuard demo" width="480" />
+    <img src="docs/assets/demo.gif" alt="Animated VideoAIGuard demo" width="480" />
   </p>
 </details>
 
 <p align="center">
-  <strong>If VideoAdGuard saves you time skipping ads and filtering content, star the project to help other Bilibili viewers find it.</strong>
+  <strong>If VideoAIGuard saves you time skipping ads and filtering content, star the project to help other Bilibili viewers find it.</strong>
 </p>
 
-> VideoAdGuard is a browser extension for Bilibili. It detects embedded ads, marks them on the progress bar, and lets you skip them. It also lets you label video scripts and filter suspected AI-written comments.
+> VideoAIGuard (formerly VideoAdGuard) is a browser extension for Bilibili. It detects embedded ads, marks them on the progress bar, and lets you skip them. It also lets you label video scripts and filter suspected AI-written comments.
 
 ## Feature overview
 
@@ -88,7 +88,7 @@ https://github.com/user-attachments/assets/e0c67cae-95e4-49bf-9cf4-72d201c9a7f4
   </tr>
 </table>
 
-## Why use VideoAdGuard?
+## Why use VideoAIGuard?
 
 - **Skip embedded ads.** Find ad segments from subtitles and skip them manually or automatically.
 - **Detect ads in videos without subtitles.** Enable Groq Whisper to transcribe the audio for detection.
@@ -104,26 +104,26 @@ https://github.com/user-attachments/assets/e0c67cae-95e4-49bf-9cf4-72d201c9a7f4
 
 | Browser | Install from |
 | --- | --- |
-| Microsoft Edge | [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/videoadguard/mpfelbgplaolpbjmdbjjajonkmmgekgo/) |
-| Google Chrome | [Chrome Web Store](https://chromewebstore.google.com/detail/videoadguard/nmkkpflniidbbodhjhjaijadbccidbgi/) |
-| Firefox | [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/videoadguard/) |
+| Microsoft Edge | [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/videoaiguard/mpfelbgplaolpbjmdbjjajonkmmgekgo/) |
+| Google Chrome | [Chrome Web Store](https://chromewebstore.google.com/detail/videoaiguard/nmkkpflniidbbodhjhjaijadbccidbgi/) |
+| Firefox | [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/videoaiguard/) |
 
 ### Extension settings
 
 <p align="center">
-  <img src="docs/assets/setting.png" alt="VideoAdGuard extension settings for detection, model configuration, and speech recognition" width="320" />
+  <img src="docs/assets/setting.png" alt="VideoAIGuard extension settings for detection, model configuration, and speech recognition" width="320" />
 </p>
 
 ## Quick start
 
-1. Install the extension and click the VideoAdGuard icon in the browser toolbar.
+1. Install the extension and click the VideoAIGuard icon in the browser toolbar.
 2. Select a model API and enter its API key and model name.
 3. Open a Bilibili video. Ad detection, AI script detection, and comment filtering follow your settings.
 4. When an ad is detected, the player shows **Skip ad** (跳过广告) in the lower-right corner and marks the ad segment on the progress bar.
 
 The extension automatically registers its installation signing identity to access shared results and submit community feedback.
 
-For a walkthrough of the interface, see the [user guide](https://videoadguard.xiaobaozi.cn/guide/).
+For a walkthrough of the interface, see the [user guide](https://vag.xiaobaozi.cn/guide/).
 
 ## Sending feedback
 
@@ -195,7 +195,7 @@ Select **System One** from the SDK menu. Choose the provider's base URL, then en
 
 ### Speech recognition API
 
-Enable Groq Whisper to transcribe videos without subtitles. Your API key stays in the extension's local settings and is never sent to the VideoAdGuard server.
+Enable Groq Whisper to transcribe videos without subtitles. Your API key stays in the extension's local settings and is never sent to the VideoAIGuard server.
 
 If your network cannot reach Groq directly, the extension settings let you use a proxy when the official endpoint fails.
 
@@ -203,11 +203,11 @@ If your network cannot reach Groq directly, the extension settings let you use a
 
 ## Privacy and data
 
-- The extension stores API keys locally and never sends them to the VideoAdGuard server.
+- The extension stores API keys locally and never sends them to the VideoAIGuard server.
 - The shared service receives detection results and the data needed to process feedback you submit.
 - The configured review model receives the reported comment text. Newly reported authors are published after model review approves them. Authors already published by the previous version are carried over.
 - Subtitles and audio can be processed on your own device when you use a local model such as Ollama, LM Studio, or vLLM.
-- See the [privacy policy](https://videoadguard.xiaobaozi.cn/privacy/) for details.
+- See the [privacy policy](https://vag.xiaobaozi.cn/privacy/) for details.
 
 ## Build from source & self-host backend
 
@@ -232,7 +232,7 @@ After placing your node behind an HTTPS reverse proxy, open the extension popup,
 
 - [GitHub repository](https://github.com/ZeroTang05/VideoAdGuard)
 - [Report an issue](https://github.com/ZeroTang05/VideoAdGuard/issues)
-- [VideoAdGuard user guide](https://videoadguard.xiaobaozi.cn/guide/)
+- [VideoAIGuard user guide](https://vag.xiaobaozi.cn/guide/)
 
 When reporting a problem, include your browser version, extension version, and any relevant console errors or screenshots from the browser developer tools.
 
@@ -247,12 +247,12 @@ When reporting a problem, include your browser version, extension version, and a
 ### Contributors
 
 <a href="https://github.com/ZeroTang05/VideoAdGuard/contributors">
-  <img src="https://contrib.rocks/image?repo=ZeroTang05/VideoAdGuard" alt="VideoAdGuard contributors" />
+  <img src="https://contrib.rocks/image?repo=ZeroTang05/VideoAdGuard" alt="VideoAIGuard contributors" />
 </a>
 
 ## License
 
-VideoAdGuard is open source under the [GPL-2.0 license](./LICENSE).
+VideoAIGuard is open source under the [GPL-2.0 license](./LICENSE).
 
 ## Star History
 
@@ -260,6 +260,6 @@ VideoAdGuard is open source under the [GPL-2.0 license](./LICENSE).
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ZeroTang05/videoadguard&type=Date&theme=dark" />
     <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=ZeroTang05/videoadguard&type=Date" />
-    <img alt="VideoAdGuard Star History" src="https://api.star-history.com/svg?repos=ZeroTang05/videoadguard&type=Date" />
+    <img alt="VideoAIGuard Star History" src="https://api.star-history.com/svg?repos=ZeroTang05/videoadguard&type=Date" />
   </picture>
 </a>
