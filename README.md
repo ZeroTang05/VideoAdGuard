@@ -209,7 +209,9 @@ https://github.com/user-attachments/assets/e0c67cae-95e4-49bf-9cf4-72d201c9a7f4
 - 使用本地 Ollama、LM Studio 或 vLLM 时，字幕和音频可以留在本机处理。
 - 详细说明请查看[隐私政策](https://videoadguard.xiaobaozi.cn/privacy/)。
 
-## 自行构建
+## 自行构建与自建共享后端
+
+### 自行构建扩展
 
 ```bash
 git clone https://github.com/ZeroTang05/VideoAdGuard.git
@@ -218,7 +220,13 @@ npm install
 npm run build
 ```
 
-构建产物会生成在 `builds/` 目录中。
+构建产物会生成在 `builds/` 目录中。执行 `npm run pack:source` 可生成用于插件商店审核的纯净源代码压缩包。
+
+### 自建 / 众包共享后端
+
+共享缓存网关与 AI 评论复核后端已拆分为独立仓库：[**ZeroTang05/VideoAIGuard-backend**](https://github.com/ZeroTang05/VideoAIGuard-backend)（内置 LMDB，无外部数据库依赖，1 核 512 MB 内存的 VPS 即可通过 Docker Compose 快速部署）。
+
+部署并配置 HTTPS 反向代理后，打开浏览器扩展弹窗底部的 **「共享后端」**，填入你的节点地址（支持自定义域名与端口，例如 `https://vag-api.example.com`、`https://vag-api.example.com:8443` 或本机调试 `http://127.0.0.1:8787`），点击 **「测试连接」** 即可切换使用。完整部署步骤、环境变量和反向代理配置请查看 [VideoAIGuard-backend 仓库](https://github.com/ZeroTang05/VideoAIGuard-backend)。
 
 ## 贡献与反馈
 

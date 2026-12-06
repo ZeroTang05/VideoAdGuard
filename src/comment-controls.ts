@@ -299,6 +299,9 @@ void (async () => {
         if (changed) publishRules();
       });
     }
+    if (changes.cloudCacheOrigin && enabled) {
+      void syncShared(true);
+    }
     if (changes[SHARED_KEY]) {
       shared = new Set(changes[SHARED_KEY].newValue ?? []);
       refresh = true;

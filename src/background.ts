@@ -10,7 +10,7 @@ import { LLMInvokePayload, StoredLLMSettings } from './services/llm/types';
 import { createHttpError, normalizeErrorForUser } from './utils/errors';
 import { decryptSecret, encryptSecret, isEncryptedSecret } from './services/secret-storage';
 import { signedCloudFetch } from './services/cloud-access';
-import { CLOUD_CACHE_ORIGIN } from './services/cloud-config';
+import { loadCloudCacheOrigin, normalizeCloudCacheOrigin } from './services/cloud-config';
 import { loadFeatureFlags } from './utils/feature-flags';
 
 export {}
@@ -21,6 +21,7 @@ enum MessageType {
   LLM_INVOKE = 'LLM_INVOKE',
   API_REQUEST = 'API_REQUEST',
   CLOUD_CACHE_REQUEST = 'CLOUD_CACHE_REQUEST',
+  CLOUD_CACHE_HEALTH_CHECK = 'CLOUD_CACHE_HEALTH_CHECK',
 }
 
 // 通用消息结构
@@ -78,6 +79,14 @@ interface CloudCacheRequestMessage extends BaseMessage {
   };
 }
 
+// 云端后端健康检查消息
+interface CloudCacheHealthCheckMessage extends BaseMessage {
+  type: MessageType.CLOUD_CACHE_HEALTH_CHECK;
+  payload: {
+    origin: string;
+  };
+}
+
 // 响应接口
 interface ApiResponse {
   success: boolean;
@@ -122,6 +131,13 @@ class MessageHandler {
       if (message.type === MessageType.CLOUD_CACHE_REQUEST) {
         if (sender.id !== chrome.runtime.id) return false;
         CloudCacheRequestHandler.handle((message as CloudCacheRequestMessage).payload, sendResponse);
+        return true; // 异步响应
+      }
+
+      // 处理云端后端连通性检查
+      if (message.type === MessageType.CLOUD_CACHE_HEALTH_CHECK) {
+        if (sender.id !== chrome.runtime.id) return false;
+        CloudCacheRequestHandler.healthCheck((message as CloudCacheHealthCheckMessage).payload, sendResponse);
         return true; // 异步响应
       }
 
@@ -499,11 +515,12 @@ class CloudCacheRequestHandler {
       const commentRequest = path === '/api/ai-comment-blocklist';
       const commentReview = method === 'POST' && commentRequest;
       if (commentRequest && !(await loadFeatureFlags()).enableAiCommentBlocking) throw new Error('AI 评论屏蔽已关闭');
-      const response = await signedCloudFetch(new URL(path, CLOUD_CACHE_ORIGIN), method, body ? JSON.stringify(body) : '',
+      const origin = await loadCloudCacheOrigin();
+      const response = await signedCloudFetch(new URL(path, origin), method, body ? JSON.stringify(body) : '',
         commentReview ? 30_000 : 4_500);
 
       if (!response.ok) {
-        const error = await response.json() as { error?: string };
+        const error = await response.json().catch(() => ({})) as { error?: string };
         sendResponse({ success: false, error: error.error || `共享服务 HTTP ${response.status}` });
         return;
       }
@@ -511,6 +528,39 @@ class CloudCacheRequestHandler {
       sendResponse({ success: true, data: await response.json() });
     } catch (error) {
       console.warn(`【VideoAdGuard】[Background] 云端缓存请求失败: ${error}`);
+      sendResponse({
+        success: false,
+        error: normalizeErrorForUser(error, 'network'),
+      });
+    }
+  }
+
+  /** 检查用户配置的共享缓存后端是否可达且协议匹配。 */
+  static async healthCheck(payload: CloudCacheHealthCheckMessage['payload'], sendResponse: (response: ApiResponse) => void): Promise<void> {
+    try {
+      const origin = normalizeCloudCacheOrigin(payload?.origin);
+      if (!origin) {
+        sendResponse({ success: false, error: '无效的后端地址' });
+        return;
+      }
+      const response = await fetch(`${origin}/`, {
+        method: 'GET',
+        credentials: 'omit',
+        cache: 'no-store',
+        redirect: 'error',
+        signal: AbortSignal.timeout(5_000),
+      });
+      if (!response.ok) {
+        sendResponse({ success: false, error: `HTTP ${response.status}` });
+        return;
+      }
+      const json = await response.json().catch(() => null) as { success?: boolean; data?: { service?: string; version?: number } } | null;
+      if (!json?.success || json.data?.service !== 'videoadguard-cache-server') {
+        sendResponse({ success: false, error: '目标服务响应格式不匹配' });
+        return;
+      }
+      sendResponse({ success: true, data: { origin, service: json.data.service, version: json.data.version } });
+    } catch (error) {
       sendResponse({
         success: false,
         error: normalizeErrorForUser(error, 'network'),

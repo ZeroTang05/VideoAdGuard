@@ -209,7 +209,9 @@ If your network cannot reach Groq directly, the extension settings let you use a
 - Subtitles and audio can be processed on your own device when you use a local model such as Ollama, LM Studio, or vLLM.
 - See the [privacy policy](https://videoadguard.xiaobaozi.cn/privacy/) for details.
 
-## Build from source
+## Build from source & self-host backend
+
+### Build the extension
 
 ```bash
 git clone https://github.com/ZeroTang05/VideoAdGuard.git
@@ -218,7 +220,13 @@ npm install
 npm run build
 ```
 
-Build output is written to `builds/`.
+Build output is written to `builds/`. Run `npm run pack:source` to create a clean source archive for extension store reviews.
+
+### Self-host / community-host a shared backend
+
+The shared cache gateway and AI comment review backend live in a separate repository: [**ZeroTang05/VideoAIGuard-backend**](https://github.com/ZeroTang05/VideoAIGuard-backend) (embedded LMDB, no external database required, deployable via Docker Compose on a 1 vCPU / 512 MB VPS).
+
+After placing your node behind an HTTPS reverse proxy, open the extension popup, scroll to **Shared Backend**, enter your server origin and optional port (for example `https://vag-api.example.com`, `https://vag-api.example.com:8443`, or local `http://127.0.0.1:8787`), and click **Test** to switch immediately. See the [VideoAIGuard-backend repository](https://github.com/ZeroTang05/VideoAIGuard-backend) for full deployment instructions.
 
 ## Contributing and feedback
 

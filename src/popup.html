@@ -114,6 +114,24 @@
     </div>
   </div>
 
+  <div class="card cloud-backend-card">
+    <div class="form-group cloud-backend-field">
+      <label for="cloudCacheOrigin">
+        <span data-i18n="cloudBackendLabel">共享后端</span>
+        <span class="info-icon" data-i18n-title="cloudBackendTooltip" title="用于同步社区广告、AI 文案和 AI 评论屏蔽结果。支持自定义 HTTPS 地址与端口，本机调试可使用 http://127.0.0.1:端口"><span class="info-icon-inner">i</span></span>
+      </label>
+      <div class="api-url-container cloud-backend-container">
+        <input type="text" id="cloudCacheOrigin" data-i18n-placeholder="cloudBackendPlaceholder" placeholder="https://vag-api.xiaobaozi.cn">
+        <button type="button" class="dropdown-toggle" id="cloudBackendDropdown">▼</button>
+        <div class="dropdown-menu" id="cloudBackendDropdownMenu"></div>
+      </div>
+    </div>
+    <div class="cloud-backend-actions">
+      <button type="button" id="testCloudBackend" data-i18n="cloudBackendTest">测试连接</button>
+      <button type="button" id="resetCloudBackend" class="secondary-btn" data-i18n="cloudBackendReset">恢复默认</button>
+    </div>
+  </div>
+
   <style>
     :root {
       --bg-body: #f4f4f4;
@@ -611,6 +629,48 @@
       height: 24px;
       min-width: 48px;
       min-height: 24px;
+    }
+
+    .cloud-backend-card {
+      margin-top: 10px;
+    }
+
+    .cloud-backend-field {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+    }
+
+    .cloud-backend-field label {
+      display: flex;
+      align-items: center;
+      color: var(--text-primary);
+    }
+
+    .cloud-backend-container {
+      width: 100%;
+    }
+
+    .cloud-backend-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .cloud-backend-actions button {
+      margin-top: 0;
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+
+    .cloud-backend-actions .secondary-btn {
+      background-color: transparent;
+      color: var(--text-primary);
+      border: 1px solid var(--border-input);
+    }
+
+    .cloud-backend-actions .secondary-btn:hover {
+      background-color: var(--bg-dropdown-item-hover);
     }
   </style>
 </body>

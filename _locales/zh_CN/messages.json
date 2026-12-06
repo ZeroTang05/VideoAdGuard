@@ -178,5 +178,53 @@
   "groqKeyDecryptFailed": {
     "message": "本地 Groq 密钥无法解密，请重新填写",
     "description": "Groq 密钥解密失败提示"
+  },
+  "cloudBackendLabel": {
+    "message": "共享后端",
+    "description": "共享后端地址输入框标签"
+  },
+  "cloudBackendTooltip": {
+    "message": "用于同步社区广告、AI 文案和 AI 评论屏蔽结果。支持自定义 HTTPS 地址与端口，本机调试可使用 http://127.0.0.1:端口",
+    "description": "共享后端地址提示说明"
+  },
+  "cloudBackendPlaceholder": {
+    "message": "https://vag-api.xiaobaozi.cn",
+    "description": "共享后端地址占位符"
+  },
+  "cloudBackendOfficial": {
+    "message": "官方默认节点",
+    "description": "官方默认共享后端节点名称"
+  },
+  "cloudBackendLocal": {
+    "message": "本机调试节点 (8787)",
+    "description": "本机调试共享后端节点名称"
+  },
+  "cloudBackendTest": {
+    "message": "测试连接",
+    "description": "测试共享后端连通性按钮"
+  },
+  "cloudBackendReset": {
+    "message": "恢复默认",
+    "description": "恢复默认共享后端按钮"
+  },
+  "cloudBackendSaved": {
+    "message": "共享后端地址已更新",
+    "description": "共享后端地址保存成功提示"
+  },
+  "cloudBackendInvalid": {
+    "message": "后端地址无效：远程需使用 https://，本机可使用 http://127.0.0.1:端口",
+    "description": "共享后端地址格式无效提示"
+  },
+  "cloudBackendConnected": {
+    "message": "共享后端连接正常",
+    "description": "共享后端健康检查成功提示"
+  },
+  "cloudBackendFailed": {
+    "message": "共享后端连接失败：",
+    "description": "共享后端健康检查失败前缀"
+  },
+  "cloudBackendResetDone": {
+    "message": "已恢复官方默认共享后端",
+    "description": "恢复官方默认共享后端提示"
   }
 }

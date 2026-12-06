@@ -178,5 +178,53 @@
   "groqKeyDecryptFailed": {
     "message": "Unable to decrypt local Groq key, please re-enter",
     "description": "Error when local Groq key cannot be decrypted"
+  },
+  "cloudBackendLabel": {
+    "message": "Shared Backend",
+    "description": "Shared cache backend URL label"
+  },
+  "cloudBackendTooltip": {
+    "message": "Syncs shared ad segments, AI script scores, and AI comment blocklists. Supports custom HTTPS origins/ports and local http://127.0.0.1:port.",
+    "description": "Shared cache backend tooltip"
+  },
+  "cloudBackendPlaceholder": {
+    "message": "https://vag-api.xiaobaozi.cn",
+    "description": "Shared backend URL placeholder"
+  },
+  "cloudBackendOfficial": {
+    "message": "Official Default",
+    "description": "Official default shared backend preset"
+  },
+  "cloudBackendLocal": {
+    "message": "Local Dev (8787)",
+    "description": "Local development shared backend preset"
+  },
+  "cloudBackendTest": {
+    "message": "Test",
+    "description": "Test shared backend connectivity button"
+  },
+  "cloudBackendReset": {
+    "message": "Reset",
+    "description": "Reset shared backend to default button"
+  },
+  "cloudBackendSaved": {
+    "message": "Shared backend updated",
+    "description": "Toast when shared backend URL is saved"
+  },
+  "cloudBackendInvalid": {
+    "message": "Invalid backend URL: use https:// for remote hosts or http://127.0.0.1:port locally",
+    "description": "Error when shared backend URL is invalid"
+  },
+  "cloudBackendConnected": {
+    "message": "Shared backend is reachable",
+    "description": "Toast when shared backend health check passes"
+  },
+  "cloudBackendFailed": {
+    "message": "Connection failed: ",
+    "description": "Prefix when shared backend health check fails"
+  },
+  "cloudBackendResetDone": {
+    "message": "Reset to default shared backend",
+    "description": "Toast when shared backend is reset to default"
   }
 }

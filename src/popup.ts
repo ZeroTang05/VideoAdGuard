@@ -10,6 +10,13 @@ import { resolveFeatureFlags } from './utils/feature-flags';
 import { applyI18n, isChineseUi, t } from './utils/i18n';
 import { findSystemOnePreset, SYSTEM_ONE_PRESETS } from './services/llm/system-one-presets';
 import {
+  CLOUD_CACHE_ORIGIN_STORAGE_KEY,
+  CLOUD_CACHE_PRESETS,
+  DEFAULT_CLOUD_CACHE_ORIGIN,
+  normalizeCloudCacheOrigin,
+  resolveCloudCacheOrigin,
+} from './services/cloud-config';
+import {
   decryptSecret,
   decryptSecretMap,
   encryptSecret,
@@ -158,6 +165,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   const providerDropdownMenu = document.getElementById('providerDropdownMenu') as HTMLDivElement;
   const baseUrlDropdown = document.getElementById('baseUrlDropdown') as HTMLButtonElement;
   const baseUrlDropdownMenu = document.getElementById('baseUrlDropdownMenu') as HTMLDivElement;
+  const cloudCacheOriginInput = document.getElementById('cloudCacheOrigin') as HTMLInputElement;
+  const cloudBackendDropdown = document.getElementById('cloudBackendDropdown') as HTMLButtonElement;
+  const cloudBackendDropdownMenu = document.getElementById('cloudBackendDropdownMenu') as HTMLDivElement;
+  const testCloudBackendButton = document.getElementById('testCloudBackend') as HTMLButtonElement;
+  const resetCloudBackendButton = document.getElementById('resetCloudBackend') as HTMLButtonElement;
   const titleElement = document.querySelector('h3') as HTMLHeadingElement | null;
 
   enableAdDetectionCheckbox.checked = true;
@@ -404,6 +416,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     baseUrlDropdown.addEventListener('click', (e) => {
       e.stopPropagation();
       providerDropdownMenu.classList.remove('show');
+      cloudBackendDropdownMenu.classList.remove('show');
       baseUrlDropdownMenu.classList.toggle('show');
     });
 
@@ -432,6 +445,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       e.stopPropagation();
       providerDropdownMenu.classList.toggle('show');
       baseUrlDropdownMenu.classList.remove('show');
+      cloudBackendDropdownMenu.classList.remove('show');
     });
 
     providerDropdownMenu.addEventListener('click', (e) => {
@@ -459,9 +473,111 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
+  function renderCloudBackendPresets() {
+    cloudBackendDropdownMenu.innerHTML = CLOUD_CACHE_PRESETS.map((preset) => `
+      <div class="dropdown-item" data-origin="${preset.origin}">
+        <div class="provider-info">
+          <span class="provider-name">${t(preset.nameKey, preset.fallbackName)}</span>
+        </div>
+        <div class="api-url">${preset.origin}</div>
+      </div>
+    `).join('');
+  }
+
+  /** 校验并保存用户填写的共享后端地址；留空时恢复官方默认节点。 */
+  async function saveCloudCacheOrigin(showError: boolean = false): Promise<string | null> {
+    const raw = cloudCacheOriginInput.value.trim();
+    if (!raw) {
+      cloudCacheOriginInput.value = DEFAULT_CLOUD_CACHE_ORIGIN;
+      await chrome.storage.local.remove(CLOUD_CACHE_ORIGIN_STORAGE_KEY);
+      return DEFAULT_CLOUD_CACHE_ORIGIN;
+    }
+    const normalized = normalizeCloudCacheOrigin(raw);
+    if (!normalized) {
+      if (showError) {
+        showMessage(t('cloudBackendInvalid', '后端地址无效：远程需使用 https://，本机可使用 http://127.0.0.1:端口'), 'error', 3500);
+      }
+      return null;
+    }
+    cloudCacheOriginInput.value = normalized;
+    if (normalized === DEFAULT_CLOUD_CACHE_ORIGIN) {
+      await chrome.storage.local.remove(CLOUD_CACHE_ORIGIN_STORAGE_KEY);
+    } else {
+      await chrome.storage.local.set({ [CLOUD_CACHE_ORIGIN_STORAGE_KEY]: normalized });
+    }
+    return normalized;
+  }
+
+  function initCloudBackendControls() {
+    renderCloudBackendPresets();
+    cloudBackendDropdown.addEventListener('click', (e) => {
+      e.stopPropagation();
+      providerDropdownMenu.classList.remove('show');
+      baseUrlDropdownMenu.classList.remove('show');
+      cloudBackendDropdownMenu.classList.toggle('show');
+    });
+    cloudBackendDropdownMenu.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const dropdownItem = (e.target as HTMLElement).closest('.dropdown-item') as HTMLElement | null;
+      const origin = dropdownItem?.getAttribute('data-origin');
+      if (!origin) return;
+      cloudCacheOriginInput.value = origin;
+      cloudBackendDropdownMenu.classList.remove('show');
+      await saveCloudCacheOrigin(true);
+      showMessage(t('cloudBackendSaved', '共享后端地址已更新'), 'success', 2000);
+    });
+    document.addEventListener('click', () => {
+      cloudBackendDropdownMenu.classList.remove('show');
+    });
+    cloudCacheOriginInput.addEventListener('click', (e) => e.stopPropagation());
+
+    let debounceTimer: number | null = null;
+    cloudCacheOriginInput.addEventListener('input', () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(() => {
+        void saveCloudCacheOrigin(false);
+      }, 600);
+    });
+    cloudCacheOriginInput.addEventListener('blur', () => {
+      if (debounceTimer) {
+        clearTimeout(debounceTimer);
+        debounceTimer = null;
+      }
+      void saveCloudCacheOrigin(true);
+    });
+
+    testCloudBackendButton.addEventListener('click', async () => {
+      const origin = await saveCloudCacheOrigin(true);
+      if (!origin) return;
+      testCloudBackendButton.disabled = true;
+      try {
+        const response = await chrome.runtime.sendMessage({
+          type: 'CLOUD_CACHE_HEALTH_CHECK',
+          payload: { origin },
+        }) as { success?: boolean; error?: string };
+        if (response?.success) {
+          showMessage(t('cloudBackendConnected', '共享后端连接正常'), 'success', 2500);
+        } else {
+          showMessage(`${t('cloudBackendFailed', '共享后端连接失败：')}${response?.error || ''}`, 'error', 3500);
+        }
+      } catch (error) {
+        showMessage(`${t('cloudBackendFailed', '共享后端连接失败：')}${normalizeErrorForUser(error, 'network')}`, 'error', 3500);
+      } finally {
+        testCloudBackendButton.disabled = false;
+      }
+    });
+
+    resetCloudBackendButton.addEventListener('click', async () => {
+      cloudCacheOriginInput.value = DEFAULT_CLOUD_CACHE_ORIGIN;
+      await chrome.storage.local.remove(CLOUD_CACHE_ORIGIN_STORAGE_KEY);
+      showMessage(t('cloudBackendResetDone', '已恢复官方默认共享后端'), 'success', 2000);
+    });
+  }
+
   renderSDKOptions();
   initProviderDropdown();
   initBaseUrlDropdown();
+  initCloudBackendControls();
 
   if (titleElement) {
     titleElement.addEventListener('click', async () => {
@@ -551,6 +667,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     'groqApiKey',
     'enableAudioTranscription',
     'enableGroqProxy',
+    CLOUD_CACHE_ORIGIN_STORAGE_KEY,
   ]);
 
   const decryptedApiKey = await decryptSecret(settings.apiKey);
@@ -658,6 +775,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       ? Boolean(settings.enableGroqProxy)
       : false;
   }
+  cloudCacheOriginInput.value = resolveCloudCacheOrigin(settings[CLOUD_CACHE_ORIGIN_STORAGE_KEY]);
 
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     const currentTab = tabs[0];

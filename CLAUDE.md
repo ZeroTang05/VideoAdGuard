@@ -15,14 +15,7 @@ npm run clean        # 清理构建产物
 npm test             # 运行所有测试（Vitest）
 ```
 
-**Worker 部署命令：**
-
-```bash
-cd worker
-npx wrangler deploy
-```
-
-部署地址：`https://videoadguard-api.0100320.xyz`
+> 共享缓存网关与 Worker 归档后端已拆分至独立仓库：`https://github.com/ZeroTang05/VideoAIGuard-backend`。
 
 当你完成一项完整的修改后，运行构建命令，确认构建正确后便于我测试。
 
@@ -61,10 +54,8 @@ Webpack 通过别名替换 `./services/audio`：
 
 ### 云端缓存架构
 
-- 扩展后台在 `src/services/cloud-access.ts` 生成并保存当前安装的私钥，自动向 TXY 登记公钥，并为读取和写入请求签名。
-- 自建网关在 `server/src/api-access.ts` 拒绝非扩展网页来源，校验签名和一次性随机数，并按 IP、安装和接口限流。数据库写入 LMDB，历史缓存从 Worker 归档读取。
-- 共享评论举报提交所选评论的原文和编号。后端独立向 B 站核对身份和原文，再调用复核模型。发布名单包含已导入的旧共享作者和新复核通过的作者。
-- 部署和配置见 [自建缓存服务](server/README.md) 与 [Worker 归档](worker/README.md)。
+- 扩展后台在 `src/services/cloud-access.ts` 生成并保存当前安装的私钥，按当前配置的共享后端 origin（默认 `https://vag-api.xiaobaozi.cn`，可在设置页切换自定义 HTTPS 地址/端口或本机调试端口）自动登记公钥，并为读取和写入请求签名。
+- 后端共享网关和历史 Worker 归档位于独立仓库 [VideoAIGuard-backend](https://github.com/ZeroTang05/VideoAIGuard-backend)，负责验签、限流、LMDB 缓存存储和 AI 评论原文核验复核。
 
 ### 关键技术细节
 - **AV to BV 转换**：`BilibiliService.convertAvToBv()` 本地算法
@@ -98,10 +89,4 @@ src/
     ├── wbi.ts            # Bilibili WBI 签名
     ├── errors.ts         # 错误规范化
     └── logger.ts         # 日志工具
-
-worker/                   # Cloudflare Worker（历史缓存归档）
-├── src/index.ts         # Worker 入口，API 路由
-├── wrangler.toml       # Worker 配置（KV namespace binding）
-├── package.json         # Worker 依赖（wrangler）
-└── README.md            # 部署文档
 ```
