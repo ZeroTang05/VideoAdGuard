@@ -4,7 +4,7 @@
     "description": "Extension name"
   },
   "extensionDescription": {
-    "message": "Detect and skip sponsored ads in Bilibili videos, with AI script scoring, manual labeling, and AI comment blocking.",
+    "message": "Detect AI-generated content on Bilibili, with video AI script scoring, community labeling, and suspected AI comment filtering.",
     "description": "Extension description"
   },
   "settingsTitle": {

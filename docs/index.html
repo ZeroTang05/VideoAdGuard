@@ -4,15 +4,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VideoAdGuard - 智能视频广告检测助手</title>
-    <meta name="description" content="VideoAdGuard 是一个基于大语言模型的B站视频植入广告检测工具，能够自动识别B站视频中的植入广告内容，并提供跳过广告的功能。">
-    <meta name="keywords" content="VideoAdGuard, B站, 广告检测, 浏览器扩展, AI, 大语言模型">
+    <title>VideoAIGuard - 智能 AI 内容检测助手</title>
+    <meta name="description" content="VideoAIGuard 是一个基于大语言模型的 B 站 AI 内容检测工具，能够自动评估视频 AI 文案倾向、支持社区文案标注并过滤疑似 AI 评论。">
+    <meta name="keywords" content="VideoAIGuard, B站, AI检测, AI文案, AI评论屏蔽, 浏览器扩展, 大语言模型">
 
     <!-- Open Graph -->
-    <meta property="og:title" content="VideoAdGuard - 智能视频广告检测助手">
-    <meta property="og:description" content="基于大语言模型的B站视频植入广告检测工具">
+    <meta property="og:title" content="VideoAIGuard - 智能 AI 内容检测助手">
+    <meta property="og:description" content="基于大语言模型的 B 站视频 AI 文案检测与 AI 评论屏蔽工具">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://ZeroTang05.github.io/VideoAdGuard/">
+    <meta property="og:url" content="https://vag.xiaobaozi.cn/">
 
     <!-- Favicon -->
     <link rel="icon" type="image/png" sizes="32x32" href="https://imgbed.xiaobaozi.cn/file/blog/VideoAdGuard32.webp">
@@ -532,11 +532,11 @@
     <header>
         <nav class="container">
             <a href="#" class="logo">
-                <img src="https://imgbed.xiaobaozi.cn/file/blog/VideoAdGuard750.webp" alt="VideoAdGuard">
-                VideoAdGuard
+                <img src="https://imgbed.xiaobaozi.cn/file/blog/VideoAdGuard750.webp" alt="VideoAIGuard">
+                VideoAIGuard
             </a>
             <ul class="nav-links">
-                <li><a href="#demo">演示视频</a></li>
+                <li><a href="#demo">功能示意</a></li>
                 <li><a href="#features">功能特色</a></li>
                 <li><a href="#installation">安装使用</a></li>
                 <li><a href="guide/">使用教程</a></li>
@@ -551,8 +551,8 @@
     <section class="hero">
         <div class="container">
             <div class="hero-content fade-in-up">
-                <h1>VideoAdGuard</h1>
-                <p>基于大语言模型的B站视频植入广告检测工具<br>智能识别广告内容，一键跳过，享受纯净观看体验</p>
+                <h1>VideoAIGuard</h1>
+                <p>基于大语言模型的 B 站 AI 内容检测助手<br>智能识别疑似 AI 文案与 AI 评论，享受纯净浏览体验</p>
                 <div class="cta-buttons">
                     <a href="#installation"
                         class="btn btn-primary" target="_blank">
@@ -573,16 +573,21 @@
     <section id="demo" class="demo">
         <div class="container">
             <div class="section-title fade-in-up">
-                <h2>演示视频</h2>
-                <p>打开B站视频，插件自动识别口播广告并标记区间，可一键跳过</p>
+                <h2>功能示意</h2>
+                <p>在 B 站播放页快速标注视频 AI 文案，在评论区一键折叠疑似 AI 评论</p>
             </div>
-            <div class="demo-frame fade-in-up">
-                <iframe src="https://player.bilibili.com/player.html?bvid=BV1UGeBztE2T&page=1&high_quality=1&danmaku=0&autoplay=0"
-                    scrolling="no" frameborder="0" allowfullscreen="true" title="VideoAdGuard 演示视频"></iframe>
+            <div class="features-grid" style="margin-top: 2rem;">
+                <div class="feature-card fade-in-up">
+                    <img src="assets/readme-ai-script-feedback.png" alt="视频 AI 文案检测与标注示意" style="width: 100%; border-radius: 12px; margin-bottom: 1rem;">
+                    <h3>视频 AI 文案标注</h3>
+                    <p>在视频信息区域展示 AI 感评分，支持两步提交或修改「疑似 AI 文案」「非 AI 文案」标签</p>
+                </div>
+                <div class="feature-card fade-in-up">
+                    <img src="assets/readme-ai-comment-feedback.png" alt="AI 评论识别与折叠示意" style="width: 100%; border-radius: 12px; margin-bottom: 1rem;">
+                    <h3>AI 评论识别与屏蔽</h3>
+                    <p>从 B 站原生评论「⋯」菜单一键折叠疑似 AI 评论，并由服务端复核后同步至共享名单</p>
+                </div>
             </div>
-            <p class="demo-note fade-in-up">
-                在B站观看完整版：<a href="https://www.bilibili.com/video/BV1UGeBztE2T/" target="_blank">BV1UGeBztE2T</a>
-            </p>
         </div>
     </section>
 
@@ -591,50 +596,50 @@
         <div class="container">
             <div class="section-title fade-in-up">
                 <h2>功能特色</h2>
-                <p>采用先进的AI技术，为您提供智能、精准、便捷的广告检测体验</p>
+                <p>采用先进的大语言模型技术，为您提供智能、精准、便捷的 AI 内容检测体验</p>
             </div>
             <div class="features-grid">
                 <div class="feature-card fade-in-up">
                     <div class="feature-icon">
                         <i class="fas fa-bullseye"></i>
                     </div>
-                    <h3>🎯 精准识别</h3>
-                    <p>采用大语言模型分析视频字幕，准确定位植入广告内容，识别准确率高达95%以上</p>
+                    <h3>🎯 AI 文案评分</h3>
+                    <p>结合视频标题、简介与字幕内容分析 AI 生成倾向，在视频卡片与播放页直观展示评分角标</p>
                 </div>
                 <div class="feature-card fade-in-up">
                     <div class="feature-icon">
                         <i class="fas fa-music"></i>
                     </div>
-                    <h3>🎵 音频识别</h3>
-                    <p>支持无字幕视频的音频识别检测，使用免费的Groq服务商，覆盖更多视频类型</p>
+                    <h3>🎵 音频转录支持</h3>
+                    <p>支持无字幕视频通过 Groq Whisper 语音转录后再进行 AI 文案检测，覆盖更多视频类型</p>
                 </div>
                 <div class="feature-card fade-in-up">
                     <div class="feature-icon">
-                        <i class="fas fa-rocket"></i>
+                        <i class="fas fa-tags"></i>
                     </div>
-                    <h3>🚀 便捷操作</h3>
-                    <p>检测到广告后自动显示跳过按钮，一键跳过广告片段，操作简单直观</p>
+                    <h3>🏷️ 社区文案标注</h3>
+                    <p>在视频信息栏一键提交「疑似 AI 文案」或「非 AI 文案」，本地即时生效并在后台同步社区缓存</p>
                 </div>
                 <div class="feature-card fade-in-up">
                     <div class="feature-icon">
-                        <i class="fas fa-sync-alt"></i>
+                        <i class="fas fa-shield-alt"></i>
                     </div>
-                    <h3>🔄 自动跳过</h3>
-                    <p>支持自动跳过已识别的广告内容，无需手动操作，享受连续观看体验</p>
+                    <h3>🛡️ AI 评论屏蔽</h3>
+                    <p>从 B 站原生评论菜单一键折叠疑似 AI 评论，服务端核验原文与账号信息复核通过后全网共享</p>
                 </div>
                 <div class="feature-card fade-in-up">
                     <div class="feature-icon">
                         <i class="fas fa-database"></i>
                     </div>
-                    <h3>💾 智能缓存</h3>
-                    <p>本地缓存检测结果24小时，大幅提升重复访问速度，节省API调用成本</p>
+                    <h3>💾 智能缓存与白名单</h3>
+                    <p>本地缓存检测结果 24 小时并支持社区共享复用，信任的 UP 主可一键加入白名单</p>
                 </div>
                 <div class="feature-card fade-in-up">
                     <div class="feature-icon">
                         <i class="fas fa-cogs"></i>
                     </div>
-                    <h3>⚙️ 灵活定制</h3>
-                    <p>支持多种AI模型接入，包括智谱AI、OpenAI、DeepSeek等，满足不同需求</p>
+                    <h3>⚙️ 多模型接入</h3>
+                    <p>支持 OpenAI 兼容、Anthropic 兼容、System One 以及本地 Ollama 等多种大模型接入</p>
                 </div>
             </div>
         </div>
@@ -715,7 +720,7 @@
                     <i class="fas fa-star"></i>
                     <i class="fas fa-star"></i>
                 </div>
-                <p class="testimonial-content">"本年度用过最好用的插件, 自动跳过的感觉非常奇妙"</p>
+                <p class="testimonial-content">"本年度用过最好用的插件，刷视频体验舒服多了"</p>
             </div>
             <div class="testimonial-card">
                 <div class="testimonial-header">
@@ -801,7 +806,7 @@
                     <i class="fas fa-star"></i>
                     <i class="fas fa-star"></i>
                 </div>
-                <p class="testimonial-content">"本年度用过最好用的插件, 自动跳过的感觉非常奇妙"</p>
+                <p class="testimonial-content">"本年度用过最好用的插件，刷视频体验舒服多了"</p>
             </div>
             <div class="testimonial-card">
                 <div class="testimonial-header">
@@ -828,7 +833,7 @@
         <div class="container">
             <div class="section-title fade-in-up">
                 <h2>项目数据</h2>
-                <p>用数据说话，见证VideoAdGuard的优秀表现</p>
+                <p>用数据说话，见证VideoAIGuard的优秀表现</p>
             </div>
             <div class="stats-grid">
                 <div class="stat-item fade-in-up">
@@ -862,7 +867,7 @@
                 <div class="install-card fade-in-up">
                     <h3>Edge浏览器</h3>
                     <p>从Microsoft Edge插件商店安装</p>
-                    <a href="https://microsoftedge.microsoft.com/addons/detail/videoadguard/mpfelbgplaolpbjmdbjjajonkmmgekgo/"
+                    <a href="https://microsoftedge.microsoft.com/addons/detail/videoaiguard/mpfelbgplaolpbjmdbjjajonkmmgekgo/"
                         class="btn btn-primary" target="_blank">
                         <i class="fab fa-edge"></i>&nbsp;Edge商店安装
                     </a>
@@ -870,7 +875,7 @@
                 <div class="install-card fade-in-up">
                     <h3>Chrome浏览器</h3>
                     <p>从Chrome插件商店安装</p>
-                    <a href="https://chromewebstore.google.com/detail/videoadguard/nmkkpflniidbbodhjhjaijadbccidbgi/"
+                    <a href="https://chromewebstore.google.com/detail/videoaiguard/nmkkpflniidbbodhjhjaijadbccidbgi/"
                         class="btn btn-primary" target="_blank">
                         <i class="fab fa-chrome"></i>&nbsp;Chrome商店安装
                     </a>
@@ -883,13 +888,6 @@
                         <i class="fas fa-code"></i>&nbsp;Mozilla商店安装
                     </a>
                 </div>
-                <div class="install-card fade-in-up">
-                    <h3>油猴脚本（仅初级版本）</h3>
-                    <p>适合其他浏览器，通过Tampermonkey或Greasemonkey安装</p>
-                    <a href="https://greasyfork.org/zh-CN/scripts/531743" class="btn btn-primary" target="_blank">
-                        <i class="fas fa-code"></i>&nbsp;安装脚本
-                    </a>
-                </div>
             </div>
         </div>
     </section>
@@ -899,7 +897,7 @@
         <div class="container">
             <div class="footer-content">
                 <div>
-                    <p>&copy; 2025-2026 VideoAdGuard</p>
+                    <p>&copy; 2025-2026 VideoAIGuard</p>
                     <p style="margin-top: 0.5rem;"><a href="privacy/"
                             style="color: var(--primary-pink); text-decoration: none;">隐私政策</a></p>
                 </div>

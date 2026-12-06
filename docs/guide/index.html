@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>使用教程 - VideoAdGuard</title>
-    <meta name="description" content="VideoAdGuard 使用教程，介绍广告、AI 文案和 AI 评论三类检测与反馈方式。">
+    <title>使用教程 - VideoAIGuard</title>
+    <meta name="description" content="VideoAIGuard 使用教程，介绍视频 AI 文案检测与 AI 评论屏蔽两类检测与反馈方式。">
     <link rel="icon" type="image/png" sizes="128x128" href="../assets/icon128.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -658,7 +658,7 @@
 
         .result-box {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(2, 1fr);
             gap: 14px;
             margin-top: 24px;
         }
@@ -728,13 +728,13 @@
         <div class="shell header-inner">
             <a class="brand" href="../">
                 <span class="brand-mark"><img src="../assets/icon128.png" alt=""></span>
-                <span>VideoAdGuard</span>
+                <span>VideoAIGuard</span>
             </a>
             <nav class="header-links" aria-label="页面导航">
                 <a class="home-link" href="../">返回首页</a>
-                <a href="#ad-feedback">广告反馈</a>
                 <a href="#script-feedback">AI 文案</a>
                 <a href="#comment-feedback">AI 评论</a>
+                <a href="#faq">常见问题</a>
                 <a href="https://github.com/ZeroTang05/VideoAdGuard" target="_blank" rel="noreferrer">GitHub</a>
             </nav>
         </div>
@@ -743,22 +743,21 @@
     <section class="hero">
         <div class="shell hero-grid">
             <div>
-                <h1>VideoAdGuard 使用教程</h1>
-                <p>从检测到反馈，完整了解广告、AI 文案和 AI 评论三类功能。点击后的页面结果会立即更新，社区同步在后台完成。</p>
+                <h1>VideoAIGuard 使用教程</h1>
+                <p>从检测到反馈，完整了解视频 AI 文案和 AI 评论两类核心检测功能。点击后的页面结果会立即更新，社区同步在后台完成。</p>
                 <div class="quick-nav" aria-label="教程章节">
-                    <a href="#ad-feedback">广告检测</a>
                     <a href="#script-feedback">AI 文案</a>
                     <a href="#comment-feedback">AI 评论</a>
                     <a href="#faq">常见问题</a>
                 </div>
             </div>
             <div class="hero-card" aria-label="使用流程">
-                <div class="hero-card-title"><span>开始使用</span><span>VideoAdGuard</span></div>
+                <div class="hero-card-title"><span>开始使用</span><span>VideoAIGuard</span></div>
                 <div class="hero-flow">
                     <div class="hero-step"><b>1</b><span>安装浏览器扩展并打开设置</span></div>
                     <div class="hero-step"><b>2</b><span>配置模型或 API 服务</span></div>
                     <div class="hero-step"><b>3</b><span>打开 B 站视频，等待检测结果</span></div>
-                    <div class="hero-step"><b>4</b><span>按需提交三类反馈</span></div>
+                    <div class="hero-step"><b>4</b><span>按需提交 AI 文案或评论反馈</span></div>
                 </div>
             </div>
         </div>
@@ -769,46 +768,8 @@
             <div class="flow-node"><strong>安装</strong><span>从商店安装扩展</span></div>
             <div class="flow-node"><strong>配置</strong><span>选择模型和 API</span></div>
             <div class="flow-node"><strong>检测</strong><span>打开 B 站视频</span></div>
-            <div class="flow-node"><strong>查看</strong><span>读取标记和角标</span></div>
-            <div class="flow-node"><strong>反馈</strong><span>修正并共享结果</span></div>
-        </section>
-
-        <section class="guide-section" id="ad-feedback">
-            <div class="section-intro">
-                <h2>广告检测与反馈</h2>
-                <p>插件会分析视频字幕。无字幕视频可以使用音频识别。检测完成后，广告区间会显示在进度条上，并提供跳过按钮。</p>
-            </div>
-            <div class="guide-panel">
-                <div class="guide-copy">
-                    <h3>修正时间段，再提交反馈</h3>
-                    <p>你可以先检查红色区间，再决定是否提交反馈。</p>
-                    <ol class="steps">
-                        <li>点击「跳过广告」可以直接跳到当前广告区间末尾。</li>
-                        <li>点击红色区间可以切换该区间的启用状态。</li>
-                        <li>拖动区间边缘可以调整开始和结束时间。</li>
-                        <li>拖动区间中间可以移动整段广告。</li>
-                        <li>确认结果后点击播放器右下角的「✗」反馈按钮。</li>
-                    </ol>
-                </div>
-                <div class="player-frame" role="img" aria-label="广告检测界面示意">
-                    <div class="video-screen">
-                        <span class="range-label">检测到广告区间 04:12 - 05:08</span>
-                    </div>
-                    <div class="player-toolbar">
-                        <span class="fake-button demo-target">跳过广告<span class="demo-cursor" aria-hidden="true"><span class="demo-key">A</span></span></span>
-                        <span class="fake-button outline demo-target">×<span class="demo-cursor" aria-hidden="true"><span class="demo-key">B</span></span></span>
-                    </div>
-                    <div class="timeline">
-                        <span class="ad-range"><span class="demo-cursor" aria-hidden="true"><span class="demo-key">C</span></span></span>
-                    </div>
-                    <div class="demo-annotations ad-annotations" aria-hidden="true">
-                        <span class="demo-caption"><span class="demo-key">A</span>跳至广告末尾</span>
-                        <span class="demo-caption"><span class="demo-key">B</span>提交广告反馈</span>
-                        <span class="demo-caption"><span class="demo-key">C</span>点击切换 · 拖动调整</span>
-                    </div>
-                </div>
-                <div class="note">没有调整区间时，反馈会标记当前检测结果不准确。调整后提交会把修正后的时间段共享给其他用户。</div>
-            </div>
+            <div class="flow-node"><strong>查看</strong><span>读取评分和角标</span></div>
+            <div class="flow-node"><strong>反馈</strong><span>标注并共享结果</span></div>
         </section>
 
         <section class="guide-section" id="script-feedback">
@@ -907,9 +868,8 @@
                 <p>所有反馈都会先更新当前页面，再在后台完成本地保存和云端同步。</p>
             </div>
             <div class="result-box">
-                <div><strong>广告</strong><span>提交当前广告区间或你的修正区间。</span></div>
-                <div><strong>AI 文案</strong><span>保存当前分 P 的人工文案判断。</span></div>
-                <div><strong>AI 评论</strong><span>屏蔽作者 UID，并立即加入共享名单。</span></div>
+                <div><strong>AI 文案</strong><span>保存当前分 P 的人工文案判断并同步社区缓存。</span></div>
+                <div><strong>AI 评论</strong><span>本机立即屏蔽作者 UID，服务端复核后加入共享名单。</span></div>
             </div>
         </section>
 
@@ -920,24 +880,20 @@
             </div>
             <div class="faq">
                 <details>
-                    <summary>为什么看不到广告反馈按钮？</summary>
-                    <p>广告检测完成后按钮才会出现。你可以等待检测结束，或检查模型 API 是否已经配置并可用。</p>
-                </details>
-                <details>
-                    <summary>三个功能开关分别控制什么？</summary>
-                    <p>广告检测控制植入广告识别和标签。AI 文案检测控制视频 AI 感评分与文案标签。AI 评论屏蔽控制本机屏蔽、共享名单同步和评论举报。</p>
+                    <summary>AI 文案检测与 AI 评论屏蔽开关分别控制什么？</summary>
+                    <p>AI 文案检测控制视频 AI 感评分与文案标签。AI 评论屏蔽控制本机屏蔽、共享名单同步和评论举报。</p>
                 </details>
                 <details>
                     <summary>为什么 AI 文案没有显示？</summary>
-                    <p>AI 文案功能需要先读到评分或人工标注结果。视频信息区域出现「标注」入口后即可提交人工判断。</p>
+                    <p>AI 文案功能需要先读到评分或人工标注结果。视频信息区域出现「标注」入口后即可提交人工判断，无字幕视频可在设置中启用音频识别。</p>
                 </details>
                 <details>
                     <summary>AI 评论提交后需要再次确认吗？</summary>
-                    <p>不需要。点击「疑似 AI 评论」后当前页面会立即折叠该作者的评论，云端同步在后台完成。</p>
+                    <p>不需要。点击「疑似 AI 评论」后当前页面会立即折叠该作者的评论，云端复核与同步在后台完成。</p>
                 </details>
                 <details>
                     <summary>反馈失败会影响当前页面吗？</summary>
-                    <p>当前页面的反馈结果会先显示。云端请求失败时，当前页面的广告修正、AI 文案标注或评论屏蔽仍然保留。</p>
+                    <p>当前页面的反馈结果会先显示。云端请求失败时，当前页面的 AI 文案标注或评论屏蔽仍然保留。</p>
                 </details>
             </div>
         </section>
@@ -945,7 +901,7 @@
 
     <footer class="site-footer">
         <div class="shell footer-inner">
-            <span>VideoAdGuard · B 站视频检测与社区反馈</span>
+            <span>VideoAIGuard · B 站视频检测与社区反馈</span>
             <span><a href="../">返回首页</a> · <a href="../privacy/">隐私政策</a> · <a href="https://github.com/ZeroTang05/VideoAdGuard" target="_blank" rel="noreferrer">GitHub</a></span>
         </div>
     </footer>

@@ -1,11 +1,11 @@
-<h1 align="center">VideoAdGuard</h1>
+<h1 align="center">VideoAIGuard</h1>
 
 <p align="center">
-  <img src="icons/icon128.png" alt="VideoAdGuard icon" width="96" />
+  <img src="icons/icon128.png" alt="VideoAIGuard icon" width="96" />
 </p>
 
 <p align="center">
-  <strong>Skip embedded ads and manage suspected AI-written scripts and comments on Bilibili.</strong>
+  <strong>Detect and manage suspected AI-written video scripts and AI-generated comments on Bilibili.</strong>
 </p>
 
 <p align="center">
@@ -24,15 +24,15 @@
   <a href="#install">Install</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#sending-feedback">Sending feedback</a> ·
-  <a href="https://videoadguard.xiaobaozi.cn/guide/">User guide</a> ·
+  <a href="https://vag.xiaobaozi.cn/guide/">User guide</a> ·
   <a href="README.md">中文</a>
 </p>
 
 <p align="center">
-  <a href="https://microsoftedge.microsoft.com/addons/detail/videoadguard/mpfelbgplaolpbjmdbjjajonkmmgekgo/">
+  <a href="https://microsoftedge.microsoft.com/addons/detail/videoaiguard/mpfelbgplaolpbjmdbjjajonkmmgekgo/">
     <img src="https://img.shields.io/badge/Microsoft%20Edge-0078D4?style=for-the-badge&logo=Microsoft-edge&logoColor=white" alt="Install the Edge extension">
   </a>
-  <a href="https://chromewebstore.google.com/detail/videoadguard/nmkkpflniidbbodhjhjaijadbccidbgi/">
+  <a href="https://chromewebstore.google.com/detail/videoaiguard/nmkkpflniidbbodhjhjaijadbccidbgi/">
     <img src="https://img.shields.io/badge/Google%20Chrome-EEDD82?style=for-the-badge&logo=GoogleChrome&logoColor=red" alt="Install the Chrome extension">
   </a>
   <a href="https://addons.mozilla.org/firefox/addon/videoadguard/">
@@ -40,63 +40,38 @@
   </a>
 </p>
 
-https://github.com/user-attachments/assets/e0c67cae-95e4-49bf-9cf4-72d201c9a7f4
-
-<details>
-  <summary>View the GIF preview</summary>
-
-  <p align="center">
-    <img src="docs/assets/demo.gif" alt="Animated VideoAdGuard demo" width="480" />
-  </p>
-</details>
-
 <p align="center">
-  <strong>If VideoAdGuard saves you time skipping ads and filtering content, star the project to help other Bilibili viewers find it.</strong>
+  <strong>If VideoAIGuard helps you identify AI-generated scripts and keep Bilibili comment sections clean, star the project to help other viewers find it.</strong>
 </p>
 
-> VideoAdGuard is a browser extension for Bilibili. It detects embedded ads, marks them on the progress bar, and lets you skip them. It also lets you label video scripts and filter suspected AI-written comments.
+> VideoAIGuard is an AI content detection browser extension for Bilibili. It analyzes video titles, descriptions, subtitles, and transcripts to score AI-written scripts, displays community labels on video cards and watch pages, and filters suspected AI-generated comments.
 
 ## Feature overview
 
-### Screenshots
-
-| Video card | Watch page |
-| :---: | :---: |
-| <img src="docs/assets/case1.png" alt="Bilibili video card with a detected ad badge in the top-left corner" width="393" /><br/>A badge on the video card shows that an embedded ad was detected. | <img src="docs/assets/case2.png" alt="Bilibili watch page with an AI writing score, a marked ad segment, and a skip button" width="393" /><br/>On the watch page, the progress bar marks the ad segment and the video information shows the AI writing score. |
-
-### Feedback examples
-
 <table>
-  <tr>
-    <td colspan="2" align="center">
-      <img src="docs/assets/readme-ad-feedback.png" alt="The ad feedback guide shows the player, how to report an inaccurate result, and how to adjust an ad segment before submitting it" width="100%" />
-      <br/><strong>Ad detection and skipping</strong>
-      <br/>Find embedded ads on the progress bar. Skip a segment, adjust its timing, or report an inaccurate result.
-    </td>
-  </tr>
   <tr>
     <td width="50%" align="center" valign="top">
       <img src="docs/assets/readme-ai-script-feedback.png" alt="Open the script label menu and select a label to update it immediately" width="89.17%" />
       <br/><strong>AI-written video scripts</strong>
-      <br/>Label a video script as suspected AI-written or non-AI-written from the video information area.
+      <br/>Score video scripts with your chosen model and label a video as suspected AI-written or non-AI-written from the video information area.
     </td>
     <td width="50%" align="center" valign="top">
       <img src="docs/assets/readme-ai-comment-feedback.png" alt="Open the comment menu and mark a suspected AI comment to collapse the author's comments" width="100%" />
       <br/><strong>AI comment filtering</strong>
-      <br/>Mark a suspected AI comment from Bilibili's comment menu to collapse it immediately.
+      <br/>Mark a suspected AI comment from Bilibili's comment menu to collapse it immediately and submit it for community review.
     </td>
   </tr>
 </table>
 
-## Why use VideoAdGuard?
+## Why use VideoAIGuard?
 
-- **Skip embedded ads.** Find ad segments from subtitles and skip them manually or automatically.
-- **Detect ads in videos without subtitles.** Enable Groq Whisper to transcribe the audio for detection.
-- **See feedback take effect immediately.** Changes to ad segments, script labels, and comment filtering appear on the page when you submit them.
-- **Reuse community results.** Detection results and feedback sync in the background to reduce repeat detections and reports.
-- **Choose your model.** The extension supports OpenAI-compatible, Anthropic-compatible, System One, and custom Fetch endpoints, including local models through Ollama, LM Studio, and vLLM.
-- **Choose what to filter.** Ad detection, AI script detection, and AI comment filtering each have their own switch.
-- **Allowlist trusted creators.** Add creators to the allowlist to skip detection on their videos.
+- **Score AI-written video scripts.** Analyze video titles, descriptions, and subtitles to show AI writing scores and community badges on video cards and watch pages.
+- **Handle videos without subtitles.** Enable Groq Whisper to transcribe audio before running AI script analysis.
+- **Filter AI comments immediately.** Mark suspected AI comments directly from Bilibili's native menu to collapse them locally and share verified accounts with the community.
+- **See feedback take effect immediately.** Script labels and comment filtering update the page right away while syncing in the background.
+- **Reuse community results.** Shared cache and verified feedback sync automatically to reduce repeat analysis and duplicate reports.
+- **Choose your model.** Supports OpenAI-compatible, Anthropic-compatible, System One, and custom Fetch endpoints, including local models through Ollama, LM Studio, and vLLM.
+- **Stay in control.** Toggle each detection module independently and allowlist trusted creators to skip analysis on their videos.
 
 ## Install
 
@@ -104,35 +79,22 @@ https://github.com/user-attachments/assets/e0c67cae-95e4-49bf-9cf4-72d201c9a7f4
 
 | Browser | Install from |
 | --- | --- |
-| Microsoft Edge | [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/videoadguard/mpfelbgplaolpbjmdbjjajonkmmgekgo/) |
-| Google Chrome | [Chrome Web Store](https://chromewebstore.google.com/detail/videoadguard/nmkkpflniidbbodhjhjaijadbccidbgi/) |
+| Microsoft Edge | [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/videoaiguard/mpfelbgplaolpbjmdbjjajonkmmgekgo/) |
+| Google Chrome | [Chrome Web Store](https://chromewebstore.google.com/detail/videoaiguard/nmkkpflniidbbodhjhjaijadbccidbgi/) |
 | Firefox | [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/videoadguard/) |
-
-### Extension settings
-
-<p align="center">
-  <img src="docs/assets/setting.png" alt="VideoAdGuard extension settings for detection, model configuration, and speech recognition" width="320" />
-</p>
 
 ## Quick start
 
-1. Install the extension and click the VideoAdGuard icon in the browser toolbar.
+1. Install the extension and click the VideoAIGuard icon in the browser toolbar.
 2. Select a model API and enter its API key and model name.
-3. Open a Bilibili video. Ad detection, AI script detection, and comment filtering follow your settings.
-4. When an ad is detected, the player shows **Skip ad** (跳过广告) in the lower-right corner and marks the ad segment on the progress bar.
+3. Open a Bilibili feed or video watch page. AI script detection and AI comment filtering run according to your settings.
+4. Check AI script scores or submit manual labels in the video information area, and collapse suspected AI comments from the comment **⋯** menu.
 
 The extension automatically registers its installation signing identity to access shared results and submit community feedback.
 
-For a walkthrough of the interface, see the [user guide](https://videoadguard.xiaobaozi.cn/guide/).
+For a walkthrough of the interface, see the [user guide](https://vag.xiaobaozi.cn/guide/).
 
 ## Sending feedback
-
-### Ad detection
-
-- When detection finishes and an ad is found, **Skip ad** (跳过广告) appears in the lower-right corner of the player.
-- Click a red segment on the progress bar to enable or disable it. Drag either edge to change its start or end time, or drag the middle to move the entire segment.
-- Click **✗** without adjusting the segment to report an inaccurate result.
-- Adjust the segment first, then click **✗** to share the corrected timing with the community.
 
 ### AI-written video scripts
 
@@ -144,29 +106,27 @@ For a walkthrough of the interface, see the [user guide](https://videoadguard.xi
 
 - Open the **⋯** menu next to the comment you want to mark.
 - Choose **Suspected AI comment** (疑似 AI 评论) to hide that author's comments on your device.
-- The extension submits the selected comment's ID, author UID, and text. The TXY server verifies the original on Bilibili and adds the author to the shared list immediately after model review approves it.
+- The extension submits the selected comment's ID, author UID, and text. The shared backend verifies the original text, nickname, and Bilibili account level before model review publishes the author to the shared list.
 
-All three forms of feedback update the page immediately and submit in the background.
+All feedback updates the page immediately and syncs in the background.
 
 ## Recent updates
 
 - **v2.0.1**
-  - Unified shared cache and feedback through the self-hosted TXY gateway with local P-256 installation signing and Cloudflare Worker archive fallback.
+  - Unified shared cache and feedback through a self-hosted gateway with local P-256 installation signing.
   - Upgraded shared AI comment reports to verify original text, nickname, and Bilibili account level server-side before model review and publication, with finer feature toggles in the extension.
 - **v2.0.0**
-  - Bilibili video cards can show ad badges and AI writing scores. You can also label video scripts from the watch page.
+  - Bilibili video cards and watch pages show AI writing scores and community script labels, with one-click manual labeling on the watch page.
   - Mark a suspected AI comment from Bilibili's comment menu to collapse the author's comments immediately.
-  - Ad detection and AI detection have separate switches. For videos without subtitles, both ad detection and AI script detection can use the same Groq Whisper transcript.
-  - Ad detection and AI script results are cached for each video part. Ad markers and skip controls are restored when the player reloads.
-  - Ad, script, and comment feedback take effect immediately and sync in the background. API keys are encrypted locally, and the new user guide illustrates each feedback flow.
+  - Added Groq Whisper audio transcription for videos without subtitles, with per-part result caching.
+  - Script and comment feedback take effect immediately and sync in the background. API keys are encrypted locally, and the new user guide illustrates each feedback flow.
 - **v1.4.3** adds System One model support and compatibility with more Bilibili video pages.
 - **v1.4.0** adds shared detection results and user feedback.
 - **v1.3.0** restructures the model integration to support more models and Coding Plans.
-- **v1.2.9–v1.2.11** add manual controls for ad segments and fix known issues.
 
 ## API configuration
 
-Ad detection and AI script detection require a language model API. Choose a model that can handle long text for more reliable results.
+AI script detection requires a language model API. Choose a model that handles long text well for more reliable results.
 
 | API type | Example providers |
 | --- | --- |
@@ -195,7 +155,7 @@ Select **System One** from the SDK menu. Choose the provider's base URL, then en
 
 ### Speech recognition API
 
-Enable Groq Whisper to transcribe videos without subtitles. Your API key stays in the extension's local settings and is never sent to the VideoAdGuard server.
+Enable Groq Whisper to transcribe videos without subtitles for AI script analysis. Your API key stays in the extension's local settings and is never sent to the VideoAIGuard server.
 
 If your network cannot reach Groq directly, the extension settings let you use a proxy when the official endpoint fails.
 
@@ -203,11 +163,11 @@ If your network cannot reach Groq directly, the extension settings let you use a
 
 ## Privacy and data
 
-- The extension stores API keys locally and never sends them to the VideoAdGuard server.
+- The extension stores API keys locally in encrypted storage and never sends them to the VideoAIGuard server.
 - The shared service receives detection results and the data needed to process feedback you submit.
 - The configured review model receives the reported comment text. Newly reported authors are published after model review approves them. Authors already published by the previous version are carried over.
 - Subtitles and audio can be processed on your own device when you use a local model such as Ollama, LM Studio, or vLLM.
-- See the [privacy policy](https://videoadguard.xiaobaozi.cn/privacy/) for details.
+- See the [privacy policy](https://vag.xiaobaozi.cn/privacy/) for details.
 
 ## Build from source
 
@@ -224,7 +184,7 @@ Build output is written to `builds/`.
 
 - [GitHub repository](https://github.com/ZeroTang05/VideoAdGuard)
 - [Report an issue](https://github.com/ZeroTang05/VideoAdGuard/issues)
-- [VideoAdGuard user guide](https://videoadguard.xiaobaozi.cn/guide/)
+- [VideoAIGuard user guide](https://vag.xiaobaozi.cn/guide/)
 
 When reporting a problem, include your browser version, extension version, and any relevant console errors or screenshots from the browser developer tools.
 
@@ -239,12 +199,12 @@ When reporting a problem, include your browser version, extension version, and a
 ### Contributors
 
 <a href="https://github.com/ZeroTang05/VideoAdGuard/contributors">
-  <img src="https://contrib.rocks/image?repo=ZeroTang05/VideoAdGuard" alt="VideoAdGuard contributors" />
+  <img src="https://contrib.rocks/image?repo=ZeroTang05/VideoAdGuard" alt="VideoAIGuard contributors" />
 </a>
 
 ## License
 
-VideoAdGuard is open source under the [GPL-2.0 license](./LICENSE).
+VideoAIGuard is open source under the [GPL-2.0 license](./LICENSE).
 
 ## Star History
 
@@ -252,6 +212,6 @@ VideoAdGuard is open source under the [GPL-2.0 license](./LICENSE).
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ZeroTang05/videoadguard&type=Date&theme=dark" />
     <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=ZeroTang05/videoadguard&type=Date" />
-    <img alt="VideoAdGuard Star History" src="https://api.star-history.com/svg?repos=ZeroTang05/videoadguard&type=Date" />
+    <img alt="VideoAIGuard Star History" src="https://api.star-history.com/svg?repos=ZeroTang05/videoadguard&type=Date" />
   </picture>
 </a>
