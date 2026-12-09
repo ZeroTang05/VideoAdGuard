@@ -10,7 +10,7 @@ import { LLMInvokePayload, StoredLLMSettings } from './services/llm/types';
 import { createHttpError, normalizeErrorForUser } from './utils/errors';
 import { decryptSecret, encryptSecret, isEncryptedSecret } from './services/secret-storage';
 import { signedCloudFetch } from './services/cloud-access';
-import { CLOUD_CACHE_ORIGIN } from './services/cloud-config';
+import { loadCloudCacheOrigins, normalizeCloudCacheOrigin } from './services/cloud-config';
 import { loadFeatureFlags } from './utils/feature-flags';
 
 export {}
@@ -21,6 +21,7 @@ enum MessageType {
   LLM_INVOKE = 'LLM_INVOKE',
   API_REQUEST = 'API_REQUEST',
   CLOUD_CACHE_REQUEST = 'CLOUD_CACHE_REQUEST',
+  CLOUD_CACHE_HEALTH_CHECK = 'CLOUD_CACHE_HEALTH_CHECK',
 }
 
 // 通用消息结构
@@ -75,6 +76,15 @@ interface CloudCacheRequestMessage extends BaseMessage {
     method: 'GET' | 'POST';
     body?: Record<string, unknown>;
     writeOrderKey?: string;
+    origin?: string;
+  };
+}
+
+// 云端后端健康检查消息
+interface CloudCacheHealthCheckMessage extends BaseMessage {
+  type: MessageType.CLOUD_CACHE_HEALTH_CHECK;
+  payload: {
+    origin: string;
   };
 }
 
@@ -125,11 +135,18 @@ class MessageHandler {
         return true; // 异步响应
       }
 
+      // 处理云端后端连通性检查
+      if (message.type === MessageType.CLOUD_CACHE_HEALTH_CHECK) {
+        if (sender.id !== chrome.runtime.id) return false;
+        CloudCacheRequestHandler.healthCheck((message as CloudCacheHealthCheckMessage).payload, sendResponse);
+        return true; // 异步响应
+      }
+
       // 无效消息结构
       sendResponse({ success: false, error: "Invalid message structure" });
       return false;
     } catch (error) {
-      console.warn('【VideoAdGuard】[Background] 消息处理失败:', error);
+      console.warn('【VideoAIGuard】[Background] 消息处理失败:', error);
       sendResponse({
         success: false,
         error: normalizeErrorForUser(error)
@@ -182,7 +199,7 @@ class ApiRequestHandler {
         : await response.text();
       sendResponse({ success: true, data });
     } catch (error) {
-      console.warn('【VideoAdGuard】[Background] API请求失败:', error);
+      console.warn('【VideoAIGuard】[Background] API请求失败:', error);
       sendResponse({
         success: false,
         error: normalizeErrorForUser(error, 'network')
@@ -225,7 +242,7 @@ class LLMInvokeHandler {
 
       sendResponse({ success: true, data: result });
     } catch (error) {
-      console.warn('【VideoAdGuard】[Background] 模型请求失败:', error);
+      console.warn('【VideoAIGuard】[Background] 模型请求失败:', error);
       sendResponse({
         success: false,
         error: normalizeErrorForUser(error, 'llm')
@@ -250,7 +267,7 @@ class AudioTranscriptionHandler {
    */
   static async handle(data: AudioTranscriptionMessage['data'], sendResponse: (response: ApiResponse) => void): Promise<void> {
     try {
-      console.log('【VideoAdGuard】[Background] 开始语音识别...');
+      console.log('【VideoAIGuard】[Background] 开始语音识别...');
 
       const { audioUrl, audioBytes, audioBlobUrl, fileInfo, options } = data;
       // 扩展后台与设置页共享扩展的 IndexedDB，网页脚本只传音频。
@@ -269,7 +286,7 @@ class AudioTranscriptionHandler {
       // 如果仅提供了 URL（无 bytes / 无 blobUrl），直接走流式上传，避免二次缓冲
       if (audioUrl && !(audioBytes instanceof ArrayBuffer) && !audioBlobUrl) {
         const result = await this.callGroqApiWithStream(audioUrl, fileInfo || {}, options || {}, apiKey, allowProxyFallback);
-        console.log('【VideoAdGuard】[Background] 语音识别成功(流)');
+        console.log('【VideoAIGuard】[Background] 语音识别成功(流)');
         sendResponse({ success: true, data: result });
         return;
       }
@@ -277,15 +294,15 @@ class AudioTranscriptionHandler {
       const builtBlob = await this.buildAudioBlob(data);
 
       const sizeMB = (builtBlob.size / 1024 / 1024).toFixed(2);
-      console.log(`【VideoAdGuard】[Background] 准备上传音频，大小: ${sizeMB}MB`);
+      console.log(`【VideoAIGuard】[Background] 准备上传音频，大小: ${sizeMB}MB`);
 
       // 使用Blob调用Groq API
       const result = await this.callGroqApiWithBlob(builtBlob, fileInfo || {}, options || {}, apiKey, allowProxyFallback);
 
-      console.log('【VideoAdGuard】[Background] 语音识别成功');
+      console.log('【VideoAIGuard】[Background] 语音识别成功');
       sendResponse({ success: true, data: result });
     } catch (error) {
-      console.warn('【VideoAdGuard】[Background] 语音识别失败:', error);
+      console.warn('【VideoAIGuard】[Background] 语音识别失败:', error);
       sendResponse({
         success: false,
         error: normalizeErrorForUser(error, 'audio')
@@ -387,7 +404,7 @@ class AudioTranscriptionHandler {
     // Groq 限制：建议小于 19MB
     const maxSize = 19 * 1024 * 1024; // 19MB限制
     const fileSizeMB = audioBlob.size / 1024 / 1024;
-    console.log(`【VideoAdGuard】[Background] 音频文件大小: ${fileSizeMB.toFixed(2)}MB`);
+    console.log(`【VideoAIGuard】[Background] 音频文件大小: ${fileSizeMB.toFixed(2)}MB`);
     if (audioBlob.size > maxSize) {
       throw new Error(`音频文件过大 (${fileSizeMB.toFixed(2)}MB)，超过Groq API限制(19MB)。`);
     }
@@ -448,7 +465,7 @@ class AudioTranscriptionHandler {
         }
 
         if (label === '代理') {
-          console.log('【VideoAdGuard】[Background] Groq代理接口调用成功');
+          console.log('【VideoAIGuard】[Background] Groq代理接口调用成功');
         }
 
         return await response.json();
@@ -456,10 +473,10 @@ class AudioTranscriptionHandler {
         const err = error instanceof Error ? error : new Error(String(error));
         lastError = err;
 
-        console.warn(`【VideoAdGuard】[Background] Groq${label}接口调用失败:`, err.message);
+        console.warn(`【VideoAIGuard】[Background] Groq${label}接口调用失败:`, err.message);
 
         if (!isLastAttempt) {
-          console.warn('【VideoAdGuard】[Background] 准备使用Groq代理接口作为回退...');
+          console.warn('【VideoAIGuard】[Background] 准备使用Groq代理接口作为回退...');
           continue;
         }
 
@@ -478,8 +495,8 @@ class CloudCacheRequestHandler {
   static async handle(payload: CloudCacheRequestMessage['payload'], sendResponse: (response: ApiResponse) => void): Promise<void> {
     if (!payload.writeOrderKey) return this.request(payload, sendResponse);
 
-    // 同一后端同一分 P 按点击顺序写入，其他分 P 和后端继续并行。
-    const key = `${payload.path}|${payload.writeOrderKey}`;
+    // 同一后端同一分 P 按点击顺序写入，其他分 P 和不同后端继续并行。
+    const key = `${payload.origin || 'primary'}|${payload.path}|${payload.writeOrderKey}`;
     const previous = this.pendingWrites.get(key);
     const send = () => this.request(payload, sendResponse);
     const pending = previous ? previous.then(send, send) : send();
@@ -494,23 +511,63 @@ class CloudCacheRequestHandler {
   private static async request(payload: CloudCacheRequestMessage['payload'], sendResponse: (response: ApiResponse) => void): Promise<void> {
     try {
       const { path, method, body } = payload;
-      if (typeof path !== 'string' || !/^\/api\/(?:archive\/)?[A-Za-z0-9/-]+(?:\?parts=1)?$/.test(path)
+      if (typeof path !== 'string' || !/^\/api\/[A-Za-z0-9/-]+(?:\?parts=1)?$/.test(path)
         || (method !== 'GET' && method !== 'POST')) throw new Error('无效的共享请求');
       const commentRequest = path === '/api/ai-comment-blocklist';
       const commentReview = method === 'POST' && commentRequest;
       if (commentRequest && !(await loadFeatureFlags()).enableAiCommentBlocking) throw new Error('AI 评论屏蔽已关闭');
-      const response = await signedCloudFetch(new URL(path, CLOUD_CACHE_ORIGIN), method, body ? JSON.stringify(body) : '',
+      const origins = await loadCloudCacheOrigins();
+      let origin = origins[0];
+      if (payload.origin !== undefined) {
+        const normalized = normalizeCloudCacheOrigin(payload.origin);
+        if (!normalized || !origins.includes(normalized)) throw new Error('未配置的共享后端地址');
+        origin = normalized;
+      }
+      const response = await signedCloudFetch(new URL(path, origin), method, body ? JSON.stringify(body) : '',
         commentReview ? 30_000 : 4_500);
 
       if (!response.ok) {
-        const error = await response.json() as { error?: string };
+        const error = await response.json().catch(() => ({})) as { error?: string };
         sendResponse({ success: false, error: error.error || `共享服务 HTTP ${response.status}` });
         return;
       }
 
       sendResponse({ success: true, data: await response.json() });
     } catch (error) {
-      console.warn(`【VideoAdGuard】[Background] 云端缓存请求失败: ${error}`);
+      console.warn(`【VideoAIGuard】[Background] 云端缓存请求失败: ${error}`);
+      sendResponse({
+        success: false,
+        error: normalizeErrorForUser(error, 'network'),
+      });
+    }
+  }
+
+  /** 通过统一 /health 探活接口检查共享缓存后端是否可达且协议匹配。 */
+  static async healthCheck(payload: CloudCacheHealthCheckMessage['payload'], sendResponse: (response: ApiResponse) => void): Promise<void> {
+    try {
+      const origin = normalizeCloudCacheOrigin(payload?.origin);
+      if (!origin) {
+        sendResponse({ success: false, error: '无效的后端地址' });
+        return;
+      }
+      const response = await fetch(`${origin}/health`, {
+        method: 'GET',
+        credentials: 'omit',
+        cache: 'no-store',
+        redirect: 'error',
+        signal: AbortSignal.timeout(5_000),
+      });
+      if (!response.ok) {
+        sendResponse({ success: false, error: `HTTP ${response.status}` });
+        return;
+      }
+      const json = await response.json().catch(() => null) as { success?: boolean; data?: { service?: string; version?: number } } | null;
+      if (!json?.success || json.data?.service !== 'videoadguard-cache-server') {
+        sendResponse({ success: false, error: '目标服务响应格式不匹配' });
+        return;
+      }
+      sendResponse({ success: true, data: { origin, service: json.data.service, version: json.data.version } });
+    } catch (error) {
       sendResponse({
         success: false,
         error: normalizeErrorForUser(error, 'network'),

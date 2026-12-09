@@ -50,7 +50,7 @@ export class CacheService {
       const result = await chrome.storage.local.get(CacheService.CACHE_KEY);
       return result[CacheService.CACHE_KEY] || {};
     } catch (error) {
-      console.warn('【VideoAdGuard】[Cache] 获取缓存失败:', error);
+      console.warn('【VideoAIGuard】[Cache] 获取缓存失败:', error);
       return {};
     }
   }
@@ -65,7 +65,7 @@ export class CacheService {
         [CacheService.CACHE_KEY]: cache
       });
     } catch (error) {
-      console.warn('【VideoAdGuard】[Cache] 保存缓存失败:', error);
+      console.warn('【VideoAIGuard】[Cache] 保存缓存失败:', error);
     }
   }
 
@@ -89,7 +89,7 @@ export class CacheService {
       const result = await chrome.storage.local.get(CacheService.LAST_CLEANUP_KEY);
       return result[CacheService.LAST_CLEANUP_KEY] || 0;
     } catch (error) {
-      console.warn('【VideoAdGuard】[Cache] 获取上次清理时间失败:', error);
+      console.warn('【VideoAIGuard】[Cache] 获取上次清理时间失败:', error);
       return 0;
     }
   }
@@ -104,7 +104,7 @@ export class CacheService {
         [CacheService.LAST_CLEANUP_KEY]: timestamp
       });
     } catch (error) {
-      console.warn('【VideoAdGuard】[Cache] 设置上次清理时间失败:', error);
+      console.warn('【VideoAIGuard】[Cache] 设置上次清理时间失败:', error);
     }
   }
 
@@ -126,13 +126,13 @@ export class CacheService {
       // 检查是否需要清理
       const needsCleanup = await CacheService.shouldCleanup();
       if (!needsCleanup) {
-        console.log('【VideoAdGuard】[Cache] 距离上次清理时间不足1天，跳过清理');
+        console.log('【VideoAIGuard】[Cache] 距离上次清理时间不足1天，跳过清理');
         return;
       }
 
       await CacheService.forceCleanExpiredCache();
     } catch (error) {
-      console.warn('【VideoAdGuard】[Cache] 清理过期缓存失败:', error);
+      console.warn('【VideoAIGuard】[Cache] 清理过期缓存失败:', error);
     }
   }
 
@@ -141,7 +141,7 @@ export class CacheService {
    */
   public static async forceCleanExpiredCache(): Promise<void> {
     try {
-      console.log('【VideoAdGuard】[Cache] 开始清理过期缓存...');
+      console.log('【VideoAIGuard】[Cache] 开始清理过期缓存...');
       const cache = await CacheService.getAllCache();
       let cleanedCount = 0;
 
@@ -163,12 +163,12 @@ export class CacheService {
       await CacheService.setLastCleanupTime(Date.now());
 
       if (cleanedCount > 0) {
-        console.log(`【VideoAdGuard】[Cache] 清理了 ${cleanedCount} 个过期缓存项`);
+        console.log(`【VideoAIGuard】[Cache] 清理了 ${cleanedCount} 个过期缓存项`);
       } else {
-        console.log('【VideoAdGuard】[Cache] 没有过期缓存项需要清理');
+        console.log('【VideoAIGuard】[Cache] 没有过期缓存项需要清理');
       }
     } catch (error) {
-      console.warn('【VideoAdGuard】[Cache] 强制清理过期缓存失败:', error);
+      console.warn('【VideoAIGuard】[Cache] 强制清理过期缓存失败:', error);
     }
   }
 
@@ -229,9 +229,9 @@ export class CacheService {
         : { ...value, ...cacheItem };
       await CacheService.saveAllCache(cache);
 
-      console.log(`【VideoAdGuard】[Cache] 已保存 ${bvid} 的检测结果到缓存（来源: ${source}）`);
+      console.log(`【VideoAIGuard】[Cache] 已保存 ${bvid} 的检测结果到缓存（来源: ${source}）`);
     } catch (error) {
-      console.warn('【VideoAdGuard】[Cache] 保存缓存失败:', error);
+      console.warn('【VideoAIGuard】[Cache] 保存缓存失败:', error);
     }
   }
 
@@ -249,7 +249,7 @@ export class CacheService {
       const item = value.parts?.[cid] ?? this.legacyRecord(value);
 
       if (!item) {
-        console.log(`【VideoAdGuard】[Cache] 未找到 ${bvid} 的缓存，跳过广告区间更新`);
+        console.log(`【VideoAIGuard】[Cache] 未找到 ${bvid} 的缓存，跳过广告区间更新`);
         return;
       }
 
@@ -265,9 +265,9 @@ export class CacheService {
 
       cache[bvid] = { ...value, parts: { ...value.parts, [cid]: updated } };
       await CacheService.saveAllCache(cache);
-      console.log(`【VideoAdGuard】[Cache] 已同步 ${bvid} 的手动调整广告区间到缓存`);
+      console.log(`【VideoAIGuard】[Cache] 已同步 ${bvid} 的手动调整广告区间到缓存`);
     } catch (error) {
-      console.warn('【VideoAdGuard】[Cache] 更新广告区间缓存失败:', error);
+      console.warn('【VideoAIGuard】[Cache] 更新广告区间缓存失败:', error);
     }
   }
 
@@ -283,10 +283,10 @@ export class CacheService {
       if (cache[bvid]) {
         delete cache[bvid];
         await CacheService.saveAllCache(cache);
-        console.log(`【VideoAdGuard】[Cache] 已删除 ${bvid} 的缓存`);
+        console.log(`【VideoAIGuard】[Cache] 已删除 ${bvid} 的缓存`);
       }
     } catch (error) {
-      console.warn('【VideoAdGuard】[Cache] 删除缓存失败:', error);
+      console.warn('【VideoAIGuard】[Cache] 删除缓存失败:', error);
     }
   }
 
@@ -296,9 +296,9 @@ export class CacheService {
   public static async clearAllCache(): Promise<void> {
     try {
       await chrome.storage.local.remove(CacheService.CACHE_KEY);
-      console.log('【VideoAdGuard】[Cache] 已清空所有缓存');
+      console.log('【VideoAIGuard】[Cache] 已清空所有缓存');
     } catch (error) {
-      console.warn('【VideoAdGuard】[Cache] 清空缓存失败:', error);
+      console.warn('【VideoAIGuard】[Cache] 清空缓存失败:', error);
     }
   }
 
@@ -343,7 +343,7 @@ export class CacheService {
         nextCleanupTime: lastCleanupTime + CacheService.CLEANUP_INTERVAL_MS
       };
     } catch (error) {
-      console.warn('【VideoAdGuard】[Cache] 获取缓存统计失败:', error);
+      console.warn('【VideoAIGuard】[Cache] 获取缓存统计失败:', error);
       return {
         totalCount: 0,
         expiredCount: 0,
@@ -371,10 +371,10 @@ export class CacheService {
           parts: { ...value.parts, [cid]: { ...item, accuracy: 'inaccurate', createdAt: Date.now() } },
         };
         await CacheService.saveAllCache(cache);
-        console.log(`【VideoAdGuard】[Cache] 已标记 ${bvid} 的缓存为不准确`);
+        console.log(`【VideoAIGuard】[Cache] 已标记 ${bvid} 的缓存为不准确`);
       }
     } catch (error) {
-      console.warn('【VideoAdGuard】[Cache] 标记缓存失败:', error);
+      console.warn('【VideoAIGuard】[Cache] 标记缓存失败:', error);
     }
   }
 }

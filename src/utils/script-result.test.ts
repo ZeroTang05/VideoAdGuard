@@ -24,6 +24,9 @@ describe('parseAiStyleScore 解析 AI 感分数', () => {
     expect(parseAiStyleScore('D1 = -1, score 34')).toBe(34);
     // 无关键词时取最后一个合法整数（评分器习惯把分数放末尾）
     expect(parseAiStyleScore('D1 2 D2 3 最终 34')).toBe(34);
+    // v4 单行分项输出（含负减分项与 0 分边界）
+    expect(parseAiStyleScore('D1:16 D2:16 D3:5 D4:5 D5:14 R:-10 最终分数：46')).toBe(46);
+    expect(parseAiStyleScore('D1:0 D2:0 D3:0 D4:0 D5:0 R:-20 最终分数：0')).toBe(0);
   });
 
   it('无法提取时返回 null', () => {

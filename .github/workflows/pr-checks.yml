@@ -39,14 +39,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-chrome
-          path: builds/VideoAdGuard-chrome-v*.zip
+          path: builds/VideoAIGuard-chrome-v*.zip
           retention-days: 1
 
       - name: Upload Firefox build artifact
         uses: actions/upload-artifact@v4
         with:
           name: build-firefox
-          path: builds/VideoAdGuard-firefox-v*.zip
+          path: builds/VideoAIGuard-firefox-v*.zip
           retention-days: 1
 
   # 代码质量检查

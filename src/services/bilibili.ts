@@ -21,7 +21,7 @@ export class BilibiliService {
   private static async fetchWithCookie(url: string, params: Record<string, any> = {}) {
     const queryString = new URLSearchParams(params).toString();
     const fullUrl = `${url}?${queryString}`;
-    console.log('【VideoAdGuard】[BilibiliService] Fetching URL:', fullUrl);
+    console.log('【VideoAIGuard】[BilibiliService] Fetching URL:', fullUrl);
 
     const response = await fetch(fullUrl, {
       method: 'GET',
@@ -34,19 +34,19 @@ export class BilibiliService {
 
     const data = await response.json();
     if (data.code !== 0) {
-      console.log('【VideoAdGuard】[BilibiliService] Error:', data.message);
+      console.log('【VideoAIGuard】[BilibiliService] Error:', data.message);
       throw new Error(data.message);
     }
     return data.data;
   }
 
   public static async getVideoInfo(bvid: string): Promise<VideoInfo> {
-    console.log('【VideoAdGuard】[BilibiliService] Getting video info');
+    console.log('【VideoAIGuard】[BilibiliService] Getting video info');
     const data = await this.fetchWithCookie(
       'https://api.bilibili.com/x/web-interface/view',
       { bvid: bvid }
     );
-    console.log('【VideoAdGuard】[BilibiliService] Video info result:', data);
+    console.log('【VideoAIGuard】[BilibiliService] Video info result:', data);
     return data;
   }
 
@@ -63,12 +63,12 @@ export class BilibiliService {
   }
 
   public static async getComments(bvid: string) {
-    console.log('【VideoAdGuard】[BilibiliService] Getting comments');
+    console.log('【VideoAIGuard】[BilibiliService] Getting comments');
     const data = await this.fetchWithCookie(
       'https://api.bilibili.com/x/v2/reply',
       { oid: bvid, type: 1 }
     );
-    console.log('【VideoAdGuard】[BilibiliService] Comments result:', data);
+    console.log('【VideoAIGuard】[BilibiliService] Comments result:', data);
     return data;
   }
 
@@ -86,7 +86,7 @@ export class BilibiliService {
   }
 
   public static async getTopComments(bvid: string) {
-    console.log('【VideoAdGuard】[BilibiliService] Getting top comments');
+    console.log('【VideoAIGuard】[BilibiliService] Getting top comments');
     try {
       const data = await this.fetchWithCookie(
         'https://api.bilibili.com/x/v2/reply',
@@ -94,31 +94,31 @@ export class BilibiliService {
       );
       const top_replies = data?.top_replies || null;
       const topComment = top_replies ? (top_replies[0]?.content || null) : null;
-      console.log('【VideoAdGuard】[BilibiliService] Top comments result:', topComment);
+      console.log('【VideoAIGuard】[BilibiliService] Top comments result:', topComment);
       return topComment;
     } catch (error) {
-      console.warn('【VideoAdGuard】[BilibiliService] Failed to get top comments:', error);
+      console.warn('【VideoAIGuard】[BilibiliService] Failed to get top comments:', error);
       return null;
     }
   }
 
   public static async getPlayerInfo(bvid: string, cid: string) {
-    console.log('【VideoAdGuard】[BilibiliService] Getting player info');
+    console.log('【VideoAIGuard】[BilibiliService] Getting player info');
     const params = { bvid: bvid, cid: cid};
     const signedParams = await WbiUtils.encWbi(params);
     const data = await this.fetchWithCookie(
       'https://api.bilibili.com/x/player/wbi/v2',
       signedParams
     );
-    console.log('【VideoAdGuard】[BilibiliService] Player info result:', data);
+    console.log('【VideoAIGuard】[BilibiliService] Player info result:', data);
     return data;
   }
 
   public static async getCaptions(url: string) {
-    console.log('【VideoAdGuard】[BilibiliService] Getting captions from URL:', url);
+    console.log('【VideoAIGuard】[BilibiliService] Getting captions from URL:', url);
     const response = await fetch(url);
     const data = await response.json();
-    console.log('【VideoAdGuard】[BilibiliService] Captions result:', data);
+    console.log('【VideoAIGuard】[BilibiliService] Captions result:', data);
     return data;
   }
 
@@ -128,14 +128,14 @@ export class BilibiliService {
    * @returns UP主信息，包含uid和name
    */
   public static async getUpInfo(uid: string) {
-    console.log('【VideoAdGuard】[BilibiliService] Getting UP info');
+    console.log('【VideoAIGuard】[BilibiliService] Getting UP info');
     const params = { mid: uid };
     const signedParams = await WbiUtils.encWbi(params);
     const data = await this.fetchWithCookie(
       'https://api.bilibili.com/x/space/wbi/acc/info',
       signedParams
     );
-    console.log('【VideoAdGuard】[BilibiliService] UP info result:', data);
+    console.log('【VideoAIGuard】[BilibiliService] UP info result:', data);
     return {
       uid: data.mid.toString(),
       name: data.name
@@ -149,14 +149,14 @@ export class BilibiliService {
    * @returns 视频流信息，包含播放地址等
    */
   public static async getPlayUrl(bvid: string, cid: string) {
-    console.log('【VideoAdGuard】[BilibiliService] Getting video url');
+    console.log('【VideoAIGuard】[BilibiliService] Getting video url');
     const params = { bvid: bvid, cid: cid, fnval: 16 };
     const signedParams = await WbiUtils.encWbi(params);
     const data = await this.fetchWithCookie(
       'https://api.bilibili.com/x/player/wbi/playurl',
       signedParams
     );
-    console.log('【VideoAdGuard】[BilibiliService] video url result:', data);
+    console.log('【VideoAIGuard】[BilibiliService] video url result:', data);
     return data;
   }
 

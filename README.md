@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-v2.0.1-blue" />
+  <img alt="version" src="https://img.shields.io/badge/version-v2.0.2-blue" />
   <img alt="license" src="https://img.shields.io/badge/license-GPL--2.0-green" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white" />
   <img alt="Bilibili" src="https://img.shields.io/badge/platform-Bilibili-fb7299" />
@@ -35,7 +35,7 @@
   <a href="https://chromewebstore.google.com/detail/videoaiguard/nmkkpflniidbbodhjhjaijadbccidbgi/">
     <img src="https://img.shields.io/badge/Google%20Chrome-EEDD82?style=for-the-badge&logo=GoogleChrome&logoColor=red" alt="安装 Chrome 扩展">
   </a>
-  <a href="https://addons.mozilla.org/zh-CN/firefox/addon/videoadguard/">
+  <a href="https://addons.mozilla.org/zh-CN/firefox/addon/videoaiguard/">
     <img src="https://img.shields.io/badge/Firefox-FF7139?style=for-the-badge&logo=Firefox-Browser&logoColor=white" alt="安装 Firefox 扩展">
   </a>
 </p>
@@ -81,7 +81,7 @@
 | -------------- | --------------------------------------------------------------------------------------------------------------- |
 | Microsoft Edge | [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/videoaiguard/mpfelbgplaolpbjmdbjjajonkmmgekgo/) |
 | Google Chrome  | [Chrome Web Store](https://chromewebstore.google.com/detail/videoaiguard/nmkkpflniidbbodhjhjaijadbccidbgi/)      |
-| Firefox        | [Firefox Add-ons](https://addons.mozilla.org/zh-CN/firefox/addon/videoadguard/)                                  |
+| Firefox        | [Firefox Add-ons](https://addons.mozilla.org/zh-CN/firefox/addon/videoaiguard/)                                  |
 
 ## 快速开始
 
@@ -102,18 +102,23 @@
 - 选择「疑似 AI 文案」或「非 AI 文案」。标注会立即显示，云端同步在后台完成。
 - 再次点击「修改」可以覆盖当前分 P 的标注。
 
-### AI 评论
+### 评论治理（AI 评论 / 广告号 / 诈骗引流）
 
 - 在 B 站视频评论区打开目标评论右侧的「⋯」菜单。
-- 点击「疑似 AI 评论」，该作者的评论会立即在本机折叠。
-- 扩展会提交所选评论的编号、作者 UID 和原文。共享后端核对 B 站原文、昵称与账号等级并通过模型复核后，立即将作者加入共享名单。
+- 按类别选择「标记 AI 评论」「标记广告号」或「标记诈骗引流」，该作者的评论会立即在本机隐藏。
+- 扩展随后异步提交所选评论的编号、作者 UID、分类与原文；共享后端独立向 B 站核对原文、账号等级、粉丝数、个人签名与跳转链接，自动豁免白名单账号（当前视频 UP 主 / LV6 / 粉丝 > 100），再经对应分类审核或双独立用户通道决定是否发布至共享名单。
 
 所有反馈都会先更新当前页面，网络请求在后台完成。
 
 ## 最近更新
 
+- **v2.0.2**
+  - **多源主备共享后端与 `/health` 探活**：支持在设置页添加、切换与测试多个主用/备用共享后端（官方默认主用 TXY + 备用 Cloudflare），读取按主备顺序回退，上传并行同步至全部节点，前后端统一使用标准 `GET /health` 探活。
+  - **三分类评论标记与共享白名单保护**：B 站评论原生菜单拆分为「标记 AI 评论」「标记广告号」「标记诈骗引流」三项，点击后零延迟本机屏蔽，后台异步提交对应分类复核；后端自动豁免视频 UP 主、LV6 满级用户及粉丝数超过 100 的账号进入共享屏蔽池。
+  - **AI 文案评分标准升级至 v4**：替换旧版低区分度规则，引入翻案腔、高度同构三连、高频对称短句、同义重命名、欧化翻译腔与衔接连环等实证特征，并提升缓存标准版本号触发重新评分。
+  - **稳定性与界面优化**：修复原版 B 站视频页提前修改 DOM 导致的顶部导航栏/搜索框水合丢失问题；弹窗内全部 `i` 信息图标支持悬浮与点击双触发；全面更名为 **VideoAIGuard** 并将共享后端独立拆分至 [VideoAIGuard-server](https://github.com/ZeroTang05/VideoAIGuard-server)，新增商店审核用纯净源码打包脚本 `npm run pack:source`。
 - **v2.0.1**
-  - 共享缓存与反馈统一接入自建网关，采用本地 P-256 安装签名鉴权。
+  - 共享缓存与反馈统一接入自建网关，采用本地 P-256 安装签名鉴权并支持社区自建与自由切换后端节点。
   - AI 评论共享举报升级为服务端独立向 B 站核对原文、昵称与账号 LV 等级，经模型复核通过后发布共享名单，并细化扩展内功能开关。
 - **v2.0.0**
   - B 站视频卡片与播放页支持展示 AI 感评分与人工标注，支持手动提交和修改视频 AI 文案标签。
@@ -169,7 +174,9 @@
 - 使用本地 Ollama、LM Studio 或 vLLM 时，字幕和音频可以留在本机处理。
 - 详细说明请查看[隐私政策](https://vag.xiaobaozi.cn/privacy/)。
 
-## 自行构建
+## 自行构建与自建共享后端
+
+### 自行构建扩展
 
 ```bash
 git clone https://github.com/ZeroTang05/VideoAdGuard.git
@@ -178,7 +185,13 @@ npm install
 npm run build
 ```
 
-构建产物会生成在 `builds/` 目录中。
+构建产物会生成在 `builds/` 目录中。执行 `npm run pack:source` 可生成用于插件商店审核的纯净源代码压缩包。
+
+### 自建 / 众包共享后端
+
+共享缓存网关与 AI 评论复核后端已拆分为独立仓库：[**ZeroTang05/VideoAIGuard-server**](https://github.com/ZeroTang05/VideoAIGuard-server)（内置 LMDB，无外部数据库依赖，1 核 512 MB 内存的 VPS 即可通过 Docker Compose 快速部署）。
+
+部署并配置 HTTPS 反向代理后，打开浏览器扩展弹窗底部的 **「共享后端」**，可将自建节点添加为主用或备用（支持自定义域名与端口，例如 `https://vag-api.example.com`、`https://vag-api.example.com:8443` 或本机调试 `http://127.0.0.1:8787`）。读取优先访问主用节点并在未命中或失败时回退备用，上传默认并行同步至全部已配置节点。完整部署步骤请查看 [VideoAIGuard-server 仓库](https://github.com/ZeroTang05/VideoAIGuard-server)。
 
 ## 贡献与反馈
 

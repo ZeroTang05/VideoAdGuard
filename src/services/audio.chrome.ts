@@ -113,7 +113,7 @@ export class AudioService {
       const transcription = await this.transcribeAudioBlob(blob, { name, type: blobType });
       return { transcription };
     } catch (e) {
-      console.warn('【VideoAdGuard】[Audio] 完整流程处理失败(Chrome):', e);
+      console.warn('【VideoAIGuard】[Audio] 完整流程处理失败(Chrome):', e);
       return null;
     }
   }

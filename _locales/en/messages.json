@@ -1,6 +1,6 @@
 {
   "extensionName": {
-    "message": "VideoAdGuard",
+    "message": "VideoAIGuard",
     "description": "Extension name"
   },
   "extensionDescription": {
@@ -178,5 +178,93 @@
   "groqKeyDecryptFailed": {
     "message": "Unable to decrypt local Groq key, please re-enter",
     "description": "Error when local Groq key cannot be decrypted"
+  },
+  "cloudBackendLabel": {
+    "message": "Shared Backends",
+    "description": "Shared backends section label"
+  },
+  "cloudBackendTooltip": {
+    "message": "Reads query the primary node first and fall back to backups on miss or failure; uploads fan out to all configured nodes.",
+    "description": "Multi-source shared backends tooltip"
+  },
+  "cloudBackendPlaceholder": {
+    "message": "https://vag-api.example.com",
+    "description": "Shared backend URL placeholder"
+  },
+  "cloudBackendOfficial": {
+    "message": "Official Primary",
+    "description": "Official primary shared backend preset"
+  },
+  "cloudBackendOfficialBackup": {
+    "message": "Official Backup",
+    "description": "Official backup shared backend preset"
+  },
+  "cloudBackendLocal": {
+    "message": "Local Dev",
+    "description": "Local development shared backend preset"
+  },
+  "cloudBackendAddPrimary": {
+    "message": "Add Primary",
+    "description": "Add entered backend as primary node button"
+  },
+  "cloudBackendAddBackup": {
+    "message": "Add Backup",
+    "description": "Add entered backend as backup node button"
+  },
+  "cloudBackendPrimaryBadge": {
+    "message": "Primary",
+    "description": "Primary shared backend badge"
+  },
+  "cloudBackendBackupBadge": {
+    "message": "Backup",
+    "description": "Backup shared backend badge"
+  },
+  "cloudBackendSetPrimary": {
+    "message": "Set Primary",
+    "description": "Promote backup backend to primary button"
+  },
+  "cloudBackendTest": {
+    "message": "Test",
+    "description": "Test single shared backend connectivity button"
+  },
+  "cloudBackendRemove": {
+    "message": "Remove",
+    "description": "Remove single shared backend button"
+  },
+  "cloudBackendReset": {
+    "message": "Reset",
+    "description": "Reset shared backends to default button"
+  },
+  "cloudBackendAdded": {
+    "message": "Shared backend added",
+    "description": "Toast when shared backend is added"
+  },
+  "cloudBackendPromoted": {
+    "message": "Set as primary backend",
+    "description": "Toast when a backup backend becomes primary"
+  },
+  "cloudBackendRemoved": {
+    "message": "Shared backend removed",
+    "description": "Toast when a shared backend is removed"
+  },
+  "cloudBackendDuplicate": {
+    "message": "Backend is already in the list",
+    "description": "Error when adding duplicate shared backend"
+  },
+  "cloudBackendInvalid": {
+    "message": "Invalid backend URL: use https:// remotely or http://127.0.0.1:port locally",
+    "description": "Error when shared backend URL is invalid"
+  },
+  "cloudBackendConnected": {
+    "message": "Reachable: ",
+    "description": "Prefix when shared backend health check passes"
+  },
+  "cloudBackendFailed": {
+    "message": "Connection failed: ",
+    "description": "Prefix when shared backend health check fails"
+  },
+  "cloudBackendResetDone": {
+    "message": "Reset to default shared backend",
+    "description": "Toast when shared backend is reset to default"
   }
 }

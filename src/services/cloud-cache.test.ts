@@ -1,61 +1,120 @@
-/** 检查首页批量结果的合并规则，避免当前库部分命中时遗漏历史标签。 */
+/** 验证多源共享缓存的主备顺序回退读取、批量补全与全量并行上传逻辑。 */
 import { describe, expect, it } from 'vitest';
-import { mergeBatchResults, type RemoteBatchItem } from './cloud-cache';
+import {
+  fanOutOrigins,
+  fetchBatchWithFallback,
+  mergeBatchFallback,
+  queryOrderedOrigins,
+  type RemoteBatchItem,
+} from './cloud-cache';
 
-const first = 'BV1xx411c7mD';
-const second = 'BV1GJ411x7h7';
-const empty: RemoteBatchItem = { ad: null, aiScript: null };
+const PRIMARY = 'https://primary.example.com';
+const BACKUP1 = 'https://backup1.example.com';
+const BACKUP2 = 'https://backup2.example.com';
 
-describe('当前库与历史库的标签合并', () => {
-  it('同一视频保留真实广告记录，并补齐历史文案标注', async () => {
-    const response = await fetch(`https://videoadguard-api.0100320.xyz/api/cache/${first}`, {
-      signal: AbortSignal.timeout(5_000),
+const adItem = {
+  bvid: 'BV1xx411c7mD',
+  exist: true,
+  goodName: ['商品甲'],
+  adTimeRanges: [[10, 30]] as [number, number][],
+  model: 'MiniMax-M3.1-Flash',
+  provider: 'anthropic',
+  detectedAt: 1700000000000,
+  isDetectionConfident: true,
+  accuracy: 'accurate' as const,
+  source: 'ai' as const,
+  version: 1,
+};
+
+const scriptItem = {
+  bvid: 'BV1xx411c7mD',
+  aiScore: 85,
+  model: 'MiniMax-M3.1-Flash',
+  provider: 'anthropic',
+  detectedAt: 1700000000000,
+  criteriaVersion: 1,
+  version: 1,
+};
+
+describe('多源后端主备回退与全量上传', () => {
+  it('主用命中时直接返回，不再访问备用节点', async () => {
+    const visited: string[] = [];
+    const hit = await queryOrderedOrigins([PRIMARY, BACKUP1, BACKUP2], async (origin) => {
+      visited.push(origin);
+      return origin === PRIMARY ? 'from-primary' : 'from-backup';
     });
-    expect(response.ok).toBe(true);
-    const payload = await response.json();
-    expect(payload.success).toBe(true);
-    expect(payload.data.bvid).toBe(first);
-    const ad = payload.data;
-    const combined = mergeBatchResults(
-      { [first]: { ad, aiScript: null } },
-      { [first]: { ...empty, aiScriptLabel: true } },
+    expect(hit).toBe('from-primary');
+    expect(visited).toEqual([PRIMARY]);
+  });
+
+  it('主用未命中或失败时按顺序回退到备用节点', async () => {
+    const visited: string[] = [];
+    const hit = await queryOrderedOrigins([PRIMARY, BACKUP1, BACKUP2], async (origin) => {
+      visited.push(origin);
+      return origin === BACKUP2 ? 'from-backup2' : null;
+    });
+    expect(hit).toBe('from-backup2');
+    expect(visited).toEqual([PRIMARY, BACKUP1, BACKUP2]);
+  });
+
+  it('批量查询优先保留主用数据，仅把缺失视频回退给备用节点补全', async () => {
+    const calls: Array<{ origin: string; bvids: string[] }> = [];
+    const result = await fetchBatchWithFallback(
+      [PRIMARY, BACKUP1],
+      ['BV1xx411c7mD', 'BV1GJ411x7h7'],
+      async (origin, batch): Promise<Record<string, RemoteBatchItem>> => {
+        calls.push({ origin, bvids: batch });
+        if (origin === PRIMARY) {
+          return {
+            BV1xx411c7mD: { ad: adItem, aiScript: scriptItem, aiScriptLabel: true },
+            BV1GJ411x7h7: { ad: null, aiScript: null },
+          };
+        }
+        return {
+          BV1GJ411x7h7: { ad: { ...adItem, bvid: 'BV1GJ411x7h7' }, aiScript: null, aiScriptLabel: false },
+        };
+      },
     );
-    expect(combined[first].ad).toBe(ad);
-    expect(combined[first].aiScriptLabel).toBe(true);
-  }, 10_000);
 
-  it('同一批视频同时保留当前库和历史库中的人工标签', () => {
-    const combined = mergeBatchResults(
-      { [first]: { ...empty, aiScriptLabel: false }, [second]: empty },
-      { [second]: { ...empty, aiScriptLabel: true } },
-    );
-    expect(combined[first].aiScriptLabel).toBe(false);
-    expect(combined[second].aiScriptLabel).toBe(true);
+    expect(calls).toEqual([
+      { origin: PRIMARY, bvids: ['BV1xx411c7mD', 'BV1GJ411x7h7'] },
+      { origin: BACKUP1, bvids: ['BV1GJ411x7h7'] },
+    ]);
+    expect(result?.BV1xx411c7mD.aiScriptLabel).toBe(true);
+    expect(result?.BV1GJ411x7h7.ad?.bvid).toBe('BV1GJ411x7h7');
+    expect(result?.BV1GJ411x7h7.aiScriptLabel).toBe(false);
   });
 
-  it('当前的否定标注覆盖历史的肯定标注', () => {
-    const combined = mergeBatchResults(
-      { [first]: { ...empty, aiScriptLabel: false } },
-      { [first]: { ...empty, aiScriptLabel: true } },
-    );
-    expect(combined[first].aiScriptLabel).toBe(false);
+  it('主用已覆盖全部批量条目时不触发备用查询', async () => {
+    const calls: string[] = [];
+    const result = await fetchBatchWithFallback([PRIMARY, BACKUP1], ['BV1xx411c7mD'], async (origin) => {
+      calls.push(origin);
+      return { BV1xx411c7mD: { ad: adItem, aiScript: scriptItem } };
+    });
+    expect(calls).toEqual([PRIMARY]);
+    expect(result?.BV1xx411c7mD.ad).toEqual(adItem);
   });
 
-  it('当前库不可用时可以使用历史库的完整结果', () => {
-    const history = { [first]: { ...empty, aiScriptLabel: true }, [second]: empty };
-    expect(mergeBatchResults({}, history)).toEqual(history);
+  it('主用节点已有的人工标注不会被备用节点覆盖', () => {
+    const primary: Record<string, RemoteBatchItem> = {
+      BV1xx411c7mD: { ad: null, aiScript: null, aiScriptLabel: false },
+    };
+    const backup: Record<string, RemoteBatchItem> = {
+      BV1xx411c7mD: { ad: adItem, aiScript: scriptItem, aiScriptLabel: true },
+    };
+    const merged = mergeBatchFallback(primary, backup);
+    expect(merged.BV1xx411c7mD.ad).toEqual(adItem);
+    expect(merged.BV1xx411c7mD.aiScript).toEqual(scriptItem);
+    expect(merged.BV1xx411c7mD.aiScriptLabel).toBe(false);
   });
 
-  it('历史库不可用时保留当前结果，空记录仍可被标记为查询完成', () => {
-    const current = { [first]: { ...empty, aiScriptLabel: false }, [second]: empty };
-    expect(mergeBatchResults(current, {})).toEqual(current);
-  });
-
-  it('合并后不改动两个来源的原始结果', () => {
-    const current = { [first]: empty };
-    const history = { [first]: { ...empty, aiScriptLabel: true } };
-    const before = structuredClone({ current, history });
-    mergeBatchResults(current, history);
-    expect({ current, history }).toEqual(before);
+  it('上传默认并行扇出至全部已配置节点', async () => {
+    const targets: string[] = [];
+    const results = await fanOutOrigins([PRIMARY, BACKUP1, BACKUP2], async (origin) => {
+      targets.push(origin);
+      return origin !== BACKUP1;
+    });
+    expect(targets).toEqual([PRIMARY, BACKUP1, BACKUP2]);
+    expect(results).toEqual([true, false, true]);
   });
 });

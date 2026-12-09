@@ -89,7 +89,7 @@ async function createZipFiles() {
   
   for (const browser of builds) {
     const buildDir = path.join('builds', browser);
-    const zipName = `VideoAdGuard-${browser}-v${version}.zip`;
+    const zipName = `VideoAIGuard-${browser}-v${version}.zip`;
     const zipPath = path.join('builds', zipName);
     
     if (fs.existsSync(buildDir)) {
@@ -120,8 +120,8 @@ async function main() {
     console.log('构建文件位置:');
     console.log('- builds/chrome/ (Chrome扩展文件)');
     console.log('- builds/firefox/ (Firefox扩展文件)');
-    console.log(`- builds/VideoAdGuard-chrome-v${version}.zip`);
-    console.log(`- builds/VideoAdGuard-firefox-v${version}.zip`);
+    console.log(`- builds/VideoAIGuard-chrome-v${version}.zip`);
+    console.log(`- builds/VideoAIGuard-firefox-v${version}.zip`);
   } catch (error) {
     console.error('❌ 构建过程出错:', error.message);
     process.exit(1);

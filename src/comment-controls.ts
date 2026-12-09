@@ -1,11 +1,28 @@
-/** 在 B 站原生评论菜单中标注疑似 AI 评论，并同步本地与共享屏蔽名单。 */
+/** 在 B 站原生评论菜单中按分类（AI 评论 / 广告号 / 诈骗引流）即时本机屏蔽，并异步提交后端复核共享名单。 */
 import { BilibiliService } from './services/bilibili';
 import { CloudCacheService } from './services/cloud-cache';
 import {
   COMMENT_IDENTITY_EVENT, COMMENT_IDENTITY_REQUEST, COMMENT_INDEX_EVENT, COMMENT_MENU_CLOSE_EVENT, COMMENT_RULES_EVENT,
-  CommentIdentity, commentId,
+  CommentBlockCategory, CommentIdentity, CommentWhitelistReason, commentId,
 } from './utils/comment-replies';
 import { loadFeatureFlags } from './utils/feature-flags';
+import { isPageHydrated, whenPageHydrated } from './utils/page-hydration';
+
+const COMMENT_MENU_ACTIONS: ReadonlyArray<{ category: CommentBlockCategory; label: string; shortLabel: string }> = [
+  { category: 'ai', label: '标记 AI 评论', shortLabel: 'AI 评论' },
+  { category: 'ad', label: '标记广告号', shortLabel: '广告号' },
+  { category: 'scam', label: '标记诈骗引流', shortLabel: '诈骗引流' },
+];
+
+function categoryShortLabel(category: CommentBlockCategory): string {
+  return COMMENT_MENU_ACTIONS.find(item => item.category === category)?.shortLabel ?? 'AI 评论';
+}
+
+function whitelistNotice(reason: CommentWhitelistReason): string {
+  if (reason === 'video_owner') return '该账号为当前视频 UP 主，受共享白名单保护，未加入共享名单。';
+  if (reason === 'level_6') return '该账号为 LV6 满级用户，受共享白名单保护，未加入共享名单。';
+  return '该账号粉丝数超过 100，受共享白名单保护，未加入共享名单。';
+}
 
 const LOCAL_PREFIX = 'aiCommentBlocked:';
 const SHARED_KEY = 'aiCommentReviewedSharedUids';
@@ -23,7 +40,7 @@ let local = new Set<string>();
 let shared = new Set<string>();
 let lastSharedSync = 0;
 const authors = new Map<string, Map<string, string>>();
-const menuItems = new Map<HTMLElement, HTMLLIElement>();
+const menuItems = new Map<HTMLElement, HTMLLIElement[]>();
 const resolvingAuthors = new WeakSet<HTMLElement>();
 const hidden = new Set<HTMLElement>();
 const styled = new WeakSet<Document | ShadowRoot>();
@@ -44,11 +61,20 @@ function publishRules(): void {
   scheduleScan();
 }
 
+function setStatus(text: string): void {
+  status.textContent = text;
+  if (!text) {
+    status.remove();
+    return;
+  }
+  if (commentArea && !status.isConnected) commentArea.prepend(status);
+}
+
 function updateRoute(): void {
   if (location.pathname === videoPath) return;
   videoPath = location.pathname;
   authors.clear();
-  status.textContent = '';
+  setStatus('');
 }
 
 function findCommentArea(): HTMLElement | null {
@@ -102,8 +128,11 @@ function identify(row: HTMLElement, includeText = false): CommentIdentity {
   }));
   row.removeEventListener(COMMENT_IDENTITY_EVENT, readIdentity);
   return {
-    uid: commentId(identity.uid) ?? uid, replyId: commentId(identity.replyId) ?? replyId,
-    rootId: commentId(identity.rootId), text: includeText ? identity.text : undefined,
+    uid: commentId(identity.uid) ?? uid,
+    replyId: commentId(identity.replyId) ?? replyId,
+    rootId: commentId(identity.rootId),
+    level: identity.level,
+    text: includeText ? identity.text : undefined,
   };
 }
 
@@ -144,42 +173,55 @@ function updateRow(row: HTMLElement, uid?: string): void {
   if (row.matches(NATIVE_ROW)) updateMenu(row, blocked);
 }
 
-/** 主评论和楼中楼共用原生操作组件。菜单重新渲染后补上该项。 */
+/** 主评论和楼中楼共用原生操作组件。菜单重新渲染后补上三分类标注项。 */
 function updateMenu(row: HTMLElement, blocked: boolean): void {
   const actions = row.shadowRoot?.querySelector('bili-comment-action-buttons-renderer');
   const options = actions?.shadowRoot?.querySelector('bili-comment-menu')?.shadowRoot?.querySelector('#options');
   const previous = menuItems.get(row);
-  if (!blocked && previous && previous.parentElement === options) return;
+  if (!blocked && previous && previous.length === COMMENT_MENU_ACTIONS.length
+      && previous.every(item => item.parentElement === options)) {
+    return;
+  }
   if (previous) {
-    previous.remove();
+    for (const item of previous) item.remove();
     menuItems.delete(row);
   }
   if (blocked || !actions || !options) return;
 
-  const item = document.createElement('li');
-  const choice = document.createElement('button');
-  choice.type = 'button';
-  choice.textContent = '疑似 AI 评论';
-  choice.style.cssText = MENU_BUTTON_STYLE;
-  item.append(choice);
-  item.addEventListener('click', event => {
-    if (!event.isTrusted) return;
-    event.stopPropagation();
-    actions.dispatchEvent(new Event(COMMENT_MENU_CLOSE_EVENT, { bubbles: true, composed: true }));
-    void submit(row);
-  });
-  options.append(item);
-  menuItems.set(row, item);
+  const created: HTMLLIElement[] = [];
+  for (const action of COMMENT_MENU_ACTIONS) {
+    const item = document.createElement('li');
+    const choice = document.createElement('button');
+    choice.type = 'button';
+    choice.textContent = action.label;
+    choice.style.cssText = MENU_BUTTON_STYLE;
+    item.append(choice);
+    item.addEventListener('click', event => {
+      if (!event.isTrusted) return;
+      event.stopPropagation();
+      actions.dispatchEvent(new Event(COMMENT_MENU_CLOSE_EVENT, { bubbles: true, composed: true }));
+      void submit(row, action.category);
+    });
+    options.append(item);
+    created.push(item);
+  }
+  menuItems.set(row, created);
 }
 
 /** 逐层观察开放的 Shadow DOM，评论排序、翻页和展开回复时重新识别。 */
 function scan(): void {
   scanFrame = 0;
   updateRoute();
+  if (!isPageHydrated()) {
+    void whenPageHydrated().then(scheduleScan);
+    return;
+  }
   const area = findCommentArea();
   if (area !== commentArea) {
     status.remove();
-    for (const item of menuItems.values()) item.remove();
+    for (const items of menuItems.values()) {
+      for (const item of items) item.remove();
+    }
     menuItems.clear();
     commentArea = area;
     observer.disconnect();
@@ -191,7 +233,7 @@ function scan(): void {
     hidden.clear();
     return;
   }
-  if (!status.isConnected) area.prepend(status);
+  if (status.textContent && !status.isConnected) area.prepend(status);
 
   const aid = currentAid();
   const index = aid ? authors.get(aid) : undefined;
@@ -224,11 +266,12 @@ function scan(): void {
   }
 }
 
-async function submit(row: HTMLElement): Promise<void> {
+async function submit(row: HTMLElement, category: CommentBlockCategory): Promise<void> {
   if (!enabled || resolvingAuthors.has(row)) return;
   resolvingAuthors.add(row);
   const path = location.pathname;
-  status.textContent = '';
+  const label = categoryShortLabel(category);
+  setStatus('');
   try {
     const { replyId, uid: directUid, rootId, text: directText } = identify(row, true);
     let aid = currentAid() ?? path.match(/^\/video\/av([1-9]\d{0,19})(?:\/|$)/i)?.[1];
@@ -247,12 +290,14 @@ async function submit(row: HTMLElement): Promise<void> {
     if (!uid) throw new Error('评论缺少可核实的作者 UID');
     if (local.has(uid) || shared.has(uid)) return;
 
+    // 点击后立即在本机屏蔽并隐藏，不等待任何后端审核
     local.add(uid);
     publishRules();
-    status.textContent = '已在本机屏蔽此作者';
+    setStatus(`已在本机屏蔽此作者（${label}）`);
     void chrome.storage.local.set({ [LOCAL_PREFIX + uid]: true }).catch(error => {
-      console.warn('【VideoAdGuard】本地屏蔽保存失败', error);
+      console.warn('【VideoAIGuard】本地屏蔽保存失败', error);
     });
+
     try {
       aid ??= bvid ? commentId((await BilibiliService.getVideoInfo(bvid)).aid) : undefined;
       if (aid && replyId && !text) {
@@ -260,22 +305,26 @@ async function submit(row: HTMLElement): Promise<void> {
         if (uid === details.uid) text = details.text?.trim();
       }
     } catch (error) {
-      console.warn('【VideoAdGuard】无法获取举报评论原文', error);
+      console.warn('【VideoAIGuard】无法获取举报评论原文', error);
     }
     if (!enabled || location.pathname !== path) return;
     if (!aid || !replyId || !text || text.length > 2000) {
-      status.textContent = '已在本机屏蔽。缺少评论原文或编号，无法提交复核。';
+      setStatus(`已在本机屏蔽（${label}）。缺少评论原文或编号，无法提交复核。`);
       return;
     }
-    status.textContent = '已在本机屏蔽，正在复核共享举报。';
-    const result = await CloudCacheService.reportAiComment({ aid, replyId, uid, text, rootId });
+    setStatus(`已在本机屏蔽（${label}），正在异步复核共享举报。`);
+    const result = await CloudCacheService.reportAiComment({ aid, replyId, uid, text, rootId, category });
     if (!enabled || location.pathname !== path) return;
-    status.textContent = result === true ? '已在本机屏蔽，并加入共享名单。'
-      : result === false ? '已在本机屏蔽。复核未达到共享标准。'
-        : '已在本机屏蔽。暂时无法完成共享复核。';
+    if (result?.reason === 'whitelisted' && result.whitelistReason) {
+      setStatus(`已在本机屏蔽（${label}）。${whitelistNotice(result.whitelistReason)}`);
+      return;
+    }
+    setStatus(result?.shared === true ? `已在本机屏蔽（${label}），并加入共享名单。`
+      : result?.shared === false ? `已在本机屏蔽（${label}）。复核未达到共享标准。`
+        : `已在本机屏蔽（${label}）。暂时无法完成共享复核。`);
   } catch (error) {
-    console.warn('【VideoAdGuard】评论标注失败', error);
-    if (location.pathname === path) status.textContent = '无法识别评论作者';
+    console.warn('【VideoAIGuard】评论标注失败', error);
+    if (location.pathname === path) setStatus('无法识别评论作者');
   } finally {
     resolvingAuthors.delete(row);
   }
@@ -298,6 +347,9 @@ void (async () => {
         if (enabled) void syncShared();
         if (changed) publishRules();
       });
+    }
+    if (changes.cloudCacheOrigins && enabled) {
+      void syncShared(true);
     }
     if (changes[SHARED_KEY]) {
       shared = new Set(changes[SHARED_KEY].newValue ?? []);
@@ -322,7 +374,7 @@ void (async () => {
   });
   publishRules();
   if (enabled) void syncShared();
-})().catch(error => console.warn('【VideoAdGuard】评论标注初始化失败', error));
+})().catch(error => console.warn('【VideoAIGuard】评论标注初始化失败', error));
 
 async function syncShared(force = false): Promise<void> {
   if (!force && Date.now() - lastSharedSync < SHARED_SYNC_MS) return;
@@ -333,6 +385,6 @@ async function syncShared(force = false): Promise<void> {
       await chrome.storage.local.set({ [SHARED_KEY]: uids });
     }
   } catch (error) {
-    console.warn('【VideoAdGuard】共享评论名单保存失败', error);
+    console.warn('【VideoAIGuard】共享评论名单保存失败', error);
   }
 }

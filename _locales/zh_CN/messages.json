@@ -1,6 +1,6 @@
 {
   "extensionName": {
-    "message": "VideoAdGuard",
+    "message": "VideoAIGuard",
     "description": "扩展名称"
   },
   "extensionDescription": {
@@ -178,5 +178,93 @@
   "groqKeyDecryptFailed": {
     "message": "本地 Groq 密钥无法解密，请重新填写",
     "description": "Groq 密钥解密失败提示"
+  },
+  "cloudBackendLabel": {
+    "message": "共享后端",
+    "description": "共享后端区域标签"
+  },
+  "cloudBackendTooltip": {
+    "message": "读取优先访问主用节点，未命中或失败时依次回退备用节点；上传默认同步至全部已配置节点。",
+    "description": "多源共享后端提示说明"
+  },
+  "cloudBackendPlaceholder": {
+    "message": "输入后端地址，如 https://vag-api.example.com",
+    "description": "共享后端地址占位符"
+  },
+  "cloudBackendOfficial": {
+    "message": "官方主用节点",
+    "description": "官方主用共享后端节点名称"
+  },
+  "cloudBackendOfficialBackup": {
+    "message": "官方备用节点",
+    "description": "官方备用共享后端节点名称"
+  },
+  "cloudBackendLocal": {
+    "message": "本机调试节点",
+    "description": "本机调试共享后端节点名称"
+  },
+  "cloudBackendAddPrimary": {
+    "message": "添加为主用",
+    "description": "将输入节点添加为主用后端按钮"
+  },
+  "cloudBackendAddBackup": {
+    "message": "添加为备用",
+    "description": "将输入节点添加为备用后端按钮"
+  },
+  "cloudBackendPrimaryBadge": {
+    "message": "主用",
+    "description": "主用共享后端徽章"
+  },
+  "cloudBackendBackupBadge": {
+    "message": "备用",
+    "description": "备用共享后端徽章"
+  },
+  "cloudBackendSetPrimary": {
+    "message": "设为主用",
+    "description": "将备用后端提升为主用按钮"
+  },
+  "cloudBackendTest": {
+    "message": "测试",
+    "description": "测试单个共享后端连通性按钮"
+  },
+  "cloudBackendRemove": {
+    "message": "移除",
+    "description": "移除单个共享后端按钮"
+  },
+  "cloudBackendReset": {
+    "message": "恢复默认",
+    "description": "恢复默认共享后端按钮"
+  },
+  "cloudBackendAdded": {
+    "message": "已添加共享后端",
+    "description": "共享后端添加成功提示"
+  },
+  "cloudBackendPromoted": {
+    "message": "已设为主用节点",
+    "description": "切换主用后端成功提示"
+  },
+  "cloudBackendRemoved": {
+    "message": "已移除共享后端",
+    "description": "移除共享后端成功提示"
+  },
+  "cloudBackendDuplicate": {
+    "message": "该共享后端已在列表中",
+    "description": "重复添加共享后端提示"
+  },
+  "cloudBackendInvalid": {
+    "message": "后端地址无效：远程需使用 https://，本机可使用 http://127.0.0.1:端口",
+    "description": "共享后端地址格式无效提示"
+  },
+  "cloudBackendConnected": {
+    "message": "连接正常：",
+    "description": "共享后端健康检查成功前缀"
+  },
+  "cloudBackendFailed": {
+    "message": "连接失败：",
+    "description": "共享后端健康检查失败前缀"
+  },
+  "cloudBackendResetDone": {
+    "message": "已恢复官方默认共享后端",
+    "description": "恢复官方默认共享后端提示"
   }
 }

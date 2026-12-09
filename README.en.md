@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-v2.0.1-blue" />
+  <img alt="version" src="https://img.shields.io/badge/version-v2.0.2-blue" />
   <img alt="license" src="https://img.shields.io/badge/license-GPL--2.0-green" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white" />
   <img alt="Bilibili" src="https://img.shields.io/badge/platform-Bilibili-fb7299" />
@@ -35,7 +35,7 @@
   <a href="https://chromewebstore.google.com/detail/videoaiguard/nmkkpflniidbbodhjhjaijadbccidbgi/">
     <img src="https://img.shields.io/badge/Google%20Chrome-EEDD82?style=for-the-badge&logo=GoogleChrome&logoColor=red" alt="Install the Chrome extension">
   </a>
-  <a href="https://addons.mozilla.org/firefox/addon/videoadguard/">
+  <a href="https://addons.mozilla.org/firefox/addon/videoaiguard/">
     <img src="https://img.shields.io/badge/Firefox-FF7139?style=for-the-badge&logo=Firefox-Browser&logoColor=white" alt="Install the Firefox extension">
   </a>
 </p>
@@ -81,7 +81,7 @@
 | --- | --- |
 | Microsoft Edge | [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/videoaiguard/mpfelbgplaolpbjmdbjjajonkmmgekgo/) |
 | Google Chrome | [Chrome Web Store](https://chromewebstore.google.com/detail/videoaiguard/nmkkpflniidbbodhjhjaijadbccidbgi/) |
-| Firefox | [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/videoadguard/) |
+| Firefox | [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/videoaiguard/) |
 
 ## Quick start
 
@@ -102,18 +102,23 @@ For a walkthrough of the interface, see the [user guide](https://vag.xiaobaozi.c
 - Select **Suspected AI-written** (疑似 AI 文案) or **Non-AI-written** (非 AI 文案). The label appears immediately, and the submission syncs in the background.
 - Click **Edit** (修改) to change the label for the current part of the video.
 
-### AI comments
+### Comment filtering (AI / Ad-spam / Scam)
 
 - Open the **⋯** menu next to the comment you want to mark.
-- Choose **Suspected AI comment** (疑似 AI 评论) to hide that author's comments on your device.
-- The extension submits the selected comment's ID, author UID, and text. The shared backend verifies the original text, nickname, and Bilibili account level before model review publishes the author to the shared list.
+- Choose **Mark AI comment** (标记 AI 评论), **Mark ad account** (标记广告号), or **Mark scam/lure** (标记诈骗引流) to hide that author's comments immediately on your device.
+- The extension submits the comment ID, author UID, category, and text asynchronously in the background. The shared backend independently verifies the original text, account level, follower count, bio, and jump links on Bilibili, protects whitelisted accounts (video uploader / LV6 / >100 followers) from entering the shared pool, and evaluates publication via category-specific review or two-user quorum.
 
 All feedback updates the page immediately and syncs in the background.
 
 ## Recent updates
 
+- **v2.0.2**
+  - **Multi-source primary/backup backends & `/health` checks**: Configure, reorder, and test multiple primary and backup shared backends in settings (official default: primary TXY + backup Cloudflare). Reads fall back in order, uploads fan out to all configured nodes in parallel, and connectivity checks use standard `GET /health`.
+  - **Three-category comment marking & shared whitelist protection**: Split Bilibili's native comment menu into AI comment, ad-spam account, and scam/lure account actions with instant local hiding and asynchronous server-side review; whitelisted accounts (video uploader, LV6, or >100 followers) are protected from entering the shared blocklist.
+  - **AI script scoring criteria v4**: Replaced weak heuristics with empirically validated writing features (false-contrast patterns, isomorphic triplets, symmetric short sentences, synonym rotation, translation-ese, and over-smooth transitions) and bumped `AI_SCRIPT_CRITERIA_VERSION` to `4`.
+  - **Fixes & branding**: Fixed Bilibili watch-page top navigation bar disappearing during Vue 2 SSR hydration; added hover + click popovers to all popup info icons; unified branding and store links under **VideoAIGuard**, extracted the backend into [VideoAIGuard-server](https://github.com/ZeroTang05/VideoAIGuard-server), and added `npm run pack:source` for store source reviews.
 - **v2.0.1**
-  - Unified shared cache and feedback through a self-hosted gateway with local P-256 installation signing.
+  - Unified shared cache and feedback through a self-hosted gateway with local P-256 installation signing and custom backend switching in extension settings.
   - Upgraded shared AI comment reports to verify original text, nickname, and Bilibili account level server-side before model review and publication, with finer feature toggles in the extension.
 - **v2.0.0**
   - Bilibili video cards and watch pages show AI writing scores and community script labels, with one-click manual labeling on the watch page.
@@ -169,7 +174,9 @@ If your network cannot reach Groq directly, the extension settings let you use a
 - Subtitles and audio can be processed on your own device when you use a local model such as Ollama, LM Studio, or vLLM.
 - See the [privacy policy](https://vag.xiaobaozi.cn/privacy/) for details.
 
-## Build from source
+## Build from source & self-host backend
+
+### Build the extension
 
 ```bash
 git clone https://github.com/ZeroTang05/VideoAdGuard.git
@@ -178,7 +185,13 @@ npm install
 npm run build
 ```
 
-Build output is written to `builds/`.
+Build output is written to `builds/`. Run `npm run pack:source` to create a clean source archive for extension store reviews.
+
+### Self-host / community-host a shared backend
+
+The shared cache gateway and AI comment review backend live in a separate repository: [**ZeroTang05/VideoAIGuard-server**](https://github.com/ZeroTang05/VideoAIGuard-server) (embedded LMDB, no external database required, deployable via Docker Compose on a 1 vCPU / 512 MB VPS).
+
+After placing your node behind an HTTPS reverse proxy, open the extension popup, scroll to **Shared Backends**, and add your node as primary or backup (supports custom HTTPS ports such as `https://vag-api.example.com:8443` or local `http://127.0.0.1:8787`). Reads query the primary backend first and fall back to backups on miss or failure, while uploads fan out to all configured nodes in parallel. See the [VideoAIGuard-server repository](https://github.com/ZeroTang05/VideoAIGuard-server) for full deployment instructions.
 
 ## Contributing and feedback
 

@@ -117,11 +117,11 @@ export function mergeAdIndices(indices: number[]): number[][] {
 
 /** AI 感五档量表：档位区间与 AI_SCRIPT_CRITERIA 的评分锚点对齐。 */
 export const AI_STYLE_RUBRIC = [
-  '0~20 明显真人：具体细节多、句式自然、主线清晰，清单几乎不命中',
-  '21~40 偏真人：零星命中 1~2 条特征，密度低',
-  '41~60 混合：几条特征轻度命中，或整体工整但仍有细节',
-  '61~80 偏 AI：命中 4 条以上且密集，或模板起手式/三段式高频复现',
-  '81~100 典型 AI 批量文案：多条特征高密度叠加，全文可预测，无真人细节',
+  '0~20 明显真人：真人对照特征明显，清单几乎不命中',
+  '21~40 偏真人：零星命中 1~2 条，密度低',
+  '41~60 混合：几条特征轻度命中，或整体偏工整/书面但仍有真实细节或叙事推进',
+  '61~80 偏 AI：命中 3 条以上且在全文高密度复现，或翻案腔/同构对仗/模板化摘要感贯穿全篇',
+  '81~100 典型 AI 批量文案：多条特征高密度叠加，全文高度可预测，无真人痕迹',
 ] as const;
 
 /** AI 感评分：一个 score 打分问题（五档量表），由代码换算成 0~100 分数。 */
@@ -177,7 +177,7 @@ export async function invokeWithSystemOne(payload: LLMInvokePayload, settings: R
   if (task.kind === 'detect_ai_script') {
     const scriptResult = await client.systemOne(buildAIScriptRequest(task.scriptInfo, settings.model)).withResponse();
     const finalScore = readAiStyleScore(scriptResult.data.answers);
-    console.log('【VideoAdGuard】System One AI 感评分完成:', {
+    console.log('【VideoAIGuard】System One AI 感评分完成:', {
       requestId: scriptResult.requestId,
       model: scriptResult.data.model,
       finalScore,
@@ -190,7 +190,7 @@ export async function invokeWithSystemOne(payload: LLMInvokePayload, settings: R
     };
   }
   const { request, indices, products } = buildAdRequest(task.videoInfo, task.restricted, settings.model);
-  console.log('【VideoAdGuard】System One 请求规模:', {
+  console.log('【VideoAIGuard】System One 请求规模:', {
     model: settings.model,
     captions: indices.length,
     questions: Object.keys(request.questions).length,
@@ -205,7 +205,7 @@ export async function invokeWithSystemOne(payload: LLMInvokePayload, settings: R
     const probability = readAdProbability(answers, `product_${index}`);
     return adIndices.length > 0 && probability >= JEV_PRODUCT_THRESHOLD;
   });
-  console.log('【VideoAdGuard】System One 字幕检测完成:', {
+  console.log('【VideoAIGuard】System One 字幕检测完成:', {
     requestId, model, captions: indices.length, adCaptions: adIndices.length,
   });
   const ranges = mergeAdIndices(adIndices);

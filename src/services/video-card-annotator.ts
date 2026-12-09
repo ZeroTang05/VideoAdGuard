@@ -13,6 +13,7 @@ import {
 import { getVideoCardScenarios } from '../utils/video-page';
 import { aiScriptLabelText } from '../utils/script-result';
 import { loadFeatureFlags } from '../utils/feature-flags';
+import { isPageHydrated, whenPageHydrated } from '../utils/page-hydration';
 import type { FeatureFlags } from '../utils/feature-flags';
 
 const BADGE_CONTAINER_CLASS = 'vag-home-badges10032';
@@ -255,6 +256,12 @@ export class VideoCardAnnotator {
 
   /** SPA 换页或容器加载较晚时发现新容器，已有容器继续增量观察。 */
   private static refreshContainers(): void {
+    if (!isPageHydrated()) {
+      void whenPageHydrated().then(() => {
+        if (this.started) this.refreshContainers();
+      });
+      return;
+    }
     const activeKeys = new Set(getVideoCardScenarios(location.href));
     for (const [key, observer] of this.observedContainers) {
       if (activeKeys.has(key) && observer.container.isConnected) continue;
