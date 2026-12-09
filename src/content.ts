@@ -15,6 +15,7 @@ import { parseAiStyleScore } from './utils/script-result';
 import { VideoCardAnnotator } from './services/video-card-annotator';
 import { loadFeatureFlags } from './utils/feature-flags';
 import { getVideoCardScenarios, isBilibiliVideoPage } from './utils/video-page';
+import { isPageHydrated, whenPageHydrated } from './utils/page-hydration';
 
 /** 广告检测和文案评分共用当前播放分 P 的上下文。 */
 interface VideoRun {
@@ -276,6 +277,10 @@ class AdDetector {
     const run = this.activeRun;
     const controls = this.playerControls;
     if (!run || run.signal.aborted || !controls) return;
+    if (!isPageHydrated()) {
+      void whenPageHydrated().then(() => this.syncPlayerControls());
+      return;
+    }
 
     const { part } = run;
     const previous = this.renderedMedia;
@@ -1220,7 +1225,7 @@ class AIScriptDetector {
       }
       const cached = await AiScriptCacheService.get(bvid, cid, page);
       if (!this.canScore(badge)) return;
-      const remote = await CloudCacheService.fetchRemoteAIScript(part, Boolean(cached.part));
+      const remote = await CloudCacheService.fetchRemoteAIScript(part);
       if (!this.canScore(badge)) return;
       if (remote?.source === 'user') {
         badge.showLabel(remote.isAiScript);

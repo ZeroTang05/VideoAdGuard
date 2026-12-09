@@ -184,9 +184,9 @@ Build output is written to `builds/`. Run `npm run pack:source` to create a clea
 
 ### Self-host / community-host a shared backend
 
-The shared cache gateway and AI comment review backend live in a separate repository: [**ZeroTang05/VideoAIGuard-backend**](https://github.com/ZeroTang05/VideoAIGuard-backend) (embedded LMDB, no external database required, deployable via Docker Compose on a 1 vCPU / 512 MB VPS).
+The shared cache gateway and AI comment review backend live in a separate repository: [**ZeroTang05/VideoAIGuard-server**](https://github.com/ZeroTang05/VideoAIGuard-server) (embedded LMDB, no external database required, deployable via Docker Compose on a 1 vCPU / 512 MB VPS).
 
-After placing your node behind an HTTPS reverse proxy, open the extension popup, scroll to **Shared Backend**, enter your server origin and optional port (for example `https://vag-api.example.com`, `https://vag-api.example.com:8443`, or local `http://127.0.0.1:8787`), and click **Test** to switch immediately. See the [VideoAIGuard-backend repository](https://github.com/ZeroTang05/VideoAIGuard-backend) for full deployment instructions.
+After placing your node behind an HTTPS reverse proxy, open the extension popup, scroll to **Shared Backends**, and add your node as primary or backup (supports custom HTTPS ports such as `https://vag-api.example.com:8443` or local `http://127.0.0.1:8787`). Reads query the primary backend first and fall back to backups on miss or failure, while uploads fan out to all configured nodes in parallel. See the [VideoAIGuard-server repository](https://github.com/ZeroTang05/VideoAIGuard-server) for full deployment instructions.
 
 ## Contributing and feedback
 

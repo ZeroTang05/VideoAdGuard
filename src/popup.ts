@@ -10,11 +10,14 @@ import { resolveFeatureFlags } from './utils/feature-flags';
 import { applyI18n, isChineseUi, t } from './utils/i18n';
 import { findSystemOnePreset, SYSTEM_ONE_PRESETS } from './services/llm/system-one-presets';
 import {
-  CLOUD_CACHE_ORIGIN_STORAGE_KEY,
+  CLOUD_CACHE_ORIGINS_STORAGE_KEY,
   CLOUD_CACHE_PRESETS,
-  DEFAULT_CLOUD_CACHE_ORIGIN,
-  normalizeCloudCacheOrigin,
-  resolveCloudCacheOrigin,
+  DEFAULT_CLOUD_CACHE_ORIGINS,
+  addCloudCacheOrigin,
+  promoteCloudCacheOrigin,
+  removeCloudCacheOrigin,
+  resolveCloudCacheOrigins,
+  saveCloudCacheOrigins,
 } from './services/cloud-config';
 import {
   decryptSecret,
@@ -168,8 +171,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   const cloudCacheOriginInput = document.getElementById('cloudCacheOrigin') as HTMLInputElement;
   const cloudBackendDropdown = document.getElementById('cloudBackendDropdown') as HTMLButtonElement;
   const cloudBackendDropdownMenu = document.getElementById('cloudBackendDropdownMenu') as HTMLDivElement;
-  const testCloudBackendButton = document.getElementById('testCloudBackend') as HTMLButtonElement;
+  const addPrimaryCloudBackendButton = document.getElementById('addPrimaryCloudBackend') as HTMLButtonElement;
+  const addBackupCloudBackendButton = document.getElementById('addBackupCloudBackend') as HTMLButtonElement;
   const resetCloudBackendButton = document.getElementById('resetCloudBackend') as HTMLButtonElement;
+  const cloudBackendList = document.getElementById('cloudBackendList') as HTMLDivElement;
   const titleElement = document.querySelector('h3') as HTMLHeadingElement | null;
 
   enableAdDetectionCheckbox.checked = true;
@@ -473,6 +478,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
+  let cloudOrigins: string[] = [...DEFAULT_CLOUD_CACHE_ORIGINS];
+
   function renderCloudBackendPresets() {
     cloudBackendDropdownMenu.innerHTML = CLOUD_CACHE_PRESETS.map((preset) => `
       <div class="dropdown-item" data-origin="${preset.origin}">
@@ -484,93 +491,261 @@ document.addEventListener('DOMContentLoaded', async () => {
     `).join('');
   }
 
-  /** 校验并保存用户填写的共享后端地址；留空时恢复官方默认节点。 */
-  async function saveCloudCacheOrigin(showError: boolean = false): Promise<string | null> {
-    const raw = cloudCacheOriginInput.value.trim();
-    if (!raw) {
-      cloudCacheOriginInput.value = DEFAULT_CLOUD_CACHE_ORIGIN;
-      await chrome.storage.local.remove(CLOUD_CACHE_ORIGIN_STORAGE_KEY);
-      return DEFAULT_CLOUD_CACHE_ORIGIN;
-    }
-    const normalized = normalizeCloudCacheOrigin(raw);
-    if (!normalized) {
-      if (showError) {
-        showMessage(t('cloudBackendInvalid', '后端地址无效：远程需使用 https://，本机可使用 http://127.0.0.1:端口'), 'error', 3500);
+  /** 渲染已配置的多源共享后端列表（首项为主用，其余按序为备用）。 */
+  function renderCloudBackendList() {
+    cloudBackendList.innerHTML = '';
+    cloudOrigins.forEach((origin, index) => {
+      const isPrimary = index === 0;
+      const item = document.createElement('div');
+      item.className = 'cloud-backend-item';
+
+      const head = document.createElement('div');
+      head.className = 'cloud-backend-item-head';
+
+      const badge = document.createElement('span');
+      badge.className = `cloud-backend-badge ${isPrimary ? 'primary' : 'backup'}`;
+      badge.textContent = isPrimary
+        ? t('cloudBackendPrimaryBadge', '主用')
+        : `${t('cloudBackendBackupBadge', '备用')} ${index}`;
+
+      const urlSpan = document.createElement('span');
+      urlSpan.className = 'cloud-backend-url';
+      urlSpan.textContent = origin;
+      urlSpan.title = origin;
+
+      head.appendChild(badge);
+      head.appendChild(urlSpan);
+
+      const actions = document.createElement('div');
+      actions.className = 'cloud-backend-item-actions';
+
+      const testBtn = document.createElement('button');
+      testBtn.type = 'button';
+      testBtn.textContent = t('cloudBackendTest', '测试');
+      testBtn.addEventListener('click', async () => {
+        testBtn.disabled = true;
+        try {
+          const response = await chrome.runtime.sendMessage({
+            type: 'CLOUD_CACHE_HEALTH_CHECK',
+            payload: { origin },
+          }) as { success?: boolean; error?: string };
+          if (response?.success) {
+            showMessage(`${t('cloudBackendConnected', '连接正常：')}${origin}`, 'success', 2500);
+          } else {
+            showMessage(`${t('cloudBackendFailed', '连接失败：')}${response?.error || ''}`, 'error', 3500);
+          }
+        } catch (error) {
+          showMessage(`${t('cloudBackendFailed', '连接失败：')}${normalizeErrorForUser(error, 'network')}`, 'error', 3500);
+        } finally {
+          testBtn.disabled = false;
+        }
+      });
+      actions.appendChild(testBtn);
+
+      if (!isPrimary) {
+        const promoteBtn = document.createElement('button');
+        promoteBtn.type = 'button';
+        promoteBtn.textContent = t('cloudBackendSetPrimary', '设为主用');
+        promoteBtn.addEventListener('click', async () => {
+          cloudOrigins = await saveCloudCacheOrigins(promoteCloudCacheOrigin(cloudOrigins, origin));
+          renderCloudBackendList();
+          showMessage(t('cloudBackendPromoted', '已设为主用节点'), 'success', 2000);
+        });
+        actions.appendChild(promoteBtn);
       }
-      return null;
+
+      if (cloudOrigins.length > 1) {
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'remove-btn';
+        removeBtn.textContent = t('cloudBackendRemove', '移除');
+        removeBtn.addEventListener('click', async () => {
+          cloudOrigins = await saveCloudCacheOrigins(removeCloudCacheOrigin(cloudOrigins, origin));
+          renderCloudBackendList();
+          showMessage(t('cloudBackendRemoved', '已移除共享后端'), 'success', 2000);
+        });
+        actions.appendChild(removeBtn);
+      }
+
+      item.appendChild(head);
+      item.appendChild(actions);
+      cloudBackendList.appendChild(item);
+    });
+  }
+
+  /** 将输入框中的地址新增为主用或备用节点。 */
+  async function handleAddCloudOrigin(asPrimary: boolean): Promise<void> {
+    const result = addCloudCacheOrigin(cloudOrigins, cloudCacheOriginInput.value, asPrimary);
+    if (result.error === 'invalid') {
+      showMessage(t('cloudBackendInvalid', '后端地址无效：远程需使用 https://，本机可使用 http://127.0.0.1:端口'), 'error', 3500);
+      return;
     }
-    cloudCacheOriginInput.value = normalized;
-    if (normalized === DEFAULT_CLOUD_CACHE_ORIGIN) {
-      await chrome.storage.local.remove(CLOUD_CACHE_ORIGIN_STORAGE_KEY);
-    } else {
-      await chrome.storage.local.set({ [CLOUD_CACHE_ORIGIN_STORAGE_KEY]: normalized });
+    if (result.error === 'duplicate') {
+      showMessage(t('cloudBackendDuplicate', '该共享后端已在列表中'), 'error', 2500);
+      return;
     }
-    return normalized;
+    cloudOrigins = await saveCloudCacheOrigins(result.origins);
+    cloudCacheOriginInput.value = '';
+    renderCloudBackendList();
+    showMessage(t('cloudBackendAdded', '已添加共享后端'), 'success', 2000);
   }
 
   function initCloudBackendControls() {
     renderCloudBackendPresets();
+    renderCloudBackendList();
     cloudBackendDropdown.addEventListener('click', (e) => {
       e.stopPropagation();
       providerDropdownMenu.classList.remove('show');
       baseUrlDropdownMenu.classList.remove('show');
       cloudBackendDropdownMenu.classList.toggle('show');
     });
-    cloudBackendDropdownMenu.addEventListener('click', async (e) => {
+    cloudBackendDropdownMenu.addEventListener('click', (e) => {
       e.stopPropagation();
       const dropdownItem = (e.target as HTMLElement).closest('.dropdown-item') as HTMLElement | null;
       const origin = dropdownItem?.getAttribute('data-origin');
       if (!origin) return;
       cloudCacheOriginInput.value = origin;
       cloudBackendDropdownMenu.classList.remove('show');
-      await saveCloudCacheOrigin(true);
-      showMessage(t('cloudBackendSaved', '共享后端地址已更新'), 'success', 2000);
     });
     document.addEventListener('click', () => {
       cloudBackendDropdownMenu.classList.remove('show');
     });
     cloudCacheOriginInput.addEventListener('click', (e) => e.stopPropagation());
-
-    let debounceTimer: number | null = null;
-    cloudCacheOriginInput.addEventListener('input', () => {
-      if (debounceTimer) clearTimeout(debounceTimer);
-      debounceTimer = window.setTimeout(() => {
-        void saveCloudCacheOrigin(false);
-      }, 600);
-    });
-    cloudCacheOriginInput.addEventListener('blur', () => {
-      if (debounceTimer) {
-        clearTimeout(debounceTimer);
-        debounceTimer = null;
-      }
-      void saveCloudCacheOrigin(true);
-    });
-
-    testCloudBackendButton.addEventListener('click', async () => {
-      const origin = await saveCloudCacheOrigin(true);
-      if (!origin) return;
-      testCloudBackendButton.disabled = true;
-      try {
-        const response = await chrome.runtime.sendMessage({
-          type: 'CLOUD_CACHE_HEALTH_CHECK',
-          payload: { origin },
-        }) as { success?: boolean; error?: string };
-        if (response?.success) {
-          showMessage(t('cloudBackendConnected', '共享后端连接正常'), 'success', 2500);
-        } else {
-          showMessage(`${t('cloudBackendFailed', '共享后端连接失败：')}${response?.error || ''}`, 'error', 3500);
-        }
-      } catch (error) {
-        showMessage(`${t('cloudBackendFailed', '共享后端连接失败：')}${normalizeErrorForUser(error, 'network')}`, 'error', 3500);
-      } finally {
-        testCloudBackendButton.disabled = false;
+    cloudCacheOriginInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        void handleAddCloudOrigin(false);
       }
     });
 
+    addPrimaryCloudBackendButton.addEventListener('click', () => {
+      void handleAddCloudOrigin(true);
+    });
+    addBackupCloudBackendButton.addEventListener('click', () => {
+      void handleAddCloudOrigin(false);
+    });
     resetCloudBackendButton.addEventListener('click', async () => {
-      cloudCacheOriginInput.value = DEFAULT_CLOUD_CACHE_ORIGIN;
-      await chrome.storage.local.remove(CLOUD_CACHE_ORIGIN_STORAGE_KEY);
+      cloudOrigins = await saveCloudCacheOrigins([...DEFAULT_CLOUD_CACHE_ORIGINS]);
+      cloudCacheOriginInput.value = '';
+      renderCloudBackendList();
       showMessage(t('cloudBackendResetDone', '已恢复官方默认共享后端'), 'success', 2000);
+    });
+  }
+
+  /** 为所有 .info-icon 按钮提供悬浮即时提示与点击常驻弹窗，避免触发表单控件切换。 */
+  function initInfoTooltips() {
+    const icons = Array.from(document.querySelectorAll<HTMLElement>('.info-icon'));
+    if (icons.length === 0) return;
+
+    const popover = document.createElement('div');
+    popover.className = 'info-popover';
+    popover.setAttribute('role', 'tooltip');
+    document.body.appendChild(popover);
+
+    let activeIcon: HTMLElement | null = null;
+    let pinnedIcon: HTMLElement | null = null;
+    let hideTimer: number | null = null;
+
+    const clearHideTimer = () => {
+      if (hideTimer !== null) {
+        window.clearTimeout(hideTimer);
+        hideTimer = null;
+      }
+    };
+
+    const positionPopover = (icon: HTMLElement) => {
+      const rect = icon.getBoundingClientRect();
+      const margin = 8;
+      const gap = 6;
+      const popWidth = popover.offsetWidth;
+      const popHeight = popover.offsetHeight;
+      const left = Math.max(margin, Math.min(rect.left + rect.width / 2 - popWidth / 2, window.innerWidth - popWidth - margin));
+      const fitsBelow = rect.bottom + gap + popHeight <= window.innerHeight - margin;
+      const top = fitsBelow
+        ? rect.bottom + gap
+        : Math.max(margin, rect.top - popHeight - gap);
+      popover.style.left = `${left}px`;
+      popover.style.top = `${top}px`;
+    };
+
+    const showPopover = (icon: HTMLElement, pin: boolean) => {
+      clearHideTimer();
+      const text = icon.dataset.tooltip?.trim();
+      if (!text) return;
+      if (activeIcon && activeIcon !== icon) {
+        activeIcon.classList.remove('active');
+        activeIcon.setAttribute('aria-expanded', 'false');
+      }
+      activeIcon = icon;
+      if (pin) pinnedIcon = icon;
+      icon.classList.add('active');
+      icon.setAttribute('aria-expanded', 'true');
+      popover.textContent = text;
+      popover.classList.add('show');
+      positionPopover(icon);
+    };
+
+    const hidePopover = (force = false) => {
+      clearHideTimer();
+      if (!force && pinnedIcon) return;
+      if (activeIcon) {
+        activeIcon.classList.remove('active');
+        activeIcon.setAttribute('aria-expanded', 'false');
+      }
+      activeIcon = null;
+      pinnedIcon = null;
+      popover.classList.remove('show');
+    };
+
+    const scheduleHide = () => {
+      if (pinnedIcon) return;
+      clearHideTimer();
+      hideTimer = window.setTimeout(() => hidePopover(false), 120);
+    };
+
+    icons.forEach((icon) => {
+      const titleText = icon.getAttribute('title')?.trim();
+      if (titleText) {
+        icon.dataset.tooltip = titleText;
+        icon.removeAttribute('title');
+      }
+
+      icon.addEventListener('mouseenter', () => {
+        if (!pinnedIcon) showPopover(icon, false);
+      });
+      icon.addEventListener('mouseleave', scheduleHide);
+      icon.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (pinnedIcon === icon) {
+          hidePopover(true);
+        } else {
+          showPopover(icon, true);
+        }
+      });
+      icon.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
+          if (pinnedIcon === icon) hidePopover(true);
+          else showPopover(icon, true);
+        }
+      });
+    });
+
+    popover.addEventListener('mouseenter', clearHideTimer);
+    popover.addEventListener('mouseleave', scheduleHide);
+    popover.addEventListener('click', (e) => e.stopPropagation());
+
+    document.addEventListener('click', () => hidePopover(true));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && activeIcon) hidePopover(true);
+    });
+    window.addEventListener('scroll', () => {
+      if (activeIcon) positionPopover(activeIcon);
+    }, { capture: true, passive: true });
+    window.addEventListener('resize', () => {
+      if (activeIcon) positionPopover(activeIcon);
     });
   }
 
@@ -578,6 +753,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initProviderDropdown();
   initBaseUrlDropdown();
   initCloudBackendControls();
+  initInfoTooltips();
 
   if (titleElement) {
     titleElement.addEventListener('click', async () => {
@@ -667,7 +843,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     'groqApiKey',
     'enableAudioTranscription',
     'enableGroqProxy',
-    CLOUD_CACHE_ORIGIN_STORAGE_KEY,
+    CLOUD_CACHE_ORIGINS_STORAGE_KEY,
   ]);
 
   const decryptedApiKey = await decryptSecret(settings.apiKey);
@@ -775,7 +951,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       ? Boolean(settings.enableGroqProxy)
       : false;
   }
-  cloudCacheOriginInput.value = resolveCloudCacheOrigin(settings[CLOUD_CACHE_ORIGIN_STORAGE_KEY]);
+  cloudOrigins = resolveCloudCacheOrigins(settings[CLOUD_CACHE_ORIGINS_STORAGE_KEY]);
+  renderCloudBackendList();
 
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     const currentTab = tabs[0];

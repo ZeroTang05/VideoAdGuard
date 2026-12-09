@@ -184,9 +184,9 @@ npm run build
 
 ### 自建 / 众包共享后端
 
-共享缓存网关与 AI 评论复核后端已拆分为独立仓库：[**ZeroTang05/VideoAIGuard-backend**](https://github.com/ZeroTang05/VideoAIGuard-backend)（内置 LMDB，无外部数据库依赖，1 核 512 MB 内存的 VPS 即可通过 Docker Compose 快速部署）。
+共享缓存网关与 AI 评论复核后端已拆分为独立仓库：[**ZeroTang05/VideoAIGuard-server**](https://github.com/ZeroTang05/VideoAIGuard-server)（内置 LMDB，无外部数据库依赖，1 核 512 MB 内存的 VPS 即可通过 Docker Compose 快速部署）。
 
-部署并配置 HTTPS 反向代理后，打开浏览器扩展弹窗底部的 **「共享后端」**，填入你的节点地址（支持自定义域名与端口，例如 `https://vag-api.example.com`、`https://vag-api.example.com:8443` 或本机调试 `http://127.0.0.1:8787`），点击 **「测试连接」** 即可切换使用。完整部署步骤、环境变量和反向代理配置请查看 [VideoAIGuard-backend 仓库](https://github.com/ZeroTang05/VideoAIGuard-backend)。
+部署并配置 HTTPS 反向代理后，打开浏览器扩展弹窗底部的 **「共享后端」**，可将自建节点添加为主用或备用（支持自定义域名与端口，例如 `https://vag-api.example.com`、`https://vag-api.example.com:8443` 或本机调试 `http://127.0.0.1:8787`）。读取优先访问主用节点并在未命中或失败时回退备用，上传默认并行同步至全部已配置节点。完整部署步骤请查看 [VideoAIGuard-server 仓库](https://github.com/ZeroTang05/VideoAIGuard-server)。
 
 ## 贡献与反馈
 

@@ -3,6 +3,7 @@ import { CloudCacheService } from './cloud-cache';
 import { AiScriptCacheService } from './ai-script-cache';
 import type { VideoPart } from './bilibili';
 import { aiScriptLabelText } from '../utils/script-result';
+import { isPageHydrated, whenPageHydrated } from '../utils/page-hydration';
 
 const PANEL_WIDTH = 136;
 const PANEL_GAP = 4;
@@ -16,6 +17,7 @@ export class AiScriptBadge {
   private mountTimer: number | undefined;
   private panelListeners: AbortController | undefined;
   private manualLabel: boolean | null = null;
+  private removed = false;
 
   constructor(private readonly part: VideoPart) {
     this.container.className = 'ai-script-controls10032';
@@ -53,8 +55,15 @@ export class AiScriptBadge {
     return this.manualLabel !== null;
   }
 
-  /** 信息行可能晚于内容脚本出现，换视频时会取消尚未执行的重试。 */
+  /** 等待 B 站 Vue SSR 水合完成后再挂载信息行角标，避免水合错位；换视频时会取消尚未执行的重试。 */
   private mount(retryCount = 0): void {
+    if (this.removed) return;
+    if (!isPageHydrated()) {
+      void whenPageHydrated().then(() => {
+        if (!this.removed) this.mount(retryCount);
+      });
+      return;
+    }
     const detailList = document.querySelector('.video-info-detail-list.video-info-detail-content');
     if (detailList) {
       detailList.appendChild(this.container);
@@ -64,6 +73,7 @@ export class AiScriptBadge {
   }
 
   remove(): void {
+    this.removed = true;
     window.clearTimeout(this.mountTimer);
     this.closePanel();
     this.container.remove();

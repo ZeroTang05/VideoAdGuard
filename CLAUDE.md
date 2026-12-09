@@ -15,7 +15,7 @@ npm run clean        # 清理构建产物
 npm test             # 运行所有测试（Vitest）
 ```
 
-> 共享缓存网关与 Worker 归档后端已拆分至独立仓库：`https://github.com/ZeroTang05/VideoAIGuard-backend`。
+> 共享缓存网关与 Worker 归档后端已拆分至独立仓库：`https://github.com/ZeroTang05/VideoAIGuard-server`。
 
 当你完成一项完整的修改后，运行构建命令，确认构建正确后便于我测试。
 
@@ -55,7 +55,7 @@ Webpack 通过别名替换 `./services/audio`：
 ### 云端缓存架构
 
 - 扩展后台在 `src/services/cloud-access.ts` 生成并保存当前安装的私钥，按当前配置的共享后端 origin（默认 `https://vag-api.xiaobaozi.cn`，可在设置页切换自定义 HTTPS 地址/端口或本机调试端口）自动登记公钥，并为读取和写入请求签名。
-- 后端共享网关和历史 Worker 归档位于独立仓库 [VideoAIGuard-backend](https://github.com/ZeroTang05/VideoAIGuard-backend)，负责验签、限流、LMDB 缓存存储和 AI 评论原文核验复核。
+- 后端共享网关和历史 Worker 归档位于独立仓库 [VideoAIGuard-server](https://github.com/ZeroTang05/VideoAIGuard-server)，负责验签、限流、LMDB 缓存存储和 AI 评论原文核验复核。
 
 ### 关键技术细节
 - **AV to BV 转换**：`BilibiliService.convertAvToBv()` 本地算法

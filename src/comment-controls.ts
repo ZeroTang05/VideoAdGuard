@@ -6,6 +6,7 @@ import {
   CommentIdentity, commentId,
 } from './utils/comment-replies';
 import { loadFeatureFlags } from './utils/feature-flags';
+import { isPageHydrated, whenPageHydrated } from './utils/page-hydration';
 
 const LOCAL_PREFIX = 'aiCommentBlocked:';
 const SHARED_KEY = 'aiCommentReviewedSharedUids';
@@ -44,11 +45,20 @@ function publishRules(): void {
   scheduleScan();
 }
 
+function setStatus(text: string): void {
+  status.textContent = text;
+  if (!text) {
+    status.remove();
+    return;
+  }
+  if (commentArea && !status.isConnected) commentArea.prepend(status);
+}
+
 function updateRoute(): void {
   if (location.pathname === videoPath) return;
   videoPath = location.pathname;
   authors.clear();
-  status.textContent = '';
+  setStatus('');
 }
 
 function findCommentArea(): HTMLElement | null {
@@ -176,6 +186,10 @@ function updateMenu(row: HTMLElement, blocked: boolean): void {
 function scan(): void {
   scanFrame = 0;
   updateRoute();
+  if (!isPageHydrated()) {
+    void whenPageHydrated().then(scheduleScan);
+    return;
+  }
   const area = findCommentArea();
   if (area !== commentArea) {
     status.remove();
@@ -191,7 +205,7 @@ function scan(): void {
     hidden.clear();
     return;
   }
-  if (!status.isConnected) area.prepend(status);
+  if (status.textContent && !status.isConnected) area.prepend(status);
 
   const aid = currentAid();
   const index = aid ? authors.get(aid) : undefined;
@@ -228,7 +242,7 @@ async function submit(row: HTMLElement): Promise<void> {
   if (!enabled || resolvingAuthors.has(row)) return;
   resolvingAuthors.add(row);
   const path = location.pathname;
-  status.textContent = '';
+  setStatus('');
   try {
     const { replyId, uid: directUid, rootId, text: directText } = identify(row, true);
     let aid = currentAid() ?? path.match(/^\/video\/av([1-9]\d{0,19})(?:\/|$)/i)?.[1];
@@ -249,7 +263,7 @@ async function submit(row: HTMLElement): Promise<void> {
 
     local.add(uid);
     publishRules();
-    status.textContent = '已在本机屏蔽此作者';
+    setStatus('已在本机屏蔽此作者');
     void chrome.storage.local.set({ [LOCAL_PREFIX + uid]: true }).catch(error => {
       console.warn('【VideoAIGuard】本地屏蔽保存失败', error);
     });
@@ -264,18 +278,18 @@ async function submit(row: HTMLElement): Promise<void> {
     }
     if (!enabled || location.pathname !== path) return;
     if (!aid || !replyId || !text || text.length > 2000) {
-      status.textContent = '已在本机屏蔽。缺少评论原文或编号，无法提交复核。';
+      setStatus('已在本机屏蔽。缺少评论原文或编号，无法提交复核。');
       return;
     }
-    status.textContent = '已在本机屏蔽，正在复核共享举报。';
+    setStatus('已在本机屏蔽，正在复核共享举报。');
     const result = await CloudCacheService.reportAiComment({ aid, replyId, uid, text, rootId });
     if (!enabled || location.pathname !== path) return;
-    status.textContent = result === true ? '已在本机屏蔽，并加入共享名单。'
+    setStatus(result === true ? '已在本机屏蔽，并加入共享名单。'
       : result === false ? '已在本机屏蔽。复核未达到共享标准。'
-        : '已在本机屏蔽。暂时无法完成共享复核。';
+        : '已在本机屏蔽。暂时无法完成共享复核。');
   } catch (error) {
     console.warn('【VideoAIGuard】评论标注失败', error);
-    if (location.pathname === path) status.textContent = '无法识别评论作者';
+    if (location.pathname === path) setStatus('无法识别评论作者');
   } finally {
     resolvingAuthors.delete(row);
   }
@@ -299,7 +313,7 @@ void (async () => {
         if (changed) publishRules();
       });
     }
-    if (changes.cloudCacheOrigin && enabled) {
+    if (changes.cloudCacheOrigins && enabled) {
       void syncShared(true);
     }
     if (changes[SHARED_KEY]) {

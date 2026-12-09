@@ -1,9 +1,12 @@
-/** 共享缓存后端地址配置：支持默认官方节点与用户自定义自建节点（含自定义端口）。 */
+/** 多源共享缓存后端配置：默认采用 TXY 主用 + Cloudflare Worker 备用，支持用户自由增删与调整主备顺序。 */
 
 export const DEFAULT_CLOUD_CACHE_ORIGIN = 'https://vag-api.xiaobaozi.cn';
-/** @deprecated 优先使用 DEFAULT_CLOUD_CACHE_ORIGIN 或 loadCloudCacheOrigin()。 */
-export const CLOUD_CACHE_ORIGIN = DEFAULT_CLOUD_CACHE_ORIGIN;
-export const CLOUD_CACHE_ORIGIN_STORAGE_KEY = 'cloudCacheOrigin';
+export const DEFAULT_CLOUD_CACHE_BACKUP_ORIGIN = 'https://videoadguard-api.0100320.xyz';
+export const DEFAULT_CLOUD_CACHE_ORIGINS: readonly string[] = [
+  DEFAULT_CLOUD_CACHE_ORIGIN,
+  DEFAULT_CLOUD_CACHE_BACKUP_ORIGIN,
+];
+export const CLOUD_CACHE_ORIGINS_STORAGE_KEY = 'cloudCacheOrigins';
 
 export interface CloudCachePreset {
   nameKey: string;
@@ -12,9 +15,16 @@ export interface CloudCachePreset {
 }
 
 export const CLOUD_CACHE_PRESETS: CloudCachePreset[] = [
-  { nameKey: 'cloudBackendOfficial', fallbackName: '官方默认节点', origin: DEFAULT_CLOUD_CACHE_ORIGIN },
-  { nameKey: 'cloudBackendLocal', fallbackName: '本机调试节点 (8787)', origin: 'http://127.0.0.1:8787' },
+  { nameKey: 'cloudBackendOfficial', fallbackName: '官方主用节点', origin: DEFAULT_CLOUD_CACHE_ORIGIN },
+  { nameKey: 'cloudBackendOfficialBackup', fallbackName: '官方备用节点', origin: DEFAULT_CLOUD_CACHE_BACKUP_ORIGIN },
+  { nameKey: 'cloudBackendLocal', fallbackName: '本机调试节点', origin: 'http://127.0.0.1:8787' },
 ];
+
+export interface AddCloudOriginResult {
+  origins: string[];
+  added?: string;
+  error?: 'invalid' | 'duplicate';
+}
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -44,13 +54,67 @@ export function normalizeCloudCacheOrigin(input: unknown): string | null {
   return url.origin;
 }
 
-/** 解析已保存的共享后端地址，未配置或格式异常时回退到官方默认节点。 */
-export function resolveCloudCacheOrigin(stored: unknown): string {
-  return normalizeCloudCacheOrigin(stored) ?? DEFAULT_CLOUD_CACHE_ORIGIN;
+/** 标准化并去重多源后端列表；空列表或无有效项时回退为官方默认（TXY 主用 + CF 备用）。 */
+export function resolveCloudCacheOrigins(stored: unknown): string[] {
+  if (!Array.isArray(stored)) return [...DEFAULT_CLOUD_CACHE_ORIGINS];
+  const seen = new Set<string>();
+  const resolved: string[] = [];
+  for (const item of stored) {
+    const normalized = normalizeCloudCacheOrigin(item);
+    if (!normalized || seen.has(normalized)) continue;
+    seen.add(normalized);
+    resolved.push(normalized);
+  }
+  return resolved.length > 0 ? resolved : [...DEFAULT_CLOUD_CACHE_ORIGINS];
 }
 
-/** 从扩展本地存储读取当前生效的共享后端地址。 */
-export async function loadCloudCacheOrigin(): Promise<string> {
-  const stored = await chrome.storage.local.get([CLOUD_CACHE_ORIGIN_STORAGE_KEY]);
-  return resolveCloudCacheOrigin(stored[CLOUD_CACHE_ORIGIN_STORAGE_KEY]);
+/** 向当前多源列表新增一个节点（默认追加为备用，asPrimary=true 时插至主用位置）。 */
+export function addCloudCacheOrigin(
+  current: string[],
+  raw: string,
+  asPrimary = false,
+): AddCloudOriginResult {
+  const normalized = normalizeCloudCacheOrigin(raw);
+  if (!normalized) return { origins: current, error: 'invalid' };
+  const base = resolveCloudCacheOrigins(current);
+  if (base.includes(normalized)) return { origins: base, error: 'duplicate' };
+  const origins = asPrimary ? [normalized, ...base] : [...base, normalized];
+  return { origins, added: normalized };
+}
+
+/** 将指定节点提升为主用（索引 0），其余节点保持原有顺序作为备用。 */
+export function promoteCloudCacheOrigin(current: string[], target: string): string[] {
+  const base = resolveCloudCacheOrigins(current);
+  if (!base.includes(target)) return base;
+  return [target, ...base.filter(origin => origin !== target)];
+}
+
+/** 移除指定节点；仅剩最后一个节点时保留不变，确保始终存在主用节点。 */
+export function removeCloudCacheOrigin(current: string[], target: string): string[] {
+  const base = resolveCloudCacheOrigins(current);
+  if (base.length <= 1) return base;
+  const remaining = base.filter(origin => origin !== target);
+  return remaining.length > 0 ? remaining : base;
+}
+
+function isDefaultCloudOrigins(origins: string[]): boolean {
+  return origins.length === DEFAULT_CLOUD_CACHE_ORIGINS.length
+    && origins.every((origin, index) => origin === DEFAULT_CLOUD_CACHE_ORIGINS[index]);
+}
+
+/** 从扩展本地存储读取已配置的共享后端列表（首项为主用，其余按序为备用）。 */
+export async function loadCloudCacheOrigins(): Promise<string[]> {
+  const stored = await chrome.storage.local.get([CLOUD_CACHE_ORIGINS_STORAGE_KEY]);
+  return resolveCloudCacheOrigins(stored[CLOUD_CACHE_ORIGINS_STORAGE_KEY]);
+}
+
+/** 保存多源共享后端列表；与官方默认主备列表一致时清理冗余存储键。 */
+export async function saveCloudCacheOrigins(origins: string[]): Promise<string[]> {
+  const resolved = resolveCloudCacheOrigins(origins);
+  if (isDefaultCloudOrigins(resolved)) {
+    await chrome.storage.local.remove(CLOUD_CACHE_ORIGINS_STORAGE_KEY);
+  } else {
+    await chrome.storage.local.set({ [CLOUD_CACHE_ORIGINS_STORAGE_KEY]: resolved });
+  }
+  return resolved;
 }

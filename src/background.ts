@@ -10,7 +10,7 @@ import { LLMInvokePayload, StoredLLMSettings } from './services/llm/types';
 import { createHttpError, normalizeErrorForUser } from './utils/errors';
 import { decryptSecret, encryptSecret, isEncryptedSecret } from './services/secret-storage';
 import { signedCloudFetch } from './services/cloud-access';
-import { loadCloudCacheOrigin, normalizeCloudCacheOrigin } from './services/cloud-config';
+import { loadCloudCacheOrigins, normalizeCloudCacheOrigin } from './services/cloud-config';
 import { loadFeatureFlags } from './utils/feature-flags';
 
 export {}
@@ -76,6 +76,7 @@ interface CloudCacheRequestMessage extends BaseMessage {
     method: 'GET' | 'POST';
     body?: Record<string, unknown>;
     writeOrderKey?: string;
+    origin?: string;
   };
 }
 
@@ -494,8 +495,8 @@ class CloudCacheRequestHandler {
   static async handle(payload: CloudCacheRequestMessage['payload'], sendResponse: (response: ApiResponse) => void): Promise<void> {
     if (!payload.writeOrderKey) return this.request(payload, sendResponse);
 
-    // 同一后端同一分 P 按点击顺序写入，其他分 P 和后端继续并行。
-    const key = `${payload.path}|${payload.writeOrderKey}`;
+    // 同一后端同一分 P 按点击顺序写入，其他分 P 和不同后端继续并行。
+    const key = `${payload.origin || 'primary'}|${payload.path}|${payload.writeOrderKey}`;
     const previous = this.pendingWrites.get(key);
     const send = () => this.request(payload, sendResponse);
     const pending = previous ? previous.then(send, send) : send();
@@ -510,12 +511,18 @@ class CloudCacheRequestHandler {
   private static async request(payload: CloudCacheRequestMessage['payload'], sendResponse: (response: ApiResponse) => void): Promise<void> {
     try {
       const { path, method, body } = payload;
-      if (typeof path !== 'string' || !/^\/api\/(?:archive\/)?[A-Za-z0-9/-]+(?:\?parts=1)?$/.test(path)
+      if (typeof path !== 'string' || !/^\/api\/[A-Za-z0-9/-]+(?:\?parts=1)?$/.test(path)
         || (method !== 'GET' && method !== 'POST')) throw new Error('无效的共享请求');
       const commentRequest = path === '/api/ai-comment-blocklist';
       const commentReview = method === 'POST' && commentRequest;
       if (commentRequest && !(await loadFeatureFlags()).enableAiCommentBlocking) throw new Error('AI 评论屏蔽已关闭');
-      const origin = await loadCloudCacheOrigin();
+      const origins = await loadCloudCacheOrigins();
+      let origin = origins[0];
+      if (payload.origin !== undefined) {
+        const normalized = normalizeCloudCacheOrigin(payload.origin);
+        if (!normalized || !origins.includes(normalized)) throw new Error('未配置的共享后端地址');
+        origin = normalized;
+      }
       const response = await signedCloudFetch(new URL(path, origin), method, body ? JSON.stringify(body) : '',
         commentReview ? 30_000 : 4_500);
 
@@ -535,7 +542,7 @@ class CloudCacheRequestHandler {
     }
   }
 
-  /** 检查用户配置的共享缓存后端是否可达且协议匹配。 */
+  /** 通过统一 /health 探活接口检查共享缓存后端是否可达且协议匹配。 */
   static async healthCheck(payload: CloudCacheHealthCheckMessage['payload'], sendResponse: (response: ApiResponse) => void): Promise<void> {
     try {
       const origin = normalizeCloudCacheOrigin(payload?.origin);
@@ -543,7 +550,7 @@ class CloudCacheRequestHandler {
         sendResponse({ success: false, error: '无效的后端地址' });
         return;
       }
-      const response = await fetch(`${origin}/`, {
+      const response = await fetch(`${origin}/health`, {
         method: 'GET',
         credentials: 'omit',
         cache: 'no-store',
