@@ -7,6 +7,7 @@ import { RemoteAdRecord, RemoteAiScriptRecord } from '../types/cloud-cache';
 import { AI_SCRIPT_CRITERIA_VERSION } from './prompt';
 import { loadCloudCacheOrigins } from './cloud-config';
 import type { VideoPart } from './bilibili';
+import type { CommentBlockCategory, CommentWhitelistReason } from '../utils/comment-replies';
 
 /** 首页批量查询返回的单视频数据 */
 export interface RemoteBatchItem {
@@ -19,7 +20,7 @@ export type RemoteAiScriptResult =
   | { source: 'user'; isAiScript: boolean }
   | { source: 'ai'; record: RemoteAiScriptRecord; matchedPart: boolean };
 
-const CLIENT_VERSION = '2.0.1';
+const CLIENT_VERSION = '2.0.2';
 
 export interface AiCommentReport {
   aid: string;
@@ -27,6 +28,14 @@ export interface AiCommentReport {
   uid: string;
   text: string;
   rootId?: string;
+  category: CommentBlockCategory;
+}
+
+export interface CommentReportResponse {
+  shared: boolean;
+  reason?: 'already_shared' | 'quorum' | 'llm' | 'quorum_pending' | 'whitelisted';
+  whitelistReason?: CommentWhitelistReason;
+  category?: CommentBlockCategory;
 }
 
 interface WorkerResponse<T = unknown> {
@@ -116,17 +125,26 @@ export class CloudCacheService {
     return emptyFallback;
   }
 
-  /** 将举报评论并行提交给全部已配置后端复核。 */
-  static async reportAiComment(report: AiCommentReport): Promise<boolean | null> {
+  /** 将分类举报评论并行提交给全部已配置后端复核，白名单保护响应具有最高优先级。 */
+  static async reportAiComment(report: AiCommentReport): Promise<CommentReportResponse | null> {
     const origins = await loadCloudCacheOrigins();
-    const results = await fanOutOrigins(origins, async (origin) => {
+    const results = await fanOutOrigins(origins, async (origin): Promise<CommentReportResponse | null> => {
       const result = await this.fetchOrigin(origin, '/api/ai-comment-blocklist', 'POST', { ...report });
-      const data = result?.data as { shared?: unknown } | undefined;
-      return typeof data?.shared === 'boolean' ? data.shared : null;
+      const data = result?.data as Partial<CommentReportResponse> | undefined;
+      if (typeof data?.shared !== 'boolean') return null;
+      return {
+        shared: data.shared,
+        reason: data.reason,
+        whitelistReason: data.whitelistReason,
+        category: data.category,
+      };
     });
-    if (results.some(shared => shared === true)) return true;
-    if (results.some(shared => shared === false)) return false;
-    return null;
+    const whitelisted = results.find(item => item?.reason === 'whitelisted');
+    if (whitelisted) return whitelisted;
+    const shared = results.find(item => item?.shared === true);
+    if (shared) return shared;
+    const rejected = results.find(item => item?.shared === false);
+    return rejected ?? null;
   }
 
   /** 通过扩展后台向指定共享后端发送签名请求。 */

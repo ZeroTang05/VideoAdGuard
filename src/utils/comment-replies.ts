@@ -5,6 +5,9 @@ export const COMMENT_IDENTITY_REQUEST = 'videoaiguard:comment-identity-request';
 export const COMMENT_IDENTITY_EVENT = 'videoaiguard:comment-identity';
 export const COMMENT_MENU_CLOSE_EVENT = 'videoaiguard:comment-menu-close';
 
+export type CommentBlockCategory = 'ai' | 'ad' | 'scam';
+export type CommentWhitelistReason = 'video_owner' | 'level_6' | 'high_followers';
+
 export interface CommentIdentity {
   replyId?: string;
   uid?: string;

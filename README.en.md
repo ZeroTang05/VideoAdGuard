@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-v2.0.1-blue" />
+  <img alt="version" src="https://img.shields.io/badge/version-v2.0.2-blue" />
   <img alt="license" src="https://img.shields.io/badge/license-GPL--2.0-green" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white" />
   <img alt="Bilibili" src="https://img.shields.io/badge/platform-Bilibili-fb7299" />
@@ -102,16 +102,21 @@ For a walkthrough of the interface, see the [user guide](https://vag.xiaobaozi.c
 - Select **Suspected AI-written** (疑似 AI 文案) or **Non-AI-written** (非 AI 文案). The label appears immediately, and the submission syncs in the background.
 - Click **Edit** (修改) to change the label for the current part of the video.
 
-### AI comments
+### Comment filtering (AI / Ad-spam / Scam)
 
 - Open the **⋯** menu next to the comment you want to mark.
-- Choose **Suspected AI comment** (疑似 AI 评论) to hide that author's comments on your device.
-- The extension submits the selected comment's ID, author UID, and text. The shared backend verifies the original text, nickname, and Bilibili account level before model review publishes the author to the shared list.
+- Choose **Mark AI comment** (标记 AI 评论), **Mark ad account** (标记广告号), or **Mark scam/lure** (标记诈骗引流) to hide that author's comments immediately on your device.
+- The extension submits the comment ID, author UID, category, and text asynchronously in the background. The shared backend independently verifies the original text, account level, follower count, bio, and jump links on Bilibili, protects whitelisted accounts (video uploader / LV6 / >100 followers) from entering the shared pool, and evaluates publication via category-specific review or two-user quorum.
 
 All feedback updates the page immediately and syncs in the background.
 
 ## Recent updates
 
+- **v2.0.2**
+  - **Multi-source primary/backup backends & `/health` checks**: Configure, reorder, and test multiple primary and backup shared backends in settings (official default: primary TXY + backup Cloudflare). Reads fall back in order, uploads fan out to all configured nodes in parallel, and connectivity checks use standard `GET /health`.
+  - **Three-category comment marking & shared whitelist protection**: Split Bilibili's native comment menu into AI comment, ad-spam account, and scam/lure account actions with instant local hiding and asynchronous server-side review; whitelisted accounts (video uploader, LV6, or >100 followers) are protected from entering the shared blocklist.
+  - **AI script scoring criteria v4**: Replaced weak heuristics with empirically validated writing features (false-contrast patterns, isomorphic triplets, symmetric short sentences, synonym rotation, translation-ese, and over-smooth transitions) and bumped `AI_SCRIPT_CRITERIA_VERSION` to `4`.
+  - **Fixes & branding**: Fixed Bilibili watch-page top navigation bar disappearing during Vue 2 SSR hydration; added hover + click popovers to all popup info icons; unified branding and store links under **VideoAIGuard**, extracted the backend into [VideoAIGuard-server](https://github.com/ZeroTang05/VideoAIGuard-server), and added `npm run pack:source` for store source reviews.
 - **v2.0.1**
   - Unified shared cache and feedback through a self-hosted gateway with local P-256 installation signing and custom backend switching in extension settings.
   - Upgraded shared AI comment reports to verify original text, nickname, and Bilibili account level server-side before model review and publication, with finer feature toggles in the extension.
