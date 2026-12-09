@@ -4,7 +4,7 @@
     "description": "扩展名称"
   },
   "extensionDescription": {
-    "message": "面向 B 站的 AI 内容检测扩展，支持视频 AI 文案评分标注与疑似 AI 评论识别屏蔽。",
+    "message": "用 AI 守护你的 B 站浏览体验：智能分析视频文案与评论内容，帮你快速筛出好内容、保持评论区清爽。",
     "description": "扩展描述"
   },
   "settingsTitle": {
