@@ -11,7 +11,7 @@ import {
   resolveScenarioRoot,
 } from './video-card-scenarios';
 import { getVideoCardScenarios } from '../utils/video-page';
-import { aiScriptLabelText } from '../utils/script-result';
+import { AI_SCRIPT_COLOR_HIGH, AI_SCRIPT_COLOR_LOW, aiScriptLabelText, aiScriptScoreColor } from '../utils/script-result';
 import { loadFeatureFlags } from '../utils/feature-flags';
 import { isPageHydrated, whenPageHydrated } from '../utils/page-hydration';
 import type { FeatureFlags } from '../utils/feature-flags';
@@ -463,13 +463,13 @@ export class VideoCardAnnotator {
     if (this.featureFlags.enableAiScriptDetection && typeof item.aiScriptLabel === 'boolean') {
       labels.push({
         text: aiScriptLabelText(item.aiScriptLabel),
-        color: item.aiScriptLabel ? '#f25d8e' : '#9499a0',
+        color: item.aiScriptLabel ? AI_SCRIPT_COLOR_HIGH : AI_SCRIPT_COLOR_LOW,
         title: '人工标注',
       });
     } else if (this.featureFlags.enableAiScriptDetection && ai) {
       labels.push({
         text: `AI 感 ${ai.aiScore}`,
-        color: ai.aiScore >= 70 ? '#f25d8e' : ai.aiScore >= 40 ? '#ff7f24' : '#9499a0',
+        color: aiScriptScoreColor(ai.aiScore),
         title: `AI 风格评分 ${ai.aiScore}/100`,
       });
     }
