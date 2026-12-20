@@ -78,15 +78,24 @@ export function filterCommentReplies(
   payload: ReplyPayload,
   blocked: ReadonlySet<string>,
   nested: boolean,
-): { authors: Array<[string, string]>; changed: boolean } {
+): { authors: Array<[string, string]>; levels: Array<[string, number]>; changed: boolean } {
   const authors: Array<[string, string]> = [];
+  const levelMap = new Map<string, number>();
   const data = payload?.code === 0 ? payload.data : undefined;
   let changed = false;
-  if (!data) return { authors, changed };
+  if (!data) return { authors, levels: [], changed };
+
+  function recordIdentity(identity: CommentIdentity): void {
+    if (identity.replyId && identity.uid) authors.push([identity.replyId, identity.uid]);
+    if (identity.uid && identity.level !== undefined && !levelMap.has(identity.uid)) {
+      levelMap.set(identity.uid, identity.level);
+    }
+  }
 
   function visit(reply: Reply, isNested: boolean): boolean {
-    const { replyId, uid } = readReplyIdentity(reply);
-    if (replyId && uid) authors.push([replyId, uid]);
+    const identity = readReplyIdentity(reply);
+    recordIdentity(identity);
+    const { uid } = identity;
     const canRemove = isNested || (reply.rcount === 0 && !reply.count && !reply.replies?.length);
     if (Array.isArray(reply.replies)) reply.replies = reply.replies.filter(child => visit(child, true));
     if (uid && blocked.has(uid) && canRemove) {
@@ -98,8 +107,7 @@ export function filterCommentReplies(
 
   if (data.root) {
     const root = data.root;
-    const { replyId, uid } = readReplyIdentity(root);
-    if (replyId && uid) authors.push([replyId, uid]);
+    recordIdentity(readReplyIdentity(root));
     if (Array.isArray(root.replies)) root.replies = root.replies.filter(child => visit(child, true));
   }
   if (Array.isArray(data.replies)) data.replies = data.replies.filter(reply => visit(reply, nested));
@@ -111,5 +119,5 @@ export function filterCommentReplies(
     }
   }
   if (data.upper?.top && !visit(data.upper.top, false)) data.upper.top = null;
-  return { authors, changed };
+  return { authors, levels: [...levelMap.entries()], changed };
 }
