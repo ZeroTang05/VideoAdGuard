@@ -20,7 +20,7 @@ export type RemoteAiScriptResult =
   | { source: 'user'; isAiScript: boolean }
   | { source: 'ai'; record: RemoteAiScriptRecord; matchedPart: boolean };
 
-const CLIENT_VERSION = '2.0.2';
+const CLIENT_VERSION = '2.0.3';
 
 export interface AiCommentReport {
   aid: string;
