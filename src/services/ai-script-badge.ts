@@ -2,7 +2,7 @@
 import { CloudCacheService } from './cloud-cache';
 import { AiScriptCacheService } from './ai-script-cache';
 import type { VideoPart } from './bilibili';
-import { aiScriptLabelText } from '../utils/script-result';
+import { AI_SCRIPT_COLOR_HIGH, AI_SCRIPT_COLOR_LOW, aiScriptLabelText, aiScriptScoreColor } from '../utils/script-result';
 import { isPageHydrated, whenPageHydrated } from '../utils/page-hydration';
 
 const PANEL_WIDTH = 136;
@@ -81,7 +81,7 @@ export class AiScriptBadge {
 
   showScore(score: number, provider: string, model: string, source: 'local' | 'remote' | 'ai'): void {
     if (this.hasManualLabel) return;
-    const color = score >= 70 ? '#f25d8e' : score >= 40 ? '#ff7f24' : '#9499a0';
+    const color = aiScriptScoreColor(score);
     const sourceName = source === 'local' ? '本地缓存' : source === 'remote' ? '云端共享' : 'AI 检测';
     this.showBadge(
       `AI 感 ${score}/100`,
@@ -94,7 +94,7 @@ export class AiScriptBadge {
     this.manualLabel = isAiScript;
     this.trigger.textContent = '修改';
     this.trigger.title = '修改文案标注';
-    this.showBadge(aiScriptLabelText(isAiScript), '人工标注', isAiScript ? '#f25d8e' : '#9499a0');
+    this.showBadge(aiScriptLabelText(isAiScript), '人工标注', isAiScript ? AI_SCRIPT_COLOR_HIGH : AI_SCRIPT_COLOR_LOW);
   }
 
   private showBadge(text: string, title: string, color: string): void {

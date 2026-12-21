@@ -64,9 +64,9 @@ window.fetch = async function (input, init) {
   try {
     const payload = await response.clone().json();
     if (!enabled || location.pathname !== videoPath) return response;
-    const { authors, changed } = filterCommentReplies(payload, blocked, url.pathname.endsWith('/reply/reply'));
-    if (authors.length) {
-      document.dispatchEvent(new CustomEvent(COMMENT_INDEX_EVENT, { detail: JSON.stringify({ aid, authors }) }));
+    const { authors, levels, changed } = filterCommentReplies(payload, blocked, url.pathname.endsWith('/reply/reply'));
+    if (authors.length || levels.length) {
+      document.dispatchEvent(new CustomEvent(COMMENT_INDEX_EVENT, { detail: JSON.stringify({ aid, authors, levels }) }));
     }
     if (!changed) return response;
 

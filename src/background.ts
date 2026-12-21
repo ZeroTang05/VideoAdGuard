@@ -219,6 +219,10 @@ class LLMInvokeHandler {
       if (payload.task?.kind === 'detect_ai_script' && !(await loadFeatureFlags()).enableAiScriptDetection) {
         throw new Error('AI 文案检测已关闭');
       }
+      if ((payload.task?.kind === 'detect_ad' || payload.task?.kind === 'product_name')
+        && !(await loadFeatureFlags()).enableAdDetection) {
+        throw new Error('广告检测已关闭');
+      }
 
       const rawStoredSettings = (await chrome.storage.local.get(
         [...STORAGE_KEYS]
@@ -513,9 +517,19 @@ class CloudCacheRequestHandler {
       const { path, method, body } = payload;
       if (typeof path !== 'string' || !/^\/api\/[A-Za-z0-9/-]+(?:\?parts=1)?$/.test(path)
         || (method !== 'GET' && method !== 'POST')) throw new Error('无效的共享请求');
-      const commentRequest = path === '/api/ai-comment-blocklist';
+      const commentRequest = path === '/api/ai-comment-blocklist' || path.startsWith('/api/ai-comment-blocklist/');
       const commentReview = method === 'POST' && commentRequest;
-      if (commentRequest && !(await loadFeatureFlags()).enableAiCommentBlocking) throw new Error('AI 评论屏蔽已关闭');
+      const adCacheRequest = path === '/api/cache' || path.startsWith('/api/cache/');
+      const aiScriptRequest = path === '/api/ai-script' || path.startsWith('/api/ai-script/')
+        || path === '/api/ai-script-label' || path.startsWith('/api/ai-script-label/');
+      const batchRequest = path === '/api/batch';
+      const featureFlags = await loadFeatureFlags();
+      if (commentRequest && !featureFlags.enableAiCommentBlocking) throw new Error('AI 评论屏蔽已关闭');
+      if (adCacheRequest && !featureFlags.enableAdDetection) throw new Error('广告检测已关闭');
+      if (aiScriptRequest && !featureFlags.enableAiScriptDetection) throw new Error('AI 文案检测已关闭');
+      if (batchRequest && !featureFlags.enableAdDetection && !featureFlags.enableAiScriptDetection) {
+        throw new Error('广告与 AI 文案检测均已关闭');
+      }
       const origins = await loadCloudCacheOrigins();
       let origin = origins[0];
       if (payload.origin !== undefined) {

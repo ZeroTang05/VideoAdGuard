@@ -20,7 +20,7 @@ export type RemoteAiScriptResult =
   | { source: 'user'; isAiScript: boolean }
   | { source: 'ai'; record: RemoteAiScriptRecord; matchedPart: boolean };
 
-const CLIENT_VERSION = '2.0.2';
+const CLIENT_VERSION = '2.0.3';
 
 export interface AiCommentReport {
   aid: string;
@@ -33,7 +33,7 @@ export interface AiCommentReport {
 
 export interface CommentReportResponse {
   shared: boolean;
-  reason?: 'already_shared' | 'quorum' | 'llm' | 'quorum_pending' | 'whitelisted';
+  reason?: 'already_shared' | 'bili_official' | 'quorum' | 'llm' | 'quorum_pending' | 'whitelisted' | 'not_official_ai' | 'unavailable';
   whitelistReason?: CommentWhitelistReason;
   category?: CommentBlockCategory;
 }
@@ -145,6 +145,27 @@ export class CloudCacheService {
     if (shared) return shared;
     const rejected = results.find(item => item?.shared === false);
     return rejected ?? null;
+  }
+
+  /** 将前端低频巡检命中的官方 AI 账号 UID 上报给后端独立复核并同步到共享名单。 */
+  static async reportOfficialAiAccount(uid: string): Promise<CommentReportResponse | null> {
+    const origins = await loadCloudCacheOrigins();
+    const results = await fanOutOrigins(origins, async (origin): Promise<CommentReportResponse | null> => {
+      const result = await this.fetchOrigin(origin, '/api/ai-comment-blocklist/official', 'POST', { uid });
+      const data = result?.data as Partial<CommentReportResponse> | undefined;
+      if (typeof data?.shared !== 'boolean') return null;
+      return {
+        shared: data.shared,
+        reason: data.reason,
+        whitelistReason: data.whitelistReason,
+        category: data.category,
+      };
+    });
+    const shared = results.find(item => item?.shared === true);
+    if (shared) return shared;
+    const whitelisted = results.find(item => item?.reason === 'whitelisted');
+    if (whitelisted) return whitelisted;
+    return results.find(item => item !== null) ?? null;
   }
 
   /** 通过扩展后台向指定共享后端发送签名请求。 */

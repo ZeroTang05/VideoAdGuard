@@ -37,6 +37,18 @@ export function parseAiStyleScore(raw: string): number | null {
   return null;
 }
 
+/** AI 感评分档位配色：80~100 粉色、60~79 黄色、0~59 灰色。 */
+export const AI_SCRIPT_COLOR_HIGH = '#f25d8e';
+export const AI_SCRIPT_COLOR_MEDIUM = '#e0a800';
+export const AI_SCRIPT_COLOR_LOW = '#9499a0';
+
+/** 按 AI 感分数返回统一角标颜色，供播放页信息行与首页视频卡片共用。 */
+export function aiScriptScoreColor(score: number): string {
+  if (score >= 80) return AI_SCRIPT_COLOR_HIGH;
+  if (score >= 60) return AI_SCRIPT_COLOR_MEDIUM;
+  return AI_SCRIPT_COLOR_LOW;
+}
+
 /** 视频页与列表卡片共用人工标注的显示文字。 */
 export function aiScriptLabelText(isAiScript: boolean): string {
   return isAiScript ? '疑似 AI 文案' : '非 AI 文案';

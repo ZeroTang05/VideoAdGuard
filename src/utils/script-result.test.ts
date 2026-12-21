@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { parseAiStyleScore } from './script-result';
+import {
+  AI_SCRIPT_COLOR_HIGH,
+  AI_SCRIPT_COLOR_LOW,
+  AI_SCRIPT_COLOR_MEDIUM,
+  aiScriptScoreColor,
+  parseAiStyleScore,
+} from './script-result';
 
 describe('parseAiStyleScore 解析 AI 感分数', () => {
   it('解析裸整数（理想输出）', () => {
@@ -34,5 +40,16 @@ describe('parseAiStyleScore 解析 AI 感分数', () => {
     expect(parseAiStyleScore('无法评分')).toBeNull();
     expect(parseAiStyleScore('405')).toBeNull(); // 唯一数字超出 0~100
     expect(parseAiStyleScore('120 150')).toBeNull();
+  });
+});
+
+describe('aiScriptScoreColor AI 感档位配色', () => {
+  it('0~59 分返回灰色，60~79 分返回黄色，80~100 分返回粉色', () => {
+    expect(aiScriptScoreColor(0)).toBe(AI_SCRIPT_COLOR_LOW);
+    expect(aiScriptScoreColor(59)).toBe(AI_SCRIPT_COLOR_LOW);
+    expect(aiScriptScoreColor(60)).toBe(AI_SCRIPT_COLOR_MEDIUM);
+    expect(aiScriptScoreColor(79)).toBe(AI_SCRIPT_COLOR_MEDIUM);
+    expect(aiScriptScoreColor(80)).toBe(AI_SCRIPT_COLOR_HIGH);
+    expect(aiScriptScoreColor(100)).toBe(AI_SCRIPT_COLOR_HIGH);
   });
 });

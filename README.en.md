@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-v2.0.2-blue" />
+  <img alt="version" src="https://img.shields.io/badge/version-v2.0.3-blue" />
   <img alt="license" src="https://img.shields.io/badge/license-GPL--2.0-green" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white" />
   <img alt="Bilibili" src="https://img.shields.io/badge/platform-Bilibili-fb7299" />
@@ -112,6 +112,10 @@ All feedback updates the page immediately and syncs in the background.
 
 ## Recent updates
 
+- **v2.0.3**
+  - **Bilibili official AI account tag integration & low-rate background scanner**: Detects Bilibili's official suspected-AI account notice (`sys_notice.id === 78`). When AI comment filtering is enabled, the extension runs a conservative rate-limited scanner (LV0–LV3 only, serial 4s interval, max 6 new UIDs per video, 7-day local cache, automatic 30-minute circuit breaker on rate limits) that hides matched accounts locally and submits them for independent server-side verification (with whitelist protection) into the shared blocklist; manual AI comment reports carrying the official tag also fast-pass with zero LLM cost.
+  - **Three-tier AI script score colors**: Updated watch-page and feed-card AI script score badges to gray (0–59), yellow (60–79), and pink (80–100) for clearer visual hierarchy.
+  - **Strict per-feature toggle enforcement**: Tightened toggle guards across both content scripts and background request handlers so disabling any module immediately halts its network requests, scanning, and processing.
 - **v2.0.2**
   - **Multi-source primary/backup backends & `/health` checks**: Configure, reorder, and test multiple primary and backup shared backends in settings (official default: primary TXY + backup Cloudflare). Reads fall back in order, uploads fan out to all configured nodes in parallel, and connectivity checks use standard `GET /health`.
   - **Three-category comment marking & shared whitelist protection**: Split Bilibili's native comment menu into AI comment, ad-spam account, and scam/lure account actions with instant local hiding and asynchronous server-side review; whitelisted accounts (video uploader, LV6, or >100 followers) are protected from entering the shared blocklist.

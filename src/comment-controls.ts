@@ -3,9 +3,14 @@ import { BilibiliService } from './services/bilibili';
 import { CloudCacheService } from './services/cloud-cache';
 import {
   COMMENT_IDENTITY_EVENT, COMMENT_IDENTITY_REQUEST, COMMENT_INDEX_EVENT, COMMENT_MENU_CLOSE_EVENT, COMMENT_RULES_EVENT,
-  CommentBlockCategory, CommentIdentity, CommentWhitelistReason, commentId,
+  CommentBlockCategory, CommentIdentity, CommentWhitelistReason, commentId, commentLevel,
 } from './utils/comment-replies';
 import { loadFeatureFlags } from './utils/feature-flags';
+import {
+  OFFICIAL_SCAN_STORAGE_KEY,
+  OfficialAiScanner,
+  type OfficialScanStoreState,
+} from './utils/official-ai-scanner';
 import { isPageHydrated, whenPageHydrated } from './utils/page-hydration';
 
 const COMMENT_MENU_ACTIONS: ReadonlyArray<{ category: CommentBlockCategory; label: string; shortLabel: string }> = [
@@ -53,6 +58,31 @@ const status = document.createElement('div');
 status.style.cssText = 'color:var(--text2,#61666d);font-size:12px;';
 status.setAttribute('role', 'status');
 
+/** 低频巡检评论区低等级账号的 B 站官方 AI 标识，严格由 AI 评论屏蔽开关驱动。 */
+const officialScanner = new OfficialAiScanner({
+  checkAccount: (uid) => BilibiliService.checkOfficialAiAccount(uid),
+  isBlocked: (uid) => local.has(uid) || shared.has(uid),
+  isPageVisible: () => !document.hidden,
+  loadState: async () => {
+    const data = await chrome.storage.local.get(OFFICIAL_SCAN_STORAGE_KEY);
+    return (data[OFFICIAL_SCAN_STORAGE_KEY] ?? { entries: {}, cooldownUntil: 0 }) as OfficialScanStoreState;
+  },
+  saveState: async (state) => {
+    await chrome.storage.local.set({ [OFFICIAL_SCAN_STORAGE_KEY]: state });
+  },
+  onDetected: (uid) => {
+    if (!enabled || local.has(uid) || shared.has(uid)) return;
+    local.add(uid);
+    publishRules();
+    void chrome.storage.local.set({ [LOCAL_PREFIX + uid]: true }).catch(error => {
+      console.warn('【VideoAIGuard】官方 AI 账号本地屏蔽保存失败', error);
+    });
+    void CloudCacheService.reportOfficialAiAccount(uid).catch(error => {
+      console.warn('【VideoAIGuard】官方 AI 账号上报共享失败', error);
+    });
+  },
+});
+
 /** 同步页面脚本所需的名单和开关，云端请求始终从扩展环境发出。 */
 function publishRules(): void {
   document.dispatchEvent(new CustomEvent(COMMENT_RULES_EVENT, {
@@ -74,6 +104,7 @@ function updateRoute(): void {
   if (location.pathname === videoPath) return;
   videoPath = location.pathname;
   authors.clear();
+  officialScanner.resetPage();
   setStatus('');
 }
 
@@ -85,14 +116,23 @@ function findCommentArea(): HTMLElement | null {
 document.addEventListener(COMMENT_INDEX_EVENT, event => {
   if (!enabled) return;
   updateRoute();
-  const { aid, authors: entries } = JSON.parse((event as CustomEvent<string>).detail) as {
-    aid: string; authors: Array<[string, string]>;
+  const { aid, authors: entries, levels } = JSON.parse((event as CustomEvent<string>).detail) as {
+    aid: string; authors: Array<[string, string]>; levels?: Array<[string, number]>;
   };
   if (!commentId(aid) || !Array.isArray(entries)) return;
   let index = authors.get(aid);
   if (!index) authors.set(aid, index = new Map());
   for (const [replyId, uid] of entries) {
     if (commentId(replyId) && commentId(uid)) index.set(replyId, uid);
+  }
+  if (Array.isArray(levels)) {
+    for (const [uid, level] of levels) {
+      const normalizedUid = commentId(uid);
+      const normalizedLevel = commentLevel(level);
+      if (normalizedUid && normalizedLevel !== undefined) {
+        officialScanner.enqueue(normalizedUid, normalizedLevel);
+      }
+    }
   }
   scheduleScan();
 });
@@ -241,8 +281,10 @@ function scan(): void {
     for (const element of Array.from(node.children)) {
       if (element === status || !(element instanceof HTMLElement)) continue;
       if (element.matches(ROW)) {
-        const { uid, replyId } = identify(element);
-        updateRow(element, uid ?? (replyId ? index?.get(replyId) : undefined));
+        const { uid, replyId, level } = identify(element);
+        const resolvedUid = uid ?? (replyId ? index?.get(replyId) : undefined);
+        updateRow(element, resolvedUid);
+        if (resolvedUid && level !== undefined) officialScanner.enqueue(resolvedUid, level);
       }
       if (element.shadowRoot && element.localName.startsWith('bili-comment')) {
         if (!observed.has(element.shadowRoot)) {
@@ -319,9 +361,11 @@ async function submit(row: HTMLElement, category: CommentBlockCategory): Promise
       setStatus(`已在本机屏蔽（${label}）。${whitelistNotice(result.whitelistReason)}`);
       return;
     }
-    setStatus(result?.shared === true ? `已在本机屏蔽（${label}），并加入共享名单。`
-      : result?.shared === false ? `已在本机屏蔽（${label}）。复核未达到共享标准。`
-        : `已在本机屏蔽（${label}）。暂时无法完成共享复核。`);
+    setStatus(result?.reason === 'bili_official'
+      ? `已在本机屏蔽（${label}），命中 B 站官方 AI 标记并加入共享名单。`
+      : result?.shared === true ? `已在本机屏蔽（${label}），并加入共享名单。`
+        : result?.shared === false ? `已在本机屏蔽（${label}）。复核未达到共享标准。`
+          : `已在本机屏蔽（${label}）。暂时无法完成共享复核。`);
   } catch (error) {
     console.warn('【VideoAIGuard】评论标注失败', error);
     if (location.pathname === path) setStatus('无法识别评论作者');
@@ -334,6 +378,7 @@ async function submit(row: HTMLElement, category: CommentBlockCategory): Promise
 void (async () => {
   const stored = await chrome.storage.local.get(null);
   enabled = (await loadFeatureFlags()).enableAiCommentBlocking;
+  officialScanner.setEnabled(enabled);
   local = new Set(Object.keys(stored).filter(key => key.startsWith(LOCAL_PREFIX) && stored[key] === true)
     .map(key => key.slice(LOCAL_PREFIX.length)));
   shared = new Set(Array.isArray(stored[SHARED_KEY]) ? stored[SHARED_KEY] : []);
@@ -344,6 +389,7 @@ void (async () => {
       void loadFeatureFlags().then((flags) => {
         const changed = enabled !== flags.enableAiCommentBlocking;
         enabled = flags.enableAiCommentBlocking;
+        officialScanner.setEnabled(enabled);
         if (enabled) void syncShared();
         if (changed) publishRules();
       });
@@ -370,6 +416,7 @@ void (async () => {
     if (enabled && !document.hidden) void syncShared();
   }, SHARED_SYNC_MS);
   document.addEventListener('visibilitychange', () => {
+    officialScanner.handleVisibilityChange();
     if (enabled && !document.hidden) void syncShared();
   });
   publishRules();

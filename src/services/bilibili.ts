@@ -1,5 +1,17 @@
 import { WbiUtils } from '../utils/wbi';
 import { readReplyIdentity, type CommentIdentity } from '../utils/comment-replies';
+import type { OfficialAiCheckOutcome } from '../utils/official-ai-scanner';
+
+const BILIBILI_OFFICIAL_AI_NOTICE_ID = 78;
+const SPACE_DM_PARAMS = {
+  token: '',
+  platform: 'web',
+  web_location: '1550101',
+  dm_img_list: '[]',
+  dm_img_str: 'V2ViR0wgMS4wIChPcGVuR0wgRVMgMi4wIENocm9taXVtKQ',
+  dm_cover_img_str: 'QU5HTEUgKEFwcGxlLCBBTkdMRSBNZXRhbCBSZW5kZXJlcjogQXBwbGUgTTEsIFVuc3BlY2lmaWVkIFZlcnNpb24pR29vZ2xlIEluYy4gKEFwcGxl',
+  dm_img_inter: '{"ds":[],"wh":[3557,1996,42],"of":[0,0,0]}',
+};
 
 export interface VideoPart {
   bvid: string;
@@ -140,6 +152,44 @@ export class BilibiliService {
       uid: data.mid.toString(),
       name: data.name
     };
+  }
+
+  /**
+   * 低频查询 B 站空间接口，检查目标 UID 是否带有官方「疑为 AI 账号」提示（sys_notice.id === 78）。
+   * 遇 -352 / -799 / -412 或 HTTP 412 / 429 返回 rate_limited，交由调用方立即熔断暂停。
+   */
+  public static async checkOfficialAiAccount(uid: string): Promise<OfficialAiCheckOutcome> {
+    try {
+      const signedParams = await WbiUtils.encWbi({ mid: uid, ...SPACE_DM_PARAMS });
+      const query = new URLSearchParams(
+        Object.entries(signedParams).map(([key, value]) => [key, String(value)]),
+      ).toString();
+      const response = await fetch(`https://api.bilibili.com/x/space/wbi/acc/info?${query}`, {
+        method: 'GET',
+        credentials: 'include',
+        signal: AbortSignal.timeout(6_000),
+      });
+      if (response.status === 412 || response.status === 429) return 'rate_limited';
+      if (!response.ok) return 'error';
+      const payload = await response.json().catch(() => null) as {
+        code?: number;
+        data?: {
+          level?: number;
+          sys_notice?: { id?: number; content?: string } | null;
+        };
+      } | null;
+      if (!payload || typeof payload.code !== 'number') return 'error';
+      if (payload.code === -352 || payload.code === -799 || payload.code === -412) return 'rate_limited';
+      if (payload.code !== 0 || !payload.data) return 'error';
+      // 满级用户受白名单保护，即使带有提示也不触发自动屏蔽
+      if (typeof payload.data.level === 'number' && payload.data.level >= 6) return 'normal';
+      const notice = payload.data.sys_notice;
+      const isAi = notice?.id === BILIBILI_OFFICIAL_AI_NOTICE_ID
+        || (typeof notice?.content === 'string' && notice.content.includes('AI账号'));
+      return isAi ? 'ai' : 'normal';
+    } catch {
+      return 'error';
+    }
   }
 
   /**

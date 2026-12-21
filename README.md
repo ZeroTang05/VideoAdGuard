@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-v2.0.2-blue" />
+  <img alt="version" src="https://img.shields.io/badge/version-v2.0.3-blue" />
   <img alt="license" src="https://img.shields.io/badge/license-GPL--2.0-green" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white" />
   <img alt="Bilibili" src="https://img.shields.io/badge/platform-Bilibili-fb7299" />
@@ -112,6 +112,10 @@
 
 ## 最近更新
 
+- **v2.0.3**
+  - **B 站官方 AI 账号标识联动与低频自动巡检**：支持识别 B 站空间官方「疑为 AI 账号」标记（`sys_notice.id === 78`）；前端在开启 AI 评论屏蔽时采用极保守防风控策略（仅查 LV0～LV3、单并发 4 秒间隔、单页最多 6 个、7 天本地缓存、遇限流立即熔断 30 分钟）低频巡检评论区，命中后本机即时屏蔽并交由后端独立复核（沿用白名单硬保护）写入共享池；手动举报 AI 评论命中官方标识时走零成本直通通道。
+  - **AI 文案评分三档配色优化**：将播放页与首页卡片 AI 感评分调整为 0～59 分灰色（低干扰）、60～79 分黄色（可能为 AI）、80～100 分粉色（高概率 AI）。
+  - **全量功能开关严格绑定**：扩展后台与前端页面统一收紧各检测与屏蔽模块的开关校验，关闭对应开关即立即停止请求、巡检与处理，并在途结果自动丢弃。
 - **v2.0.2**
   - **多源主备共享后端与 `/health` 探活**：支持在设置页添加、切换与测试多个主用/备用共享后端（官方默认主用 TXY + 备用 Cloudflare），读取按主备顺序回退，上传并行同步至全部节点，前后端统一使用标准 `GET /health` 探活。
   - **三分类评论标记与共享白名单保护**：B 站评论原生菜单拆分为「标记 AI 评论」「标记广告号」「标记诈骗引流」三项，点击后零延迟本机屏蔽，后台异步提交对应分类复核；后端自动豁免视频 UP 主、LV6 满级用户及粉丝数超过 100 的账号进入共享屏蔽池。
