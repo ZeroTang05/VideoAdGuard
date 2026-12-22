@@ -156,20 +156,8 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
     host.appendChild(style);
   }
 
-  function showToast(text: string): void {
-    if (platform === 'douyin') return;
-    ensureStyles();
-    if (!document.body) return;
-    if (toastTimer !== null) {
-      window.clearTimeout(toastTimer);
-      toastTimer = null;
-    }
-    toast.textContent = text;
-    if (!toast.isConnected) document.body.appendChild(toast);
-    toastTimer = window.setTimeout(() => {
-      toast.remove();
-      toastTimer = null;
-    }, 2500);
+  function showToast(_text: string): void {
+    // 抖音与小红书端点击标记后静默隐藏，不弹出右下角提示窗
   }
 
   /** 将当前开关与合并后的黑名单同步到主世界脚本，并安排一次 DOM 扫描。 */

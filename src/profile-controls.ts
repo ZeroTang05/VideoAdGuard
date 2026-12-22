@@ -286,7 +286,7 @@ function initProfileControls(): void {
   }
 
   function showToast(text: string): void {
-    if (location.hostname.endsWith('douyin.com')) return;
+    if (location.hostname.endsWith('douyin.com') || location.hostname.endsWith('xiaohongshu.com')) return;
     ensureStyles();
     if (!document.body) return;
     if (toastTimer !== null) {
