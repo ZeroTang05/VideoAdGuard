@@ -33,6 +33,7 @@ const LOCAL_PREFIX = 'aiCommentBlocked:';
 const SHARED_KEY = 'aiCommentReviewedSharedUids';
 const SHARED_SYNC_MS = 120_000;
 const HIDDEN = 'data-vag-ai-comment-hidden';
+const MENU_ITEM_ATTR = 'data-vag-comment-menu-item';
 const NATIVE_ROW = 'bili-comment-renderer,bili-comment-reply-renderer';
 const ROW = `${NATIVE_ROW},.root-reply-container,.sub-reply-item,.bb-comment .list-item,.bb-comment .reply-item`;
 const MENU_BUTTON_STYLE = 'display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:inherit;cursor:inherit;';
@@ -45,10 +46,12 @@ let local = new Set<string>();
 let shared = new Set<string>();
 let lastSharedSync = 0;
 const authors = new Map<string, Map<string, string>>();
+const upperMids = new Map<string, string>();
 const menuItems = new Map<HTMLElement, HTMLLIElement[]>();
 const resolvingAuthors = new WeakSet<HTMLElement>();
 const hidden = new Set<HTMLElement>();
 const styled = new WeakSet<Document | ShadowRoot>();
+const menuStyled = new WeakSet<ShadowRoot>();
 const observed = new Set<ShadowRoot>();
 const observer = new MutationObserver(scheduleScan);
 const pageObserver = new MutationObserver(() => {
@@ -104,6 +107,7 @@ function updateRoute(): void {
   if (location.pathname === videoPath) return;
   videoPath = location.pathname;
   authors.clear();
+  upperMids.clear();
   officialScanner.resetPage();
   setStatus('');
 }
@@ -116,10 +120,12 @@ function findCommentArea(): HTMLElement | null {
 document.addEventListener(COMMENT_INDEX_EVENT, event => {
   if (!enabled) return;
   updateRoute();
-  const { aid, authors: entries, levels } = JSON.parse((event as CustomEvent<string>).detail) as {
-    aid: string; authors: Array<[string, string]>; levels?: Array<[string, number]>;
+  const { aid, authors: entries, levels, upperMid } = JSON.parse((event as CustomEvent<string>).detail) as {
+    aid: string; authors: Array<[string, string]>; levels?: Array<[string, number]>; upperMid?: string;
   };
   if (!commentId(aid) || !Array.isArray(entries)) return;
+  const normalizedUpperMid = commentId(upperMid);
+  if (normalizedUpperMid) upperMids.set(aid, normalizedUpperMid);
   let index = authors.get(aid);
   if (!index) authors.set(aid, index = new Map());
   for (const [replyId, uid] of entries) {
@@ -155,7 +161,19 @@ function identify(row: HTMLElement, includeText = false): CommentIdentity {
     ?? commentId(href?.match(/^(?:https?:)?\/\/space\.bilibili\.com\/([1-9]\d*)(?:[/?#]|$)/)?.[1]);
   const replyId = commentId(row.getAttribute('data-rpid') ?? row.getAttribute('data-id')
     ?? root.querySelector('.root-reply-avatar[data-root-reply-id]')?.getAttribute('data-root-reply-id'));
-  if (!row.matches(NATIVE_ROW)) return { uid, replyId };
+  const domNickname = (link?.textContent ?? author?.textContent ?? '').trim().slice(0, 64) || undefined;
+  const domText = includeText
+    ? (root.querySelector('bili-rich-text')?.shadowRoot?.querySelector('#contents')?.textContent
+      ?? root.querySelector('.reply-content,.text,.text-con')?.textContent ?? '').trim() || undefined
+    : undefined;
+  if (!row.matches(NATIVE_ROW)) {
+    return {
+      uid,
+      replyId,
+      ...(domNickname ? { nickname: domNickname } : {}),
+      ...(domText ? { text: domText } : {}),
+    };
+  }
 
   let identity: CommentIdentity = {};
   const readIdentity = (event: Event) => {
@@ -171,9 +189,30 @@ function identify(row: HTMLElement, includeText = false): CommentIdentity {
     uid: commentId(identity.uid) ?? uid,
     replyId: commentId(identity.replyId) ?? replyId,
     rootId: commentId(identity.rootId),
+    nickname: identity.nickname ?? domNickname,
+    sign: includeText ? identity.sign : undefined,
     level: identity.level,
-    text: includeText ? identity.text : undefined,
+    isSeniorMember: includeText ? identity.isSeniorMember : undefined,
+    jumpUrls: includeText ? identity.jumpUrls : undefined,
+    hasPictures: includeText ? identity.hasPictures : undefined,
+    text: includeText ? (identity.text ?? domText) : undefined,
   };
+}
+
+/** 从拦截索引或视频页 UP 主链接识别当前视频作者 UID，供共享白名单防误伤使用。 */
+function detectVideoOwnerMid(aid?: string): string | undefined {
+  if (aid) {
+    const indexed = upperMids.get(aid);
+    if (indexed) return indexed;
+  }
+  const ownerLinks = document.querySelectorAll<HTMLAnchorElement>(
+    'a.up-name[href*="space.bilibili.com/"], .up-avatar-wrap a[href*="space.bilibili.com/"], .up-info-container a[href*="space.bilibili.com/"]',
+  );
+  for (const link of Array.from(ownerLinks)) {
+    const matched = commentId(link.getAttribute('href')?.match(/space\.bilibili\.com\/([1-9]\d*)(?:[/?#]|$)/)?.[1]);
+    if (matched) return matched;
+  }
+  return undefined;
 }
 
 function currentAid(): string | undefined {
@@ -216,7 +255,8 @@ function updateRow(row: HTMLElement, uid?: string): void {
 /** 主评论和楼中楼共用原生操作组件。菜单重新渲染后补上三分类标注项。 */
 function updateMenu(row: HTMLElement, blocked: boolean): void {
   const actions = row.shadowRoot?.querySelector('bili-comment-action-buttons-renderer');
-  const options = actions?.shadowRoot?.querySelector('bili-comment-menu')?.shadowRoot?.querySelector('#options');
+  const menuRoot = actions?.shadowRoot?.querySelector('bili-comment-menu')?.shadowRoot;
+  const options = menuRoot?.querySelector('#options');
   const previous = menuItems.get(row);
   if (!blocked && previous && previous.length === COMMENT_MENU_ACTIONS.length
       && previous.every(item => item.parentElement === options)) {
@@ -226,11 +266,19 @@ function updateMenu(row: HTMLElement, blocked: boolean): void {
     for (const item of previous) item.remove();
     menuItems.delete(row);
   }
-  if (blocked || !actions || !options) return;
+  if (blocked || !actions || !menuRoot || !options) return;
+
+  if (!menuStyled.has(menuRoot)) {
+    const style = document.createElement('style');
+    style.textContent = `[${MENU_ITEM_ATTR}]:hover,[${MENU_ITEM_ATTR}]:hover *{color:#ff6699!important}`;
+    menuRoot.append(style);
+    menuStyled.add(menuRoot);
+  }
 
   const created: HTMLLIElement[] = [];
   for (const action of COMMENT_MENU_ACTIONS) {
     const item = document.createElement('li');
+    item.setAttribute(MENU_ITEM_ATTR, action.category);
     const choice = document.createElement('button');
     choice.type = 'button';
     choice.textContent = action.label;
@@ -315,10 +363,17 @@ async function submit(row: HTMLElement, category: CommentBlockCategory): Promise
   const label = categoryShortLabel(category);
   setStatus('');
   try {
-    const { replyId, uid: directUid, rootId, text: directText } = identify(row, true);
+    const direct = identify(row, true);
+    const { replyId, rootId } = direct;
     let aid = currentAid() ?? path.match(/^\/video\/av([1-9]\d{0,19})(?:\/|$)/i)?.[1];
-    let uid = directUid ?? (aid && replyId ? authors.get(aid)?.get(replyId) : undefined);
-    let text = typeof directText === 'string' ? directText.trim() : undefined;
+    let uid = direct.uid ?? (aid && replyId ? authors.get(aid)?.get(replyId) : undefined);
+    let text = typeof direct.text === 'string' ? direct.text.trim() : undefined;
+    let nickname = direct.nickname;
+    let sign = direct.sign;
+    let level = direct.level;
+    let isSeniorMember = direct.isSeniorMember;
+    let jumpUrls = direct.jumpUrls;
+    let hasPictures = direct.hasPictures;
     const bvid = path.match(/^\/video\/(BV[0-9A-Za-z]{10})/i)?.[1];
     if (!uid && replyId) {
       aid ??= bvid ? commentId((await BilibiliService.getVideoInfo(bvid)).aid) : undefined;
@@ -326,6 +381,12 @@ async function submit(row: HTMLElement, category: CommentBlockCategory): Promise
         const details = await BilibiliService.getCommentDetails(aid, replyId, rootId);
         uid = details.uid;
         text = details.text?.trim();
+        nickname ??= details.nickname;
+        sign ??= details.sign;
+        level ??= details.level;
+        isSeniorMember ??= details.isSeniorMember;
+        jumpUrls ??= details.jumpUrls;
+        hasPictures ??= details.hasPictures;
       }
     }
     if (!enabled || location.pathname !== path) return;
@@ -344,7 +405,15 @@ async function submit(row: HTMLElement, category: CommentBlockCategory): Promise
       aid ??= bvid ? commentId((await BilibiliService.getVideoInfo(bvid)).aid) : undefined;
       if (aid && replyId && !text) {
         const details = await BilibiliService.getCommentDetails(aid, replyId, rootId);
-        if (uid === details.uid) text = details.text?.trim();
+        if (uid === details.uid) {
+          text = details.text?.trim();
+          nickname ??= details.nickname;
+          sign ??= details.sign;
+          level ??= details.level;
+          isSeniorMember ??= details.isSeniorMember;
+          jumpUrls ??= details.jumpUrls;
+          hasPictures ??= details.hasPictures;
+        }
       }
     } catch (error) {
       console.warn('【VideoAIGuard】无法获取举报评论原文', error);
@@ -354,8 +423,27 @@ async function submit(row: HTMLElement, category: CommentBlockCategory): Promise
       setStatus(`已在本机屏蔽（${label}）。缺少评论原文或编号，无法提交复核。`);
       return;
     }
+    const ownerMid = detectVideoOwnerMid(aid);
+    const isVideoOwner = Boolean(ownerMid && ownerMid === uid);
+    const follower = await BilibiliService.getUserFollowerCount(uid);
+    if (!enabled || location.pathname !== path) return;
     setStatus(`已在本机屏蔽（${label}），正在异步复核共享举报。`);
-    const result = await CloudCacheService.reportAiComment({ aid, replyId, uid, text, rootId, category });
+    const result = await CloudCacheService.reportAiComment({
+      aid,
+      replyId,
+      uid,
+      text,
+      rootId,
+      category,
+      ...(nickname ? { nickname } : {}),
+      ...(sign ? { sign } : {}),
+      ...(level !== undefined ? { level } : {}),
+      ...(isSeniorMember ? { isSeniorMember } : {}),
+      ...(follower !== undefined ? { follower } : {}),
+      ...(isVideoOwner ? { isVideoOwner } : {}),
+      ...(jumpUrls?.length ? { jumpUrls } : {}),
+      ...(hasPictures ? { hasPictures } : {}),
+    });
     if (!enabled || location.pathname !== path) return;
     if (result?.reason === 'whitelisted' && result.whitelistReason) {
       setStatus(`已在本机屏蔽（${label}）。${whitelistNotice(result.whitelistReason)}`);

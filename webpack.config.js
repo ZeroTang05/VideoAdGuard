@@ -14,6 +14,9 @@ const createConfig = (browser) => ({
     background: './src/background.ts',
     'comment-page': './src/comment-page.ts',
     'comment-controls': './src/comment-controls.ts',
+    'social-comment-page': './src/social-comment-page.ts',
+    'social-comment-controls': './src/social-comment-controls.ts',
+    'profile-controls': './src/profile-controls.ts',
   },
   module: {
     rules: [

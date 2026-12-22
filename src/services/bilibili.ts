@@ -97,6 +97,18 @@ export class BilibiliService {
     throw new Error('评论详情缺少匹配的作者 UID');
   }
 
+  /** 客户端举报评论时轻量化获取作者粉丝数（用于共享白名单防误伤）。 */
+  public static async getUserFollowerCount(uid: string): Promise<number | undefined> {
+    try {
+      const data = await this.fetchWithCookie('https://api.bilibili.com/x/relation/stat', { vmid: uid });
+      return typeof data?.follower === 'number' && Number.isSafeInteger(data.follower) && data.follower >= 0
+        ? data.follower
+        : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
   public static async getTopComments(bvid: string) {
     console.log('【VideoAIGuard】[BilibiliService] Getting top comments');
     try {
