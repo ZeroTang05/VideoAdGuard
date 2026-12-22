@@ -4,12 +4,16 @@
     "description": "扩展名称"
   },
   "extensionDescription": {
-    "message": "用 AI 守护你的 B 站浏览体验：智能分析视频文案与评论内容，帮你快速筛出好内容、保持评论区清爽。",
+    "message": "用 AI 守护你的浏览体验：B 站视频 AI 文案检测，以及覆盖 B 站/抖音/小红书的十万级本地外部黑名单与社区共享评论屏蔽。",
     "description": "扩展描述"
   },
   "settingsTitle": {
-    "message": "B站视频检测设置",
+    "message": "VideoAIGuard 设置",
     "description": "设置页面标题"
+  },
+  "openOptionsPage": {
+    "message": "高级设置",
+    "description": "打开独立设置页按钮"
   },
   "enableAdDetection": {
     "message": "开启广告检测",
@@ -140,8 +144,20 @@
     "description": "注册链接文本"
   },
   "currentNotOnBilibili": {
-    "message": "当前不在哔哩哔哩视频页面",
-    "description": "不在B站页面时的提示信息"
+    "message": "当前不在支持的视频或评论页面",
+    "description": "不在支持页面时的提示信息"
+  },
+  "currentOnDouyin": {
+    "message": "当前在抖音页面：评论与主页屏蔽已生效",
+    "description": "当前标签页为抖音页面提示"
+  },
+  "currentOnXiaohongshu": {
+    "message": "当前在小红书页面：评论与主页屏蔽已生效",
+    "description": "当前标签页为小红书页面提示"
+  },
+  "currentOnBilibiliSpace": {
+    "message": "当前在 B 站用户主页：主页屏蔽已生效",
+    "description": "当前标签页为 B 站个人主页提示"
   },
   "extensionNotLoaded": {
     "message": "插件未完全加载，请等待或刷新",

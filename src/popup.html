@@ -4,7 +4,10 @@
   <meta charset="UTF-8">
 </head>
 <body>
-  <h3 data-i18n="settingsTitle">B站视频检测设置</h3>
+  <div class="popup-header">
+    <h3 data-i18n="settingsTitle">VideoAIGuard 设置</h3>
+    <button type="button" id="openOptionsBtn" class="open-options-btn" data-i18n="openOptionsPage">高级设置</button>
+  </div>
 
   <div class="card checkbox-card">
     <div class="form-group enable-ad-detection-field">
@@ -114,26 +117,6 @@
     </div>
   </div>
 
-  <div class="card cloud-backend-card">
-    <div class="form-group cloud-backend-field">
-      <label for="cloudCacheOrigin">
-        <span data-i18n="cloudBackendLabel">共享后端</span>
-        <span class="info-icon" role="button" tabindex="0" aria-expanded="false" data-i18n-title="cloudBackendTooltip" title="读取优先访问主用节点，未命中或失败时依次回退备用节点；上传默认同步至全部已配置节点。"><span class="info-icon-inner">i</span></span>
-      </label>
-      <div class="api-url-container cloud-backend-container">
-        <input type="text" id="cloudCacheOrigin" data-i18n-placeholder="cloudBackendPlaceholder" placeholder="输入后端地址，如 https://vag-api.example.com">
-        <button type="button" class="dropdown-toggle" id="cloudBackendDropdown">▼</button>
-        <div class="dropdown-menu" id="cloudBackendDropdownMenu"></div>
-      </div>
-    </div>
-    <div class="cloud-backend-actions">
-      <button type="button" id="addPrimaryCloudBackend" data-i18n="cloudBackendAddPrimary">添加为主用</button>
-      <button type="button" id="addBackupCloudBackend" class="secondary-btn" data-i18n="cloudBackendAddBackup">添加为备用</button>
-      <button type="button" id="resetCloudBackend" class="secondary-btn" data-i18n="cloudBackendReset">恢复默认</button>
-    </div>
-    <div class="cloud-backend-list" id="cloudBackendList"></div>
-  </div>
-
   <style>
     :root {
       --bg-body: #f4f4f4;
@@ -197,6 +180,45 @@
       background-color: var(--bg-body);
       color: var(--text-primary);
       overflow: auto;
+    }
+
+    .popup-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 4px 4px 10px;
+    }
+    .popup-header h3 {
+      margin: 0;
+      font-size: 15px;
+      white-space: nowrap;
+      text-align: left;
+      flex: 1 1 auto;
+    }
+    .open-options-btn {
+      width: auto !important;
+      flex: 0 0 auto;
+      margin: 0 !important;
+      height: 26px;
+      padding: 0 10px;
+      border: 1px solid var(--border-input);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 24px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .open-options-btn:hover {
+      border-color: var(--bg-btn);
+      background: var(--bg-card);
+      color: var(--bg-btn);
     }
 
     ::-webkit-scrollbar {

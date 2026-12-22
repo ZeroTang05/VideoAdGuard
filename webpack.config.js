@@ -11,6 +11,7 @@ const createConfig = (browser) => ({
   entry: {
     content: './src/content.ts',
     popup: './src/popup.ts',
+    options: './src/options.ts',
     background: './src/background.ts',
     'comment-page': './src/comment-page.ts',
     'comment-controls': './src/comment-controls.ts',
@@ -38,6 +39,7 @@ const createConfig = (browser) => ({
     new CopyWebpackPlugin({
       patterns: [
         { from: 'src/popup.html', to: 'popup.html' },
+        { from: 'src/options.html', to: 'options.html' },
         { from: '_locales', to: '_locales' },
         { from: 'icons', to: 'icons' },
         { from: `manifests/manifest-${browser}.json`, to: 'manifest.json' }
