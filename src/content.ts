@@ -173,6 +173,8 @@ class AdDetector {
   private static adMarkerLayer: HTMLElement | null = null; // 添加标记层引用
   private static skipNotificationElement: HTMLElement | null = null; // 跳过提示元素引用
   private static buttonContainer: HTMLElement | null = null;
+  // 同一分 P 内重建播放器时保留收起状态，切换视频或分 P 时由 clear() 重置。
+  private static buttonsCollapsed = false;
   private static skipNotificationTimeout: number | null = null; // 跳过提示的延时器
 
   /** 公开获取当前广告时间段（供消息处理器外部访问） */
@@ -220,6 +222,7 @@ class AdDetector {
   public static clear(leftVideoPage = false) {
     this.activeRun = null;
     this.playerControls = null;
+    this.buttonsCollapsed = false;
     if (leftVideoPage) this.renderedMedia = null;
     // 重置所有静态变量
     this.adDetectionResult = null;
@@ -978,71 +981,73 @@ class AdDetector {
       z-index: 10000;
     `;
 
-    // 创建跳过按钮
+    // 三个按钮共用悬停、键盘焦点和按压动效。容器空白处的点击交给播放器处理。
+    const styles = document.createElement('style');
+    styles.textContent = `
+      .button-container10032 { pointer-events: none; }
+      .button-container10032 > button {
+        pointer-events: auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        height: 32px;
+        padding: 0 12px;
+        border: 2px solid rgba(255,255,255,.3);
+        border-radius: 6px;
+        background: rgba(0,0,0,.8);
+        color: rgba(255,255,255,.7);
+        font-size: 12px;
+        font-weight: bold;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background-color .2s ease, border-color .2s ease, color .2s ease,
+                    opacity .2s ease, transform .2s ease, visibility .2s ease;
+      }
+      .button-container10032 > .skip-ad-button10032 {
+        color: white;
+        font-size: 13px;
+        box-shadow: 0 2px 8px rgba(0,0,0,.3);
+      }
+      .button-container10032 > .toggle-ad-buttons10032 {
+        width: 32px;
+        padding: 0;
+        font-size: 20px;
+      }
+      .button-container10032 > button:is(:hover, :focus-visible) {
+        background: rgba(255,255,255,.2);
+        border-color: rgba(255,255,255,.6);
+        color: white;
+      }
+      .button-container10032 > .feedback-button10032:is(:hover, :focus-visible) {
+        background: rgba(255,100,100,.8);
+      }
+      .button-container10032 > button:active { transform: scale(.95); }
+      .button-container10032 > button[inert] {
+        pointer-events: none;
+        visibility: hidden;
+        opacity: 0;
+        transform: translateX(6px);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .button-container10032 > button { transition: none; transform: none !important; }
+      }
+    `;
+    buttonContainer.appendChild(styles);
+
+    // 创建手动跳过按钮，检测到广告时才挂载。
     const skipButton = document.createElement('button');
+    skipButton.type = 'button';
     skipButton.className = 'skip-ad-button10032';
     skipButton.textContent = '跳过广告';
-    skipButton.style.cssText = `
-      background: rgba(0, 0, 0, 0.8);
-      color: white;
-      padding: 0 12px;
-      border-radius: 6px;
-      font-size: 13px;
-      font-weight: bold;
-      border: 2px solid rgba(255, 255, 255, 0.3);
-      cursor: pointer;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-      white-space: nowrap;
-      height: 32px;
-      line-height: 32px;
-    `;
 
-    // 添加悬停效果
-    skipButton.addEventListener('mouseenter', () => {
-      skipButton.style.background = 'rgba(255, 255, 255, 0.2)';
-      skipButton.style.borderColor = 'rgba(255, 255, 255, 0.6)';
-    });
-
-    skipButton.addEventListener('mouseleave', () => {
-      skipButton.style.background = 'rgba(0, 0, 0, 0.8)';
-      skipButton.style.borderColor = 'rgba(255, 255, 255, 0.3)';
-    });
-
-    // 创建反馈按钮（与跳过按钮样式一致，正方形）
+    // 反馈按钮默认报告检测不准，用户调整过广告区间后则提交修正结果。
     const feedbackButton = document.createElement('button');
+    feedbackButton.type = 'button';
     feedbackButton.className = 'feedback-button10032';
     feedbackButton.title = '点击反馈此检测结果不准确';
-    feedbackButton.innerHTML = '&#x2717;'; // ✗ 符号
-    feedbackButton.style.cssText = `
-      background: rgba(0, 0, 0, 0.8);
-      color: rgba(255, 255, 255, 0.7);
-      width: 32px;
-      height: 32px;
-      border-radius: 6px;
-      border: 2px solid rgba(255, 255, 255, 0.3);
-      cursor: pointer;
-      font-size: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.2s ease;
-    `;
-
+    feedbackButton.textContent = '反馈';
     let showingFeedback = false;
-    feedbackButton.addEventListener('mouseenter', () => {
-      if (showingFeedback) return;
-      feedbackButton.style.background = 'rgba(255, 100, 100, 0.8)';
-      feedbackButton.style.color = 'white';
-      feedbackButton.style.borderColor = 'rgba(255, 255, 255, 0.6)';
-    });
-
-    feedbackButton.addEventListener('mouseleave', () => {
-      if (showingFeedback) return;
-      feedbackButton.style.background = 'rgba(0, 0, 0, 0.8)';
-      feedbackButton.style.color = 'rgba(255, 255, 255, 0.7)';
-      feedbackButton.style.borderColor = 'rgba(255, 255, 255, 0.3)';
-    });
-
     feedbackButton.addEventListener('click', () => {
       if (signal.aborted || showingFeedback) return;
       const isUserModified = this.userModifiedSegments;
@@ -1051,16 +1056,10 @@ class AdDetector {
       feedbackButton.style.background = 'rgba(100, 200, 100, 0.9)';
       feedbackButton.style.color = 'white';
       feedbackButton.style.borderColor = 'rgba(255, 255, 255, 0.8)';
-      feedbackButton.style.width = 'auto';
-      feedbackButton.style.padding = '0 12px';
       setTimeout(() => {
         showingFeedback = false;
-        feedbackButton.textContent = '✗';
-        feedbackButton.style.background = 'rgba(0, 0, 0, 0.8)';
-        feedbackButton.style.color = 'rgba(255, 255, 255, 0.7)';
-        feedbackButton.style.borderColor = 'rgba(255, 255, 255, 0.3)';
-        feedbackButton.style.width = '32px';
-        feedbackButton.style.padding = '0';
+        feedbackButton.textContent = '反馈';
+        feedbackButton.removeAttribute('style');
       }, 2000);
 
       void this.saveAdFeedback(part, this.adTimeRanges, isUserModified).catch(error => {
@@ -1068,15 +1067,36 @@ class AdDetector {
       });
     });
 
-    // 按顺序添加按钮（跳过按钮在左，反馈按钮在右）
+    // 收起时保留切换按钮，方便用户原地展开。广告标记和自动跳过监听器继续生效。
+    const toggleButton = document.createElement('button');
+    toggleButton.type = 'button';
+    toggleButton.className = 'toggle-ad-buttons10032';
+
+    const updateButtons = () => {
+      const collapsed = this.buttonsCollapsed;
+      // inert 立即禁用点击和键盘聚焦，同时让 CSS 完成淡出动画并保留布局占位。
+      skipButton.inert = feedbackButton.inert = collapsed;
+      toggleButton.textContent = collapsed ? '⋯' : '×';
+      toggleButton.title = collapsed ? '展开广告控制按钮' : '收起广告控制按钮（保留广告标记和自动跳过设置）';
+      toggleButton.setAttribute('aria-label', toggleButton.title);
+      toggleButton.setAttribute('aria-expanded', String(!collapsed));
+    };
+    toggleButton.addEventListener('click', event => {
+      event.stopPropagation();
+      if (signal.aborted || this.buttonContainer !== buttonContainer) return;
+      this.buttonsCollapsed = !this.buttonsCollapsed;
+      updateButtons();
+    });
+    updateButtons();
+    // 从左到右依次为跳过、反馈、收起/展开。未检测到广告时仍可反馈漏检。
     if (hasAd) {
       buttonContainer.appendChild(skipButton);
     }
-    buttonContainer.appendChild(feedbackButton);
+    buttonContainer.append(feedbackButton, toggleButton);
     controlBar.appendChild(buttonContainer);
     this.buttonContainer = buttonContainer;
 
-    // 点击跳过按钮
+    // 手动跳过允许提前 10 秒触发，自动跳过则要等到进入广告区间。
     if (hasAd) {
       skipButton.addEventListener('click', () => {
         const currentTime = videoElement.currentTime;
