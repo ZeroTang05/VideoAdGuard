@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-v2.0.3-blue" />
+  <img alt="version" src="https://img.shields.io/badge/version-v2.0.4-blue" />
   <img alt="license" src="https://img.shields.io/badge/license-GPL--2.0-green" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white" />
   <img alt="Bilibili" src="https://img.shields.io/badge/Bilibili-支持-fb7299" />
@@ -131,6 +131,11 @@ flowchart LR
 
 ## 最近更新
 
+- **v2.0.4**
+  - **三平台评论与个人主页治理**：完整支持 B 站、抖音与小红书网页端评论区及个人主页右上角原生菜单的三分类标记（AI 评论/账号、广告号、诈骗引流），点击后本机零延迟隐藏；支持客户端直报页面元信息，并修复抖音评论首屏索引竞态与推荐流作品 ID 提取问题。
+  - **独立高级设置页与十万级外部黑名单**：新增扩展独立设置页，提供三平台十万级本机外部黑名单管理（搜索、添加、单条解封、JSON 导入导出备份）、UP 主白名单管理、多源主备共享节点配置与社区众包指南。
+  - **精细化功能偏好与封面角标修复**：高级设置页新增封面角标独立开关、B 站/抖音/小红书分平台评论屏蔽开关、社区共享屏蔽池（上传与下载）总开关、B 站官方 AI 后台巡检开关与调试日志开关；修复 B 站默认动态页与 BewlyBewly 动态页封面角标定位（#53）。
+  - **品牌与开源文档同步**：全面迁移至 `VideoAIGuard` GitHub 组织，更新官网、使用教程、隐私政策与多平台 README。
 - **v2.0.3**
   - **B 站官方 AI 账号标识联动与低频自动巡检**：支持识别 B 站空间官方「疑为 AI 账号」标记（`sys_notice.id === 78`）；前端在开启 AI 评论屏蔽时采用极保守防风控策略（仅查 LV0～LV3、单并发 4 秒间隔、单页最多 6 个、7 天本地缓存、遇限流立即熔断 30 分钟）低频巡检评论区，命中后本机即时屏蔽并交由后端独立复核（沿用白名单硬保护）写入共享池；手动举报 AI 评论命中官方标识时走零成本直通通道。
   - **AI 文案评分三档配色优化**：将播放页与首页卡片 AI 感评分调整为 0～59 分灰色（低干扰）、60～79 分黄色（可能为 AI）、80～100 分粉色（高概率 AI）。

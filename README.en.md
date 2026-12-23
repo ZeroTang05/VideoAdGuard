@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-v2.0.3-blue" />
+  <img alt="version" src="https://img.shields.io/badge/version-v2.0.4-blue" />
   <img alt="license" src="https://img.shields.io/badge/license-GPL--2.0-green" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white" />
   <img alt="Bilibili" src="https://img.shields.io/badge/Bilibili-Full-fb7299" />
@@ -132,6 +132,11 @@ All feedback updates the page immediately and syncs in the background.
 
 ## Recent updates
 
+- **v2.0.4**
+  - **Cross-platform comment & profile governance**: Extended three-category marking (AI, ad-spam, scam/lure) to native comment and profile menus across Bilibili, Douyin, and Xiaohongshu with zero-latency local hiding, client-side metadata reporting, and fixes for Douyin comment reporting race conditions and feed content ID extraction.
+  - **Dedicated Options page & 100K+ external blocklist**: Added a standalone Options page for managing the 100K+ local external blocklist (search, manual add, unblock, JSON backup/restore), creator allowlist, multi-origin shared backends, and crowdsourcing guide.
+  - **Granular preferences & dynamic feed badge fixes**: Added independent toggles for feed card badges, per-platform comment blocking, community shared pool (upload & download), Bilibili official AI scanner, and debug logging; fixed dynamic feed card badge placement for default Bilibili and BewlyBewly layouts (#53).
+  - **Organization & docs refresh**: Migrated repositories to the `VideoAIGuard` GitHub organization and updated the website, user guide, privacy policy, and READMEs.
 - **v2.0.3**
   - **Bilibili official AI account tag integration & low-rate background scanner**: Detects Bilibili's official suspected-AI account notice (`sys_notice.id === 78`). When AI comment filtering is enabled, the extension runs a conservative rate-limited scanner (LV0–LV3 only, serial 4s interval, max 6 new UIDs per video, 7-day local cache, automatic 30-minute circuit breaker on rate limits) that hides matched accounts locally and submits them for independent server-side verification (with whitelist protection) into the shared blocklist; manual AI comment reports carrying the official tag also fast-pass with zero LLM cost.
   - **Three-tier AI script score colors**: Updated watch-page and feed-card AI script score badges to gray (0–59), yellow (60–79), and pink (80–100) for clearer visual hierarchy.
