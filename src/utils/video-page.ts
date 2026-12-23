@@ -45,15 +45,15 @@ export function getVideoCardScenarios(url: string | undefined): string[] {
 
   if (parsed.hostname === 'www.bilibili.com') {
     if (parsed.pathname === '/') {
-      // BewlyBewly 把搜索/历史塞进 ?page=xxx；无 page 时是主页（官方+插件场景共存）
+      // BewlyBewly 把搜索/历史/动态塞进 ?page=xxx；无 page 时是主页（官方+插件场景共存）
       return parsed.searchParams.get('page')
-        ? ['bewlybewlyMainPage']
-        : ['mainPageRecommendation', 'bilibiliGateMainPage', 'bewlybewlyMainPage'];
+        ? ['bewlybewlyMainPage', 'bewlybewlyDynamic']
+        : ['mainPageRecommendation', 'bilibiliGateMainPage', 'bewlybewlyMainPage', 'bewlybewlyDynamic'];
     }
     if (parsed.pathname.startsWith('/v/popular')) return ['popular'];
     return [];
   }
   if (parsed.hostname === 'search.bilibili.com') return ['search'];
-  if (parsed.hostname === 't.bilibili.com') return ['dynamic'];
+  if (parsed.hostname === 't.bilibili.com') return ['dynamic', 'bewlybewlyDynamic'];
   return [];
 }

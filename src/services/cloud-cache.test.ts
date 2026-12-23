@@ -1,9 +1,13 @@
 /** 验证多源共享缓存的主备顺序回退读取、批量补全与全量并行上传逻辑。 */
 import { describe, expect, it } from 'vitest';
 import {
+  clearUnsupportedRoutes,
   fanOutOrigins,
   fetchBatchWithFallback,
+  isRouteUnsupported,
+  markRouteUnsupported,
   mergeBatchFallback,
+  normalizeRouteKey,
   queryOrderedOrigins,
   type RemoteBatchItem,
 } from './cloud-cache';
@@ -116,5 +120,20 @@ describe('多源后端主备回退与全量上传', () => {
     });
     expect(targets).toEqual([PRIMARY, BACKUP1, BACKUP2]);
     expect(results).toEqual([true, false, true]);
+  });
+
+  it('按节点与路由键缓存 404 不支持接口，避免重复调用与告警', () => {
+    clearUnsupportedRoutes();
+    expect(normalizeRouteKey('/api/cache/BV1xx411c7mD?parts=1')).toBe('/api/cache/:bvid');
+    expect(normalizeRouteKey('/api/ai-script/BV1xx411c7mD?parts=1')).toBe('/api/ai-script/:bvid');
+    expect(normalizeRouteKey('/api/ai-comment-blocklist/douyin')).toBe('/api/ai-comment-blocklist/douyin');
+
+    const t0 = 1_700_000_000_000;
+    expect(isRouteUnsupported(BACKUP1, '/api/ai-comment-blocklist/douyin', t0)).toBe(false);
+    markRouteUnsupported(BACKUP1, '/api/ai-comment-blocklist/douyin', t0);
+    expect(isRouteUnsupported(BACKUP1, '/api/ai-comment-blocklist/douyin', t0 + 1000)).toBe(true);
+    expect(isRouteUnsupported(PRIMARY, '/api/ai-comment-blocklist/douyin', t0 + 1000)).toBe(false);
+    // 过期后自动恢复允许探测
+    expect(isRouteUnsupported(BACKUP1, '/api/ai-comment-blocklist/douyin', t0 + 31 * 60 * 1000)).toBe(false);
   });
 });

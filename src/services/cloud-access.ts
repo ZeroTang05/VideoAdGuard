@@ -33,6 +33,16 @@ function base64Url(bytes: Uint8Array): string {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+function getClientVersion(): string {
+  try {
+    const version = chrome.runtime?.getManifest?.().version;
+    if (typeof version === 'string' && version.trim()) return version.trim();
+  } catch {
+    // 非扩展测试环境回退
+  }
+  return '2.0.3';
+}
+
 /** 向指定共享后端自动注册当前安装公钥，使用私钥签名证明持有权。 */
 async function registerInstallation(origin: string): Promise<void> {
   const { id, privateKey, publicKey } = await getInstallation();
@@ -78,6 +88,7 @@ async function fetchSignedRequest(url: URL, method: 'GET' | 'POST', body: string
       credentials: 'omit', cache: 'no-store', redirect: 'error', signal: controller.signal,
       headers: {
         'X-VAG-Install': id, 'X-VAG-Time': timestamp, 'X-VAG-Nonce': nonce, 'X-VAG-Signature': signature,
+        'X-VAG-Client-Version': getClientVersion(),
         'Content-Type': 'application/json',
       },
     });

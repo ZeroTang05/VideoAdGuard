@@ -47,6 +47,14 @@ export const VIDEO_CARD_SCENARIOS: Record<string, VideoCardScenario> = {
     labelAnchorSelector: '.vertical-card-cover img',
     shadowHostSelector: '#bewly',
   },
+  // BewlyBewly / BewlyCat 动态页及动态卡片（Shadow DOM 渲染）
+  bewlybewlyDynamic: {
+    key: 'bewlybewlyDynamic',
+    containerSelector: '.bewly-wrapper, div',
+    cardSelector: '.moment-card__video-card',
+    labelAnchorSelector: '.moment-card__video-card-cover > img',
+    shadowHostSelector: '#bewly',
+  },
   // 官方搜索页
   search: {
     key: 'search',
@@ -60,11 +68,12 @@ export const VIDEO_CARD_SCENARIOS: Record<string, VideoCardScenario> = {
     cardSelector: '.bili-video-card',
     labelAnchorSelector: '.bili-video-card__image picture',
   },
-  // 动态页（关注流，卡片结构与主页不同，链接在卡片内部）
+  // 动态页（关注流，视频动态卡片自身为链接，角标挂在封面图容器内）
   dynamic: {
     key: 'dynamic',
     containerSelector: '.bili-dyn-list',
-    cardSelector: '.bili-dyn-content',
+    cardSelector: '.bili-dyn-card-video',
+    labelAnchorSelector: '.bili-dyn-card-video__cover .b-img',
   },
 };
 

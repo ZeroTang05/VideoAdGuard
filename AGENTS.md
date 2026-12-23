@@ -1,6 +1,11 @@
-# CLAUDE.md
+# AGENTS.md
 
-本文件为 Claude Code (claude.ai/code) 提供代码库工作指南。
+本文件为 VideoAIGuard 代码库提供代理开发工作指南与多平台功能约定。
+
+## 多平台功能范围
+
+- **B 站（`bilibili.com`）**：完整提供三大功能——植入广告检测与跳过、视频 AI 文案检测与标注、评论区治理（AI 评论 / 广告号 / 诈骗引流屏蔽与官方 AI 账号巡检）。
+- **小红书（`xiaohongshu.com`）与抖音（`douyin.com`）网页端**：**仅提供 AI 评论检测与屏蔽功能**。这两个平台**不提供** AI 文案检测功能，也**不提供**广告跳过功能。
 
 ## 构建和测试命令
 
@@ -15,7 +20,7 @@ npm run clean        # 清理构建产物
 npm test             # 运行所有测试（Vitest）
 ```
 
-> 共享缓存网关与 Worker 归档后端已拆分至独立仓库：`https://github.com/ZeroTang05/VideoAIGuard-server`。
+> 共享缓存网关与 Worker 归档后端已拆分至独立仓库：`https://github.com/VideoAIGuard/server`。
 
 当你完成一项完整的修改后，运行构建命令，确认构建正确后便于我测试。
 
@@ -55,7 +60,7 @@ Webpack 通过别名替换 `./services/audio`：
 ### 云端缓存架构
 
 - 扩展后台在 `src/services/cloud-access.ts` 生成并保存当前安装的私钥，按当前配置的共享后端 origin（默认 `https://vag-api.xiaobaozi.cn`，可在设置页切换自定义 HTTPS 地址/端口或本机调试端口）自动登记公钥，并为读取和写入请求签名。
-- 后端共享网关和历史 Worker 归档位于独立仓库 [VideoAIGuard-server](https://github.com/ZeroTang05/VideoAIGuard-server)，负责验签、限流、LMDB 缓存存储和 AI 评论原文核验复核。
+- 后端共享网关和历史 Worker 归档位于独立仓库 [VideoAIGuard-server](https://github.com/VideoAIGuard/server)，负责验签、限流、LMDB 缓存存储和 AI 评论原文核验复核。
 
 ### 关键技术细节
 - **AV to BV 转换**：`BilibiliService.convertAvToBv()` 本地算法

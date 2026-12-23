@@ -8,6 +8,8 @@ import { AI_SCRIPT_CRITERIA_VERSION } from './prompt';
 import { loadCloudCacheOrigins } from './cloud-config';
 import type { VideoPart } from './bilibili';
 import type { CommentBlockCategory, CommentWhitelistReason } from '../utils/comment-replies';
+import type { SocialPlatform } from '../utils/social-comments';
+import type { ProfilePlatform } from '../utils/profile-report';
 
 /** 首页批量查询返回的单视频数据 */
 export interface RemoteBatchItem {
@@ -20,7 +22,45 @@ export type RemoteAiScriptResult =
   | { source: 'user'; isAiScript: boolean }
   | { source: 'ai'; record: RemoteAiScriptRecord; matchedPart: boolean };
 
-const CLIENT_VERSION = '2.0.3';
+function getClientVersion(): string {
+  try {
+    const version = chrome.runtime?.getManifest?.().version;
+    if (typeof version === 'string' && version.trim()) return version.trim();
+  } catch {
+    // 非扩展测试环境回退
+  }
+  return '2.0.3';
+}
+
+const UNSUPPORTED_ROUTE_TTL_MS = 30 * 60 * 1000;
+const unsupportedRoutes = new Map<string, number>();
+
+/** 将含动态 BV 号或查询参数的请求路径归一为路由键，供按节点缓存不支持的 404 接口。 */
+export function normalizeRouteKey(path: string): string {
+  const pathname = path.split('?', 1)[0] || path;
+  if (pathname.startsWith('/api/cache/')) return '/api/cache/:bvid';
+  if (pathname.startsWith('/api/ai-script/')) return '/api/ai-script/:bvid';
+  return pathname;
+}
+
+export function isRouteUnsupported(origin: string, path: string, now = Date.now()): boolean {
+  const key = `${origin}::${normalizeRouteKey(path)}`;
+  const expiresAt = unsupportedRoutes.get(key);
+  if (expiresAt === undefined) return false;
+  if (now >= expiresAt) {
+    unsupportedRoutes.delete(key);
+    return false;
+  }
+  return true;
+}
+
+export function markRouteUnsupported(origin: string, path: string, now = Date.now()): void {
+  unsupportedRoutes.set(`${origin}::${normalizeRouteKey(path)}`, now + UNSUPPORTED_ROUTE_TTL_MS);
+}
+
+export function clearUnsupportedRoutes(): void {
+  unsupportedRoutes.clear();
+}
 
 export interface AiCommentReport {
   aid: string;
@@ -29,6 +69,41 @@ export interface AiCommentReport {
   text: string;
   rootId?: string;
   category: CommentBlockCategory;
+  nickname?: string;
+  sign?: string;
+  level?: number;
+  isSeniorMember?: boolean;
+  follower?: number;
+  isVideoOwner?: boolean;
+  jumpUrls?: Array<{ title: string; url: string }>;
+  hasPictures?: boolean;
+}
+
+export interface SocialCommentReport {
+  platform: SocialPlatform;
+  contentId: string;
+  commentId?: string;
+  rootCommentId?: string;
+  authorId: string;
+  rawUid?: string;
+  text?: string;
+  nickname?: string;
+  sign?: string;
+  follower?: number;
+  hasPictures?: boolean;
+  isAuthor?: boolean;
+  category: CommentBlockCategory;
+}
+
+export interface ProfileCommentReport {
+  platform: ProfilePlatform;
+  authorId: string;
+  category: CommentBlockCategory;
+  nickname?: string;
+  sign?: string;
+  level?: number;
+  follower?: number;
+  recentWorks?: string[];
 }
 
 export interface CommentReportResponse {
@@ -168,14 +243,96 @@ export class CloudCacheService {
     return results.find(item => item !== null) ?? null;
   }
 
-  /** 通过扩展后台向指定共享后端发送签名请求。 */
-  private static async fetchOrigin(
+  /** 按主备顺序拉取小红书或抖音的共享评论屏蔽名单（后端未启用多平台接口时静默返回 unsupported）。 */
+  static async fetchSocialCommentBlocklist(platform: SocialPlatform): Promise<{
+    authors: string[] | null;
+    unsupported: boolean;
+  }> {
+    const origins = await loadCloudCacheOrigins();
+    const path = `/api/ai-comment-blocklist/${platform}`;
+    let emptyFallback: string[] | null = null;
+    let notFoundCount = 0;
+    for (const origin of origins) {
+      const outcome = await this.fetchOriginDetailed(origin, path, 'GET');
+      if (outcome.status === 404) {
+        notFoundCount += 1;
+        continue;
+      }
+      const result = outcome.response;
+      if (!result?.success) continue;
+      const data = result.data as { authors?: unknown; uids?: unknown } | undefined;
+      const list = Array.isArray(data?.authors) ? data.authors : data?.uids;
+      if (!Array.isArray(list) || !list.every(id => typeof id === 'string')) continue;
+      if (list.length > 0) return { authors: list, unsupported: false };
+      emptyFallback = [];
+    }
+    return {
+      authors: emptyFallback,
+      unsupported: origins.length > 0 && notFoundCount === origins.length,
+    };
+  }
+
+  /** 将小红书或抖音的分类评论举报并行提交至全部已配置后端（后端未启用时静默跳过）。 */
+  static async reportSocialComment(report: SocialCommentReport): Promise<CommentReportResponse | null> {
+    const origins = await loadCloudCacheOrigins();
+    const path = `/api/ai-comment-blocklist/${report.platform}`;
+    const results = await fanOutOrigins(origins, async (origin): Promise<CommentReportResponse | null> => {
+      const { response: result } = await this.fetchOriginDetailed(origin, path, 'POST', { ...report });
+      const data = result?.data as Partial<CommentReportResponse> | undefined;
+      if (typeof data?.shared !== 'boolean') return null;
+      return {
+        shared: data.shared,
+        reason: data.reason,
+        whitelistReason: data.whitelistReason,
+        category: data.category,
+      };
+    });
+    const whitelisted = results.find(item => item?.reason === 'whitelisted');
+    if (whitelisted) return whitelisted;
+    const shared = results.find(item => item?.shared === true);
+    if (shared) return shared;
+    const rejected = results.find(item => item?.shared === false);
+    return rejected ?? null;
+  }
+
+  /** 将三平台个人主页画像举报并行提交至全部已配置后端复核。 */
+  static async reportProfile(report: ProfileCommentReport): Promise<CommentReportResponse | null> {
+    const origins = await loadCloudCacheOrigins();
+    const results = await fanOutOrigins(origins, async (origin): Promise<CommentReportResponse | null> => {
+      const { response: result } = await this.fetchOriginDetailed(
+        origin,
+        '/api/ai-comment-blocklist/profile',
+        'POST',
+        { ...report },
+      );
+      const data = result?.data as Partial<CommentReportResponse> | undefined;
+      if (typeof data?.shared !== 'boolean') return null;
+      return {
+        shared: data.shared,
+        reason: data.reason,
+        whitelistReason: data.whitelistReason,
+        category: data.category,
+      };
+    });
+    const whitelisted = results.find(item => item?.reason === 'whitelisted');
+    if (whitelisted) return whitelisted;
+    const shared = results.find(item => item?.shared === true);
+    if (shared) return shared;
+    const rejected = results.find(item => item?.shared === false);
+    return rejected ?? null;
+  }
+
+  /** 通过扩展后台向指定共享后端发送签名请求，遇到 404 静默缓存路由能力避免重复调用与控制台刷屏。 */
+  private static async fetchOriginDetailed(
     origin: string,
     path: string,
     method: 'GET' | 'POST',
     body?: Record<string, unknown>,
     writeOrderKey?: string,
-  ): Promise<WorkerResponse | null> {
+  ): Promise<{ response: WorkerResponse | null; status?: number }> {
+    if (isRouteUnsupported(origin, path)) {
+      return { response: null, status: 404 };
+    }
     try {
       const response = await chrome.runtime.sendMessage({
         type: 'CLOUD_CACHE_REQUEST',
@@ -189,15 +346,32 @@ export class CloudCacheService {
       });
 
       if (!response?.success) {
-        console.warn(`【VideoAIGuard】[CloudCache] 请求失败 (${origin}):`, response?.error);
-        return null;
+        const status = typeof response?.status === 'number' ? response.status : undefined;
+        if (status === 404) {
+          markRouteUnsupported(origin, path);
+        } else {
+          console.warn(`【VideoAIGuard】[CloudCache] 请求失败 (${origin}):`, response?.error);
+        }
+        return { response: null, status };
       }
 
-      return response.data as WorkerResponse;
+      return { response: response.data as WorkerResponse, status: 200 };
     } catch (error) {
       console.warn(`【VideoAIGuard】[CloudCache] 请求异常 (${origin}):`, error);
-      return null;
+      return { response: null };
     }
+  }
+
+  /** 通过扩展后台向指定共享后端发送签名请求。 */
+  private static async fetchOrigin(
+    origin: string,
+    path: string,
+    method: 'GET' | 'POST',
+    body?: Record<string, unknown>,
+    writeOrderKey?: string,
+  ): Promise<WorkerResponse | null> {
+    const { response } = await this.fetchOriginDetailed(origin, path, method, body, writeOrderKey);
+    return response;
   }
 
   /** 默认并行上传至全部已配置后端，至少一个节点成功即返回 true。 */
@@ -247,7 +421,7 @@ export class CloudCacheService {
       bvid,
       cid,
       page,
-      clientVersion: CLIENT_VERSION,
+      clientVersion: getClientVersion(),
     };
 
     console.log(`【VideoAIGuard】[CloudCache] 保存: ${bvid}, 来源: ${body.source}, accuracy: ${body.accuracy}`);
@@ -316,7 +490,7 @@ export class CloudCacheService {
   ): Promise<boolean> {
     return this.saveRecordToAll(
       '/api/ai-script/part',
-      { ...record, bvid, cid, page, clientVersion: CLIENT_VERSION }
+      { ...record, bvid, cid, page, clientVersion: getClientVersion() }
     );
   }
 }

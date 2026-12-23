@@ -4,12 +4,16 @@
     "description": "Extension name"
   },
   "extensionDescription": {
-    "message": "AI-powered content guard for Bilibili: analyze video scripts and filter noisy comments to keep your feed and comments clean.",
+    "message": "AI script detection for Bilibili, plus an unlimited external blocklist and shared comment shield across 3 platforms.",
     "description": "Extension description"
   },
   "settingsTitle": {
-    "message": "Bilibili Video Detection",
+    "message": "VideoAIGuard Settings",
     "description": "Settings page title"
+  },
+  "openOptionsPage": {
+    "message": "Options",
+    "description": "Open full options page button"
   },
   "enableAdDetection": {
     "message": "Ad Detection",
@@ -140,8 +144,20 @@
     "description": "Register link text"
   },
   "currentNotOnBilibili": {
-    "message": "Not on a Bilibili video page",
-    "description": "Message when not on Bilibili video page"
+    "message": "Not on a supported video or comment page",
+    "description": "Message when not on a supported page"
+  },
+  "currentOnDouyin": {
+    "message": "Douyin page active: comment & profile shield enabled",
+    "description": "Prompt when current tab is on Douyin"
+  },
+  "currentOnXiaohongshu": {
+    "message": "Xiaohongshu page active: comment & profile shield enabled",
+    "description": "Prompt when current tab is on Xiaohongshu"
+  },
+  "currentOnBilibiliSpace": {
+    "message": "Bilibili profile page: profile shield enabled",
+    "description": "Prompt when current tab is on Bilibili space"
   },
   "extensionNotLoaded": {
     "message": "Extension not loaded yet, please wait or refresh",

@@ -5,18 +5,21 @@
 </p>
 
 <p align="center">
-  <strong>让 B 站视频里的疑似 AI 文案和疑似 AI 评论更容易识别与处理。</strong>
+  <strong>面向 B 站、抖音与小红书网页端的开源 AI 内容治理浏览器扩展。</strong>
 </p>
 
 <p align="center">
-  <strong><a href="https://vag.xiaobaozi.cn/">项目官网 · vag.xiaobaozi.cn</a></strong>
+  <strong><a href="https://vag.xiaobaozi.cn/">项目官网 · vag.xiaobaozi.cn</a></strong> ·
+  <strong><a href="https://vag-api.xiaobaozi.cn/reviews">实时审核看板</a></strong>
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-v2.0.3-blue" />
+  <img alt="version" src="https://img.shields.io/badge/version-v2.0.4-blue" />
   <img alt="license" src="https://img.shields.io/badge/license-GPL--2.0-green" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white" />
-  <img alt="Bilibili" src="https://img.shields.io/badge/platform-Bilibili-fb7299" />
+  <img alt="Bilibili" src="https://img.shields.io/badge/Bilibili-支持-fb7299" />
+  <img alt="Douyin" src="https://img.shields.io/badge/抖音-评论与主页-18181b" />
+  <img alt="Xiaohongshu" src="https://img.shields.io/badge/小红书-评论与主页-ff2442" />
 </p>
 
 <p align="center">
@@ -44,7 +47,7 @@
   <strong>如果 VideoAIGuard 帮你高效辨别 AI 文案并净化了评论区，欢迎点一个 Star，让更多 B 站用户找到它。</strong>
 </p>
 
-> VideoAIGuard 是一款面向 B 站的 AI 内容检测浏览器扩展。它支持结合视频字幕与音频分析视频文案的 AI 生成倾向、在视频卡片与播放页展示评分和人工标注，并提供疑似 AI 评论的一键折叠与社区共享屏蔽功能。
+> VideoAIGuard 是一款面向 B 站、抖音与小红书网页端的 AI 内容治理浏览器扩展。在 B 站提供视频 AI 文案评分与标注，在三平台统一提供**突破平台黑名单人数上限的本地十万级外部黑名单**与 **AI 复核社区共享屏蔽池**，帮你快速筛出好内容、长久保持评论区清爽。
 
 ## 功能展示
 
@@ -63,15 +66,31 @@
   </tr>
 </table>
 
+## 三平台能力与治理流程
+
+| 平台 | 视频 AI 文案评分 | 评论区三分类屏蔽 | 个人主页三分类屏蔽 | 十万级本机外部黑名单 | 社区共享屏蔽池 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **B 站**（`bilibili.com`） | ✅ | ✅ 评论右侧「⋯」 | ✅ 主页右上角「⋯」 | ✅ | ✅ |
+| **抖音**（`douyin.com`） | — | ✅ 评论右侧「⋯」 | ✅ 主页右上角「⋯」 | ✅ | ✅ |
+| **小红书**（`xiaohongshu.com`） | — | ✅ 评论右侧「⋯」 | ✅ 主页右上角「⋯」 | ✅ | ✅ |
+
+```mermaid
+flowchart LR
+  A["点击标记<br/>AI / 广告号 / 诈骗引流"] --> B["零延迟写入本机<br/>十万级外部黑名单"]
+  B --> C["当前页面立即隐藏<br/>不占平台原生拉黑上限"]
+  B -. "开启共享屏蔽池时异步上报" .-> D["共享后端审核<br/>平台专属模型复核 / 双人仲裁"]
+  D --> E["写入社区共享屏蔽池<br/>并同步至实时审核看板"]
+```
+
 ## 为什么使用它
 
-- **视频 AI 文案评分**：分析视频标题、简介与字幕内容，在首页卡片与播放页展示 AI 感评分和社区标注。
+- **突破平台黑名单上限（十万级外部黑名单）**：不占用 B 站（1000 人上限）、抖音、小红书原生拉黑名额，本地可容纳 10 万+ 屏蔽账号，并在独立高级设置页支持按平台检索、一键解封与 JSON 导入/导出备份。
+- **三平台评论与主页治理**：在 B 站、抖音、小红书评论区及个人主页原生菜单中一键标记 AI 账号、广告号或诈骗引流，本机零延迟隐藏，并由社区 AI 复核后同步至全网共享屏蔽池。
+- **视频 AI 文案评分**：分析 B 站视频标题、简介与字幕内容，在首页卡片与播放页展示三档 AI 感评分和社区标注。
 - **识别无字幕视频**：可选用 Groq Whisper 转录音频，再进行视频 AI 文案分析。
-- **AI 评论即时屏蔽**：在 B 站评论菜单中一键标记疑似 AI 评论，本机立即折叠并支持社区复核共享。
-- **本地即时反馈**：AI 文案标注与 AI 评论屏蔽都会先在当前页面立即生效，后台静默完成同步。
-- **社区共享结果**：检测评分与用户标注会在后台同步缓存，减少重复检测与重复举报。
-- **模型选择自由**：支持 OpenAI 兼容、Anthropic 兼容、System One 和自定义 Fetch 接口，也支持本地 Ollama、LM Studio、vLLM 等模型。
-- **保留控制权**：各检测模块均提供独立开关，并支持将信任的 UP 主加入白名单跳过检测。
+- **社区共享与众包**：检测评分、文案标注与三平台屏蔽名单均在后台静默同步，并开放[实时共享审核数据看板](https://vag-api.xiaobaozi.cn/reviews)与开源后端。
+- **模型与后端自由**：支持 OpenAI 兼容、Anthropic 兼容、System One 与本地模型（Ollama / LM Studio / vLLM），并可在高级设置页自由配置多个主用/备用共享后端。
+- **保留完全控制权**：高级设置页提供分平台屏蔽开关、封面角标开关、共享屏蔽池（上传+下载）总开关、B 站官方 AI 后台巡检开关及 UP 主白名单管理。
 
 ## 安装
 
@@ -102,16 +121,21 @@
 - 选择「疑似 AI 文案」或「非 AI 文案」。标注会立即显示，云端同步在后台完成。
 - 再次点击「修改」可以覆盖当前分 P 的标注。
 
-### 评论治理（AI 评论 / 广告号 / 诈骗引流）
+### 评论与账号治理（B 站 / 抖音 / 小红书）
 
-- 在 B 站视频评论区打开目标评论右侧的「⋯」菜单。
-- 按类别选择「标记 AI 评论」「标记广告号」或「标记诈骗引流」，该作者的评论会立即在本机隐藏。
-- 扩展随后异步提交所选评论的编号、作者 UID、分类与原文；共享后端独立向 B 站核对原文、账号等级、粉丝数、个人签名与跳转链接，自动豁免白名单账号（当前视频 UP 主 / LV6 / 粉丝 > 100），再经对应分类审核或双独立用户通道决定是否发布至共享名单。
+- 在三平台评论区「⋯」或个人主页右上角原生举报菜单中，按类别选择「标记 AI 评论/账号」「标记广告号」或「标记诈骗引流」，该账号会立即写入你的**本地外部黑名单**并实时隐藏（不占用平台原生拉黑上限）。
+- 扩展随后异步将页面上的评论/主页画像与账号信息提交至共享后端：B 站自动执行白名单硬保护（当前视频 UP 主 / LV6 / 粉丝 > 100），再经对应平台专属大模型复核或 2 名独立用户仲裁后发布至对应平台的社区共享屏蔽池。
+- 在独立扩展设置页中，可随时查看三平台本机外部黑名单、按 ID 搜索解封、导入/导出 JSON 备份以及管理主备共享后端。
 
 所有反馈都会先更新当前页面，网络请求在后台完成。
 
 ## 最近更新
 
+- **v2.0.4**
+  - **三平台评论与个人主页治理**：完整支持 B 站、抖音与小红书网页端评论区及个人主页右上角原生菜单的三分类标记（AI 评论/账号、广告号、诈骗引流），点击后本机零延迟隐藏；支持客户端直报页面元信息，并修复抖音评论首屏索引竞态与推荐流作品 ID 提取问题。
+  - **独立高级设置页与十万级外部黑名单**：新增扩展独立设置页，提供三平台十万级本机外部黑名单管理（搜索、添加、单条解封、JSON 导入导出备份）、UP 主白名单管理、多源主备共享节点配置与社区众包指南。
+  - **精细化功能偏好与封面角标修复**：高级设置页新增封面角标独立开关、B 站/抖音/小红书分平台评论屏蔽开关、社区共享屏蔽池（上传与下载）总开关、B 站官方 AI 后台巡检开关与调试日志开关；修复 B 站默认动态页与 BewlyBewly 动态页封面角标定位（#53）。
+  - **品牌与开源文档同步**：全面迁移至 `VideoAIGuard` GitHub 组织，更新官网、使用教程、隐私政策与多平台 README。
 - **v2.0.3**
   - **B 站官方 AI 账号标识联动与低频自动巡检**：支持识别 B 站空间官方「疑为 AI 账号」标记（`sys_notice.id === 78`）；前端在开启 AI 评论屏蔽时采用极保守防风控策略（仅查 LV0～LV3、单并发 4 秒间隔、单页最多 6 个、7 天本地缓存、遇限流立即熔断 30 分钟）低频巡检评论区，命中后本机即时屏蔽并交由后端独立复核（沿用白名单硬保护）写入共享池；手动举报 AI 评论命中官方标识时走零成本直通通道。
   - **AI 文案评分三档配色优化**：将播放页与首页卡片 AI 感评分调整为 0～59 分灰色（低干扰）、60～79 分黄色（可能为 AI）、80～100 分粉色（高概率 AI）。
@@ -120,7 +144,7 @@
   - **多源主备共享后端与 `/health` 探活**：支持在设置页添加、切换与测试多个主用/备用共享后端（官方默认主用 TXY + 备用 Cloudflare），读取按主备顺序回退，上传并行同步至全部节点，前后端统一使用标准 `GET /health` 探活。
   - **三分类评论标记与共享白名单保护**：B 站评论原生菜单拆分为「标记 AI 评论」「标记广告号」「标记诈骗引流」三项，点击后零延迟本机屏蔽，后台异步提交对应分类复核；后端自动豁免视频 UP 主、LV6 满级用户及粉丝数超过 100 的账号进入共享屏蔽池。
   - **AI 文案评分标准升级至 v4**：替换旧版低区分度规则，引入翻案腔、高度同构三连、高频对称短句、同义重命名、欧化翻译腔与衔接连环等实证特征，并提升缓存标准版本号触发重新评分。
-  - **稳定性与界面优化**：修复原版 B 站视频页提前修改 DOM 导致的顶部导航栏/搜索框水合丢失问题；弹窗内全部 `i` 信息图标支持悬浮与点击双触发；全面更名为 **VideoAIGuard** 并将共享后端独立拆分至 [VideoAIGuard-server](https://github.com/ZeroTang05/VideoAIGuard-server)，新增商店审核用纯净源码打包脚本 `npm run pack:source`。
+  - **稳定性与界面优化**：修复原版 B 站视频页提前修改 DOM 导致的顶部导航栏/搜索框水合丢失问题；弹窗内全部 `i` 信息图标支持悬浮与点击双触发；全面更名为 **VideoAIGuard** 并将共享后端独立拆分至 [VideoAIGuard-server](https://github.com/VideoAIGuard/server)，新增商店审核用纯净源码打包脚本 `npm run pack:source`。
 - **v2.0.1**
   - 共享缓存与反馈统一接入自建网关，采用本地 P-256 安装签名鉴权并支持社区自建与自由切换后端节点。
   - AI 评论共享举报升级为服务端独立向 B 站核对原文、昵称与账号 LV 等级，经模型复核通过后发布共享名单，并细化扩展内功能开关。
@@ -173,8 +197,8 @@
 ## 隐私与数据
 
 - API 密钥只保存在本地加密存储中，不会上传到 VideoAIGuard 服务端。
-- 云端共享服务只接收检测结果和用户主动提交的反馈所需数据。
-- 共享评论举报会把所选评论原文交给服务端配置的模型复核，新增举报通过复核后发布相应作者 UID。旧版已发布的作者名单沿用。
+- 可在高级设置页随时关闭「参与社区共享屏蔽池（上传与下载）」，关闭后仅使用本机外部黑名单，既不拉取共享名单，也不向云端上传任何标记记录。
+- 开启共享屏蔽池时，主动标记的评论原文或主页公开画像会提交至共享后端复核，通过复核或双人仲裁后发布对应平台账号标识。
 - 使用本地 Ollama、LM Studio 或 vLLM 时，字幕和音频可以留在本机处理。
 - 详细说明请查看[隐私政策](https://vag.xiaobaozi.cn/privacy/)。
 
@@ -183,8 +207,8 @@
 ### 自行构建扩展
 
 ```bash
-git clone https://github.com/ZeroTang05/VideoAdGuard.git
-cd VideoAdGuard
+git clone https://github.com/VideoAIGuard/plugin.git
+cd plugin
 npm install
 npm run build
 ```
@@ -193,14 +217,14 @@ npm run build
 
 ### 自建 / 众包共享后端
 
-共享缓存网关与 AI 评论复核后端已拆分为独立仓库：[**ZeroTang05/VideoAIGuard-server**](https://github.com/ZeroTang05/VideoAIGuard-server)（内置 LMDB，无外部数据库依赖，1 核 512 MB 内存的 VPS 即可通过 Docker Compose 快速部署）。
+共享缓存网关与 AI 评论复核后端已拆分为独立仓库：[**VideoAIGuard/server**](https://github.com/VideoAIGuard/server)（内置 LMDB，无外部数据库依赖，1 核 512 MB 内存的 VPS 即可通过 Docker Compose 快速部署）。
 
-部署并配置 HTTPS 反向代理后，打开浏览器扩展弹窗底部的 **「共享后端」**，可将自建节点添加为主用或备用（支持自定义域名与端口，例如 `https://vag-api.example.com`、`https://vag-api.example.com:8443` 或本机调试 `http://127.0.0.1:8787`）。读取优先访问主用节点并在未命中或失败时回退备用，上传默认并行同步至全部已配置节点。完整部署步骤请查看 [VideoAIGuard-server 仓库](https://github.com/ZeroTang05/VideoAIGuard-server)。
+部署并配置 HTTPS 反向代理后，打开浏览器扩展弹窗底部的 **「共享后端」**，可将自建节点添加为主用或备用（支持自定义域名与端口，例如 `https://vag-api.example.com`、`https://vag-api.example.com:8443` 或本机调试 `http://127.0.0.1:8787`）。读取优先访问主用节点并在未命中或失败时回退备用，上传默认并行同步至全部已配置节点。完整部署步骤请查看 [VideoAIGuard-server 仓库](https://github.com/VideoAIGuard/server)。
 
 ## 贡献与反馈
 
-- [GitHub 仓库](https://github.com/ZeroTang05/VideoAdGuard)
-- [提交 Issue](https://github.com/ZeroTang05/VideoAdGuard/issues)
+- [GitHub 仓库](https://github.com/VideoAIGuard/plugin)
+- [提交 Issue](https://github.com/VideoAIGuard/plugin/issues)
 - [VideoAIGuard 使用教程](https://vag.xiaobaozi.cn/guide/)
 
 提交问题时，请附上浏览器版本、插件版本，以及浏览器开发者工具 Console 中的错误日志或截图。
@@ -215,8 +239,8 @@ npm run build
 
 ### 贡献者
 
-<a href="https://github.com/ZeroTang05/VideoAdGuard/contributors">
-  <img src="https://contrib.rocks/image?repo=ZeroTang05/VideoAdGuard" alt="VideoAIGuard 贡献者" />
+<a href="https://github.com/VideoAIGuard/plugin/contributors">
+  <img src="https://contrib.rocks/image?repo=VideoAIGuard/plugin" alt="VideoAIGuard 贡献者" />
 </a>
 
 ### 致谢
@@ -229,10 +253,10 @@ npm run build
 
 ## Star History
 
-<a href="https://www.star-history.com/?type=date&repos=ZeroTang05%2Fvideoadguard">
+<a href="https://www.star-history.com/?type=date&repos=VideoAIGuard%2Fplugin">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=ZeroTang05/videoadguard&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=ZeroTang05/videoadguard&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=ZeroTang05/videoadguard&type=date&legend=top-left" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=VideoAIGuard/plugin&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=VideoAIGuard/plugin&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=VideoAIGuard/plugin&type=date&legend=top-left" />
  </picture>
 </a>

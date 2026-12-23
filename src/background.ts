@@ -93,6 +93,7 @@ interface ApiResponse {
   success: boolean;
   data?: unknown;
   error?: string;
+  status?: number;
 }
 
 // 音频转录选项
@@ -542,7 +543,11 @@ class CloudCacheRequestHandler {
 
       if (!response.ok) {
         const error = await response.json().catch(() => ({})) as { error?: string };
-        sendResponse({ success: false, error: error.error || `共享服务 HTTP ${response.status}` });
+        sendResponse({
+          success: false,
+          status: response.status,
+          error: error.error || `共享服务 HTTP ${response.status}`,
+        });
         return;
       }
 
@@ -576,11 +581,11 @@ class CloudCacheRequestHandler {
         return;
       }
       const json = await response.json().catch(() => null) as { success?: boolean; data?: { service?: string; version?: number } } | null;
-      if (!json?.success || json.data?.service !== 'videoadguard-cache-server') {
-        sendResponse({ success: false, error: '目标服务响应格式不匹配' });
+      if (json?.success !== true) {
+        sendResponse({ success: false, error: '目标服务健康检查未通过' });
         return;
       }
-      sendResponse({ success: true, data: { origin, service: json.data.service, version: json.data.version } });
+      sendResponse({ success: true, data: { origin, service: json.data?.service, version: json.data?.version } });
     } catch (error) {
       sendResponse({
         success: false,

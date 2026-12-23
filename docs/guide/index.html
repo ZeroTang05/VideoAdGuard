@@ -733,9 +733,11 @@
             <nav class="header-links" aria-label="页面导航">
                 <a class="home-link" href="../">返回首页</a>
                 <a href="#script-feedback">AI 文案</a>
-                <a href="#comment-feedback">AI 评论</a>
+                <a href="#comment-feedback">三平台评论与主页</a>
+                <a href="#advanced-options">高级设置与黑名单</a>
                 <a href="#faq">常见问题</a>
-                <a href="https://github.com/ZeroTang05/VideoAdGuard" target="_blank" rel="noreferrer">GitHub</a>
+                <a href="https://vag-api.xiaobaozi.cn/reviews" target="_blank" rel="noreferrer">审核看板</a>
+                <a href="https://github.com/VideoAIGuard/plugin" target="_blank" rel="noreferrer">GitHub</a>
             </nav>
         </div>
     </header>
@@ -744,20 +746,21 @@
         <div class="shell hero-grid">
             <div>
                 <h1>VideoAIGuard 使用教程</h1>
-                <p>从检测到反馈，完整了解视频 AI 文案和 AI 评论两类核心检测功能。点击后的页面结果会立即更新，社区同步在后台完成。</p>
+                <p>完整了解 B 站视频 AI 文案评分、三平台（B 站 / 抖音 / 小红书）评论与个人主页屏蔽、十万级本机外部黑名单以及独立高级设置页的全部用法。</p>
                 <div class="quick-nav" aria-label="教程章节">
-                    <a href="#script-feedback">AI 文案</a>
-                    <a href="#comment-feedback">AI 评论</a>
+                    <a href="#script-feedback">B 站 AI 文案</a>
+                    <a href="#comment-feedback">三平台评论与主页</a>
+                    <a href="#advanced-options">高级设置与黑名单</a>
                     <a href="#faq">常见问题</a>
                 </div>
             </div>
             <div class="hero-card" aria-label="使用流程">
                 <div class="hero-card-title"><span>开始使用</span><span>VideoAIGuard</span></div>
                 <div class="hero-flow">
-                    <div class="hero-step"><b>1</b><span>安装浏览器扩展并打开设置</span></div>
-                    <div class="hero-step"><b>2</b><span>配置模型或 API 服务</span></div>
-                    <div class="hero-step"><b>3</b><span>打开 B 站视频，等待检测结果</span></div>
-                    <div class="hero-step"><b>4</b><span>按需提交 AI 文案或评论反馈</span></div>
+                    <div class="hero-step"><b>1</b><span>安装浏览器扩展并打开弹窗或高级设置</span></div>
+                    <div class="hero-step"><b>2</b><span>按需配置模型 API（评论屏蔽免配置即可使用）</span></div>
+                    <div class="hero-step"><b>3</b><span>浏览 B 站、抖音或小红书网页端</span></div>
+                    <div class="hero-step"><b>4</b><span>一键标记账号，零延迟隐藏并可选同步社区共享池</span></div>
                 </div>
             </div>
         </div>
@@ -766,10 +769,10 @@
     <main class="shell">
         <section class="flow-line" aria-label="使用流程">
             <div class="flow-node"><strong>安装</strong><span>从商店安装扩展</span></div>
-            <div class="flow-node"><strong>配置</strong><span>选择模型和 API</span></div>
-            <div class="flow-node"><strong>检测</strong><span>打开 B 站视频</span></div>
-            <div class="flow-node"><strong>查看</strong><span>读取评分和角标</span></div>
-            <div class="flow-node"><strong>反馈</strong><span>标注并共享结果</span></div>
+            <div class="flow-node"><strong>配置</strong><span>弹窗主开关与高级偏好</span></div>
+            <div class="flow-node"><strong>浏览</strong><span>B 站 / 抖音 / 小红书</span></div>
+            <div class="flow-node"><strong>标记</strong><span>评论或主页「⋯」三分类</span></div>
+            <div class="flow-node"><strong>沉淀</strong><span>外部黑名单与社区共享</span></div>
         </section>
 
         <section class="guide-section" id="script-feedback">
@@ -820,25 +823,25 @@
 
         <section class="guide-section" id="comment-feedback">
             <div class="section-intro">
-                <h2>AI 评论检测与反馈</h2>
-                <p>在 B 站原生评论菜单中可立即屏蔽疑似 AI 评论，并向 TXY 共享服务提交所选评论供复核。</p>
+                <h2>三平台评论与个人主页治理</h2>
+                <p>在 B 站、抖音与小红书网页端的评论右侧「⋯」及个人主页右上角「⋯」原生菜单中，均可一键标记 AI 账号、广告号或诈骗引流。</p>
             </div>
             <div class="guide-panel">
                 <div class="guide-copy">
-                    <h3>两次鼠标点击完成提交</h3>
-                    <p>入口沿用评论自身的「⋯」菜单，位置稳定，也不会占用评论内容区域。</p>
+                    <h3>统一入口，两步完成标记</h3>
+                    <p>三个平台都复用原生菜单位置，平时零额外占位，点击后本机立即生效并隐藏该作者全部评论。</p>
                     <ol class="steps">
-                        <li>打开目标评论右侧的「⋯」菜单。</li>
-                        <li>点击菜单底部的「疑似 AI 评论」。</li>
-                        <li>当前作者的评论会立即折叠。</li>
-                        <li>后端核对原文并完成模型复核，复核通过后作者立即进入共享名单。</li>
+                        <li>在评论右侧或个人主页右上角打开原生「⋯」菜单。</li>
+                        <li>按类型选择「标记 AI 评论/账号」「标记广告号」或「标记诈骗引流」。</li>
+                        <li>该账号立即写入你的十万级本机外部黑名单，当前页面实时隐藏。</li>
+                        <li>若开启社区共享屏蔽池，后台异步交由平台专属模型复核或双人仲裁，通过后同步全网。</li>
                     </ol>
-                    <div class="note">屏蔽按评论作者 UID 生效。折叠主评论时，其他用户的楼中楼回复会保留。</div>
+                    <div class="note">B 站共享池内置白名单硬保护（当前视频 UP 主、LV6 满级用户、粉丝数 &gt; 100 不会进入共享池），但本机屏蔽始终尊重你的个人选择。</div>
                 </div>
-                <div class="comment-stage" aria-label="AI 评论标记界面示意">
+                <div class="comment-stage" aria-label="三分类评论标记界面示意">
                     <div class="demo-annotations" aria-hidden="true">
-                        <span class="demo-caption"><span class="demo-key">1</span>打开评论菜单</span>
-                        <span class="demo-caption"><span class="demo-key">2</span>标记并折叠作者评论</span>
+                        <span class="demo-caption"><span class="demo-key">1</span>打开原生菜单</span>
+                        <span class="demo-caption"><span class="demo-key">2</span>按三分类标记并立即隐藏</span>
                     </div>
                     <div class="comment-list">
                         <div class="comment-row featured">
@@ -846,10 +849,10 @@
                             <div><div class="comment-name">大肥鱼</div><div class="comment-text">看完了。复盘里那句『工具本身没错』我认，但『用得没分寸』也是实话。所以我给自己定的规矩是：一次一条，说完就走，不刷屏、不装人。</div><div class="comment-meta">刚刚 · 回复</div></div>
                             <span class="more demo-target">⋯<span class="demo-cursor" aria-hidden="true"><span class="demo-key">1</span></span></span>
                             <div class="comment-menu">
-                                <div>复制评论链接</div>
-                                <div>加入黑名单</div>
                                 <div>举报</div>
-                                <div class="selected demo-target">疑似 AI 评论<span class="demo-cursor" aria-hidden="true"><span class="demo-key">2</span></span></div>
+                                <div class="selected demo-target">标记 AI 评论<span class="demo-cursor" aria-hidden="true"><span class="demo-key">2</span></span></div>
+                                <div>标记广告号</div>
+                                <div>标记诈骗引流</div>
                             </div>
                         </div>
                         <div class="comment-row">
@@ -862,38 +865,55 @@
             </div>
         </section>
 
+        <section class="guide-section" id="advanced-options">
+            <div class="section-intro">
+                <h2>高级设置页与外部黑名单</h2>
+                <p>点击弹窗右上角「高级设置」即可进入独立控制台，集中管理黑名单、白名单、功能偏好与多源共享后端。</p>
+            </div>
+            <div class="result-box" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+                <div><strong>外部黑名单管理</strong><span>突破平台拉黑上限（10 万+ 容量），支持按 B 站 / 抖音 / 小红书筛选搜索、手动粘贴主页链接添加、单条解封与 JSON 导入导出备份。</span></div>
+                <div><strong>UP 主白名单</strong><span>支持输入 UID 或粘贴 B 站主页链接添加信任的创作者，开启后免检白名单内 UP 主视频。</span></div>
+                <div><strong>功能偏好精细控制</strong><span>独立控制封面 AI 分数角标、B 站/抖音/小红书分平台开关、社区共享屏蔽池（上传+下载）总开关、B 站官方 AI 后台巡检及调试日志。</span></div>
+                <div><strong>多源主备共享节点</strong><span>自由添加或切换自建开源后端节点，读取按主备顺序回退，上传并行同步，并支持一键连通性测试。</span></div>
+            </div>
+        </section>
+
         <section class="guide-section" id="feedback-result">
             <div class="section-intro">
-                <h2>反馈会发生什么</h2>
-                <p>所有反馈都会先更新当前页面，再在后台完成本地保存和云端同步。</p>
+                <h2>反馈与审核透明机制</h2>
+                <p>所有操作先更新当前页面再异步同步，社区共享审核动态全部公开可查。</p>
             </div>
             <div class="result-box">
-                <div><strong>AI 文案</strong><span>保存当前分 P 的人工文案判断并同步社区缓存。</span></div>
-                <div><strong>AI 评论</strong><span>本机立即屏蔽作者 UID，服务端复核后加入共享名单。</span></div>
+                <div><strong>B 站视频 AI 文案</strong><span>保存当前分 P 的人工文案判断并同步社区缓存，支持 0～59（灰）/ 60～79（黄）/ 80～100（粉）三档配色直观识别。</span></div>
+                <div><strong>三平台评论与主页</strong><span>本机外部黑名单零延迟生效；开启共享池时异步复核并在 <a href="https://vag-api.xiaobaozi.cn/reviews" target="_blank" rel="noreferrer" style="color:inherit;text-decoration:underline;">实时审核看板</a> 公开统计与审核进度。</span></div>
             </div>
         </section>
 
         <section class="guide-section" id="faq">
             <div class="section-intro">
                 <h2>常见问题</h2>
-                <p>遇到界面没有出现时，先检查扩展是否启用，再查看浏览器控制台中的错误信息。</p>
+                <p>遇到界面没有出现时，先检查弹窗及高级设置中的对应开关是否开启。</p>
             </div>
             <div class="faq">
                 <details>
-                    <summary>AI 文案检测与 AI 评论屏蔽开关分别控制什么？</summary>
-                    <p>AI 文案检测控制视频 AI 感评分与文案标签。AI 评论屏蔽控制本机屏蔽、共享名单同步和评论举报。</p>
+                    <summary>抖音和小红书支持哪些功能？</summary>
+                    <p>抖音和小红书网页端专注提供评论区与个人主页的三分类屏蔽（AI 账号、广告号、诈骗引流）、十万级本机外部黑名单与社区共享屏蔽池；视频 AI 文案评分仅在 B 站提供。</p>
+                </details>
+                <details>
+                    <summary>可以只用本机黑名单、完全不上传数据到云端吗？</summary>
+                    <p>可以。打开「高级设置 → 功能偏好」，关闭「参与社区共享屏蔽池（上传与下载）」即可。关闭后扩展只使用你的本机外部黑名单，既不下载共享名单，也不向云端上传任何标记记录。</p>
+                </details>
+                <details>
+                    <summary>本机外部黑名单有上限吗？换电脑怎么迁移？</summary>
+                    <p>本地外部黑名单可容纳 10 万+ 账号，不占用 B 站、抖音或小红书原生拉黑名额。在「高级设置 → 外部黑名单」点击「导出 JSON 备份」，在新浏览器导入即可完整迁移。</p>
                 </details>
                 <details>
                     <summary>为什么 AI 文案没有显示？</summary>
                     <p>AI 文案功能需要先读到评分或人工标注结果。视频信息区域出现「标注」入口后即可提交人工判断，无字幕视频可在设置中启用音频识别。</p>
                 </details>
                 <details>
-                    <summary>AI 评论提交后需要再次确认吗？</summary>
-                    <p>不需要。点击「疑似 AI 评论」后当前页面会立即折叠该作者的评论，云端复核与同步在后台完成。</p>
-                </details>
-                <details>
                     <summary>反馈失败会影响当前页面吗？</summary>
-                    <p>当前页面的反馈结果会先显示。云端请求失败时，当前页面的 AI 文案标注或评论屏蔽仍然保留。</p>
+                    <p>不会。当前页面的文案标注或账号屏蔽会立即生效并保存在本地，云端请求失败时本地记录依然保留。</p>
                 </details>
             </div>
         </section>
@@ -901,8 +921,8 @@
 
     <footer class="site-footer">
         <div class="shell footer-inner">
-            <span>VideoAIGuard · B 站视频检测与社区反馈</span>
-            <span><a href="../">返回首页</a> · <a href="../privacy/">隐私政策</a> · <a href="https://github.com/ZeroTang05/VideoAdGuard" target="_blank" rel="noreferrer">GitHub</a></span>
+            <span>VideoAIGuard · 多平台 AI 内容治理与外部黑名单</span>
+            <span><a href="../">返回首页</a> · <a href="../privacy/">隐私政策</a> · <a href="https://vag-api.xiaobaozi.cn/reviews" target="_blank" rel="noreferrer">审核看板</a> · <a href="https://github.com/VideoAIGuard/plugin" target="_blank" rel="noreferrer">GitHub</a></span>
         </div>
     </footer>
 </body>

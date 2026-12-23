@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extensionName__",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "description": "__MSG_extensionDescription__",
   "default_locale": "zh_CN",
   "browser_specific_settings": {
@@ -46,6 +46,10 @@
     },
     "default_popup": "popup.html"
   },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
   "content_scripts": [
     {
       "matches": [
@@ -65,6 +69,38 @@
         "comment-controls.js"
       ],
       "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://www.xiaohongshu.com/*",
+        "https://www.douyin.com/*"
+      ],
+      "js": [
+        "social-comment-page.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.xiaohongshu.com/*",
+        "https://www.douyin.com/*"
+      ],
+      "js": [
+        "social-comment-controls.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://space.bilibili.com/*",
+        "https://www.xiaohongshu.com/*",
+        "https://www.douyin.com/*"
+      ],
+      "js": [
+        "profile-controls.js"
+      ],
+      "run_at": "document_idle"
     },
     {
       "matches": [

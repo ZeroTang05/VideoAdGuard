@@ -1412,13 +1412,20 @@ async function refreshVideoPage(force = false) {
 }
 
 let featureRefreshTimer: number | null = null;
+let pendingVideoPageRefresh = false;
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'local' || !('enableExtension' in changes || 'enableAdDetection' in changes
-    || 'enableAiDetection' in changes || 'enableAiScriptDetection' in changes)) return;
+  if (area !== 'local') return;
+  const videoFlagsChanged = 'enableExtension' in changes || 'enableAdDetection' in changes
+    || 'enableAiDetection' in changes || 'enableAiScriptDetection' in changes;
+  const cardLabelFlagsChanged = 'showAdCardLabel' in changes || 'showAiCardLabel' in changes;
+  if (!videoFlagsChanged && !cardLabelFlagsChanged) return;
+  if (videoFlagsChanged) pendingVideoPageRefresh = true;
   if (featureRefreshTimer !== null) return;
   featureRefreshTimer = window.setTimeout(() => {
     featureRefreshTimer = null;
-    void refreshVideoPage(true);
+    const shouldRefreshVideo = pendingVideoPageRefresh;
+    pendingVideoPageRefresh = false;
+    if (shouldRefreshVideo) void refreshVideoPage(true);
     void VideoCardAnnotator.refresh();
   }, 0);
 });

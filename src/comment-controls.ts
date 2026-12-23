@@ -5,7 +5,7 @@ import {
   COMMENT_IDENTITY_EVENT, COMMENT_IDENTITY_REQUEST, COMMENT_INDEX_EVENT, COMMENT_MENU_CLOSE_EVENT, COMMENT_RULES_EVENT,
   CommentBlockCategory, CommentIdentity, CommentWhitelistReason, commentId, commentLevel,
 } from './utils/comment-replies';
-import { loadFeatureFlags } from './utils/feature-flags';
+import { isCommentBlockingEnabledForPlatform, loadFeatureFlags } from './utils/feature-flags';
 import {
   OFFICIAL_SCAN_STORAGE_KEY,
   OfficialAiScanner,
@@ -33,22 +33,31 @@ const LOCAL_PREFIX = 'aiCommentBlocked:';
 const SHARED_KEY = 'aiCommentReviewedSharedUids';
 const SHARED_SYNC_MS = 120_000;
 const HIDDEN = 'data-vag-ai-comment-hidden';
+const MENU_ITEM_ATTR = 'data-vag-comment-menu-item';
 const NATIVE_ROW = 'bili-comment-renderer,bili-comment-reply-renderer';
 const ROW = `${NATIVE_ROW},.root-reply-container,.sub-reply-item,.bb-comment .list-item,.bb-comment .reply-item`;
 const MENU_BUTTON_STYLE = 'display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:inherit;cursor:inherit;';
 
 let enabled = false;
+let sharedBlocklistEnabled = true;
+let officialScanEnabled = false;
 let scanFrame = 0;
 let videoPath = location.pathname;
 let commentArea: HTMLElement | null = null;
 let local = new Set<string>();
 let shared = new Set<string>();
+
+function isBlockedUid(uid: string): boolean {
+  return local.has(uid) || (sharedBlocklistEnabled && shared.has(uid));
+}
 let lastSharedSync = 0;
 const authors = new Map<string, Map<string, string>>();
+const upperMids = new Map<string, string>();
 const menuItems = new Map<HTMLElement, HTMLLIElement[]>();
 const resolvingAuthors = new WeakSet<HTMLElement>();
 const hidden = new Set<HTMLElement>();
 const styled = new WeakSet<Document | ShadowRoot>();
+const menuStyled = new WeakSet<ShadowRoot>();
 const observed = new Set<ShadowRoot>();
 const observer = new MutationObserver(scheduleScan);
 const pageObserver = new MutationObserver(() => {
@@ -58,10 +67,10 @@ const status = document.createElement('div');
 status.style.cssText = 'color:var(--text2,#61666d);font-size:12px;';
 status.setAttribute('role', 'status');
 
-/** 低频巡检评论区低等级账号的 B 站官方 AI 标识，严格由 AI 评论屏蔽开关驱动。 */
+/** 低频巡检评论区低等级账号的 B 站官方 AI 标识，由总开关、B 站分开关与官方巡检开关共同驱动。 */
 const officialScanner = new OfficialAiScanner({
   checkAccount: (uid) => BilibiliService.checkOfficialAiAccount(uid),
-  isBlocked: (uid) => local.has(uid) || shared.has(uid),
+  isBlocked: (uid) => isBlockedUid(uid),
   isPageVisible: () => !document.hidden,
   loadState: async () => {
     const data = await chrome.storage.local.get(OFFICIAL_SCAN_STORAGE_KEY);
@@ -71,22 +80,25 @@ const officialScanner = new OfficialAiScanner({
     await chrome.storage.local.set({ [OFFICIAL_SCAN_STORAGE_KEY]: state });
   },
   onDetected: (uid) => {
-    if (!enabled || local.has(uid) || shared.has(uid)) return;
+    if (!enabled || isBlockedUid(uid)) return;
     local.add(uid);
     publishRules();
     void chrome.storage.local.set({ [LOCAL_PREFIX + uid]: true }).catch(error => {
       console.warn('【VideoAIGuard】官方 AI 账号本地屏蔽保存失败', error);
     });
-    void CloudCacheService.reportOfficialAiAccount(uid).catch(error => {
-      console.warn('【VideoAIGuard】官方 AI 账号上报共享失败', error);
-    });
+    if (sharedBlocklistEnabled) {
+      void CloudCacheService.reportOfficialAiAccount(uid).catch(error => {
+        console.warn('【VideoAIGuard】官方 AI 账号上报共享失败', error);
+      });
+    }
   },
 });
 
 /** 同步页面脚本所需的名单和开关，云端请求始终从扩展环境发出。 */
 function publishRules(): void {
+  const uids = sharedBlocklistEnabled ? [...new Set([...local, ...shared])] : [...local];
   document.dispatchEvent(new CustomEvent(COMMENT_RULES_EVENT, {
-    detail: JSON.stringify({ enabled, uids: [...new Set([...local, ...shared])] }),
+    detail: JSON.stringify({ enabled, uids }),
   }));
   scheduleScan();
 }
@@ -104,6 +116,7 @@ function updateRoute(): void {
   if (location.pathname === videoPath) return;
   videoPath = location.pathname;
   authors.clear();
+  upperMids.clear();
   officialScanner.resetPage();
   setStatus('');
 }
@@ -116,10 +129,12 @@ function findCommentArea(): HTMLElement | null {
 document.addEventListener(COMMENT_INDEX_EVENT, event => {
   if (!enabled) return;
   updateRoute();
-  const { aid, authors: entries, levels } = JSON.parse((event as CustomEvent<string>).detail) as {
-    aid: string; authors: Array<[string, string]>; levels?: Array<[string, number]>;
+  const { aid, authors: entries, levels, upperMid } = JSON.parse((event as CustomEvent<string>).detail) as {
+    aid: string; authors: Array<[string, string]>; levels?: Array<[string, number]>; upperMid?: string;
   };
   if (!commentId(aid) || !Array.isArray(entries)) return;
+  const normalizedUpperMid = commentId(upperMid);
+  if (normalizedUpperMid) upperMids.set(aid, normalizedUpperMid);
   let index = authors.get(aid);
   if (!index) authors.set(aid, index = new Map());
   for (const [replyId, uid] of entries) {
@@ -155,7 +170,19 @@ function identify(row: HTMLElement, includeText = false): CommentIdentity {
     ?? commentId(href?.match(/^(?:https?:)?\/\/space\.bilibili\.com\/([1-9]\d*)(?:[/?#]|$)/)?.[1]);
   const replyId = commentId(row.getAttribute('data-rpid') ?? row.getAttribute('data-id')
     ?? root.querySelector('.root-reply-avatar[data-root-reply-id]')?.getAttribute('data-root-reply-id'));
-  if (!row.matches(NATIVE_ROW)) return { uid, replyId };
+  const domNickname = (link?.textContent ?? author?.textContent ?? '').trim().slice(0, 64) || undefined;
+  const domText = includeText
+    ? (root.querySelector('bili-rich-text')?.shadowRoot?.querySelector('#contents')?.textContent
+      ?? root.querySelector('.reply-content,.text,.text-con')?.textContent ?? '').trim() || undefined
+    : undefined;
+  if (!row.matches(NATIVE_ROW)) {
+    return {
+      uid,
+      replyId,
+      ...(domNickname ? { nickname: domNickname } : {}),
+      ...(domText ? { text: domText } : {}),
+    };
+  }
 
   let identity: CommentIdentity = {};
   const readIdentity = (event: Event) => {
@@ -171,9 +198,30 @@ function identify(row: HTMLElement, includeText = false): CommentIdentity {
     uid: commentId(identity.uid) ?? uid,
     replyId: commentId(identity.replyId) ?? replyId,
     rootId: commentId(identity.rootId),
+    nickname: identity.nickname ?? domNickname,
+    sign: includeText ? identity.sign : undefined,
     level: identity.level,
-    text: includeText ? identity.text : undefined,
+    isSeniorMember: includeText ? identity.isSeniorMember : undefined,
+    jumpUrls: includeText ? identity.jumpUrls : undefined,
+    hasPictures: includeText ? identity.hasPictures : undefined,
+    text: includeText ? (identity.text ?? domText) : undefined,
   };
+}
+
+/** 从拦截索引或视频页 UP 主链接识别当前视频作者 UID，供共享白名单防误伤使用。 */
+function detectVideoOwnerMid(aid?: string): string | undefined {
+  if (aid) {
+    const indexed = upperMids.get(aid);
+    if (indexed) return indexed;
+  }
+  const ownerLinks = document.querySelectorAll<HTMLAnchorElement>(
+    'a.up-name[href*="space.bilibili.com/"], .up-avatar-wrap a[href*="space.bilibili.com/"], .up-info-container a[href*="space.bilibili.com/"]',
+  );
+  for (const link of Array.from(ownerLinks)) {
+    const matched = commentId(link.getAttribute('href')?.match(/space\.bilibili\.com\/([1-9]\d*)(?:[/?#]|$)/)?.[1]);
+    if (matched) return matched;
+  }
+  return undefined;
 }
 
 function currentAid(): string | undefined {
@@ -202,7 +250,7 @@ function hide(row: HTMLElement): void {
 }
 
 function updateRow(row: HTMLElement, uid?: string): void {
-  const blocked = uid !== undefined && (local.has(uid) || shared.has(uid));
+  const blocked = uid !== undefined && isBlockedUid(uid);
   for (const body of rowBody(row)) {
     if (blocked) hide(body);
     else if (body.hasAttribute(HIDDEN)) {
@@ -216,7 +264,8 @@ function updateRow(row: HTMLElement, uid?: string): void {
 /** 主评论和楼中楼共用原生操作组件。菜单重新渲染后补上三分类标注项。 */
 function updateMenu(row: HTMLElement, blocked: boolean): void {
   const actions = row.shadowRoot?.querySelector('bili-comment-action-buttons-renderer');
-  const options = actions?.shadowRoot?.querySelector('bili-comment-menu')?.shadowRoot?.querySelector('#options');
+  const menuRoot = actions?.shadowRoot?.querySelector('bili-comment-menu')?.shadowRoot;
+  const options = menuRoot?.querySelector('#options');
   const previous = menuItems.get(row);
   if (!blocked && previous && previous.length === COMMENT_MENU_ACTIONS.length
       && previous.every(item => item.parentElement === options)) {
@@ -226,11 +275,19 @@ function updateMenu(row: HTMLElement, blocked: boolean): void {
     for (const item of previous) item.remove();
     menuItems.delete(row);
   }
-  if (blocked || !actions || !options) return;
+  if (blocked || !actions || !menuRoot || !options) return;
+
+  if (!menuStyled.has(menuRoot)) {
+    const style = document.createElement('style');
+    style.textContent = `[${MENU_ITEM_ATTR}]:hover,[${MENU_ITEM_ATTR}]:hover *{color:#ff6699!important}`;
+    menuRoot.append(style);
+    menuStyled.add(menuRoot);
+  }
 
   const created: HTMLLIElement[] = [];
   for (const action of COMMENT_MENU_ACTIONS) {
     const item = document.createElement('li');
+    item.setAttribute(MENU_ITEM_ATTR, action.category);
     const choice = document.createElement('button');
     choice.type = 'button';
     choice.textContent = action.label;
@@ -315,10 +372,17 @@ async function submit(row: HTMLElement, category: CommentBlockCategory): Promise
   const label = categoryShortLabel(category);
   setStatus('');
   try {
-    const { replyId, uid: directUid, rootId, text: directText } = identify(row, true);
+    const direct = identify(row, true);
+    const { replyId, rootId } = direct;
     let aid = currentAid() ?? path.match(/^\/video\/av([1-9]\d{0,19})(?:\/|$)/i)?.[1];
-    let uid = directUid ?? (aid && replyId ? authors.get(aid)?.get(replyId) : undefined);
-    let text = typeof directText === 'string' ? directText.trim() : undefined;
+    let uid = direct.uid ?? (aid && replyId ? authors.get(aid)?.get(replyId) : undefined);
+    let text = typeof direct.text === 'string' ? direct.text.trim() : undefined;
+    let nickname = direct.nickname;
+    let sign = direct.sign;
+    let level = direct.level;
+    let isSeniorMember = direct.isSeniorMember;
+    let jumpUrls = direct.jumpUrls;
+    let hasPictures = direct.hasPictures;
     const bvid = path.match(/^\/video\/(BV[0-9A-Za-z]{10})/i)?.[1];
     if (!uid && replyId) {
       aid ??= bvid ? commentId((await BilibiliService.getVideoInfo(bvid)).aid) : undefined;
@@ -326,25 +390,42 @@ async function submit(row: HTMLElement, category: CommentBlockCategory): Promise
         const details = await BilibiliService.getCommentDetails(aid, replyId, rootId);
         uid = details.uid;
         text = details.text?.trim();
+        nickname ??= details.nickname;
+        sign ??= details.sign;
+        level ??= details.level;
+        isSeniorMember ??= details.isSeniorMember;
+        jumpUrls ??= details.jumpUrls;
+        hasPictures ??= details.hasPictures;
       }
     }
     if (!enabled || location.pathname !== path) return;
     if (!uid) throw new Error('评论缺少可核实的作者 UID');
-    if (local.has(uid) || shared.has(uid)) return;
+    if (isBlockedUid(uid)) return;
 
     // 点击后立即在本机屏蔽并隐藏，不等待任何后端审核
     local.add(uid);
     publishRules();
-    setStatus(`已在本机屏蔽此作者（${label}）`);
+    setStatus(sharedBlocklistEnabled
+      ? `已在本机屏蔽此作者（${label}）`
+      : `已在本机屏蔽（${label}）。当前已关闭共享屏蔽池，未上传云端。`);
     void chrome.storage.local.set({ [LOCAL_PREFIX + uid]: true }).catch(error => {
       console.warn('【VideoAIGuard】本地屏蔽保存失败', error);
     });
+    if (!sharedBlocklistEnabled) return;
 
     try {
       aid ??= bvid ? commentId((await BilibiliService.getVideoInfo(bvid)).aid) : undefined;
       if (aid && replyId && !text) {
         const details = await BilibiliService.getCommentDetails(aid, replyId, rootId);
-        if (uid === details.uid) text = details.text?.trim();
+        if (uid === details.uid) {
+          text = details.text?.trim();
+          nickname ??= details.nickname;
+          sign ??= details.sign;
+          level ??= details.level;
+          isSeniorMember ??= details.isSeniorMember;
+          jumpUrls ??= details.jumpUrls;
+          hasPictures ??= details.hasPictures;
+        }
       }
     } catch (error) {
       console.warn('【VideoAIGuard】无法获取举报评论原文', error);
@@ -354,8 +435,27 @@ async function submit(row: HTMLElement, category: CommentBlockCategory): Promise
       setStatus(`已在本机屏蔽（${label}）。缺少评论原文或编号，无法提交复核。`);
       return;
     }
+    const ownerMid = detectVideoOwnerMid(aid);
+    const isVideoOwner = Boolean(ownerMid && ownerMid === uid);
+    const follower = await BilibiliService.getUserFollowerCount(uid);
+    if (!enabled || location.pathname !== path) return;
     setStatus(`已在本机屏蔽（${label}），正在异步复核共享举报。`);
-    const result = await CloudCacheService.reportAiComment({ aid, replyId, uid, text, rootId, category });
+    const result = await CloudCacheService.reportAiComment({
+      aid,
+      replyId,
+      uid,
+      text,
+      rootId,
+      category,
+      ...(nickname ? { nickname } : {}),
+      ...(sign ? { sign } : {}),
+      ...(level !== undefined ? { level } : {}),
+      ...(isSeniorMember ? { isSeniorMember } : {}),
+      ...(follower !== undefined ? { follower } : {}),
+      ...(isVideoOwner ? { isVideoOwner } : {}),
+      ...(jumpUrls?.length ? { jumpUrls } : {}),
+      ...(hasPictures ? { hasPictures } : {}),
+    });
     if (!enabled || location.pathname !== path) return;
     if (result?.reason === 'whitelisted' && result.whitelistReason) {
       setStatus(`已在本机屏蔽（${label}）。${whitelistNotice(result.whitelistReason)}`);
@@ -374,32 +474,41 @@ async function submit(row: HTMLElement, category: CommentBlockCategory): Promise
   }
 }
 
-/** 初次打开使用本机名单，同时获取云端已发布的 UID。 */
+/** 初次打开使用本机名单，同时按开关决定是否获取云端已发布的 UID。 */
 void (async () => {
   const stored = await chrome.storage.local.get(null);
-  enabled = (await loadFeatureFlags()).enableAiCommentBlocking;
-  officialScanner.setEnabled(enabled);
+  const initialFlags = await loadFeatureFlags();
+  enabled = isCommentBlockingEnabledForPlatform(initialFlags, 'bilibili');
+  sharedBlocklistEnabled = initialFlags.enableSharedBlocklist;
+  officialScanEnabled = enabled && initialFlags.enableBilibiliOfficialAiScan;
+  officialScanner.setEnabled(officialScanEnabled);
   local = new Set(Object.keys(stored).filter(key => key.startsWith(LOCAL_PREFIX) && stored[key] === true)
     .map(key => key.slice(LOCAL_PREFIX.length)));
   shared = new Set(Array.isArray(stored[SHARED_KEY]) ? stored[SHARED_KEY] : []);
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     let refresh = false;
-    if (changes.enableExtension || changes.enableAiDetection || changes.enableAiCommentBlocking) {
+    if (changes.enableExtension || changes.enableAiDetection || changes.enableAiCommentBlocking
+      || changes.enableBilibiliCommentBlocking || changes.enableSharedBlocklist || changes.enableBilibiliOfficialAiScan) {
       void loadFeatureFlags().then((flags) => {
-        const changed = enabled !== flags.enableAiCommentBlocking;
-        enabled = flags.enableAiCommentBlocking;
-        officialScanner.setEnabled(enabled);
-        if (enabled) void syncShared();
-        if (changed) publishRules();
+        const nextEnabled = isCommentBlockingEnabledForPlatform(flags, 'bilibili');
+        const nextSharedEnabled = flags.enableSharedBlocklist;
+        const nextOfficialScanEnabled = nextEnabled && flags.enableBilibiliOfficialAiScan;
+        const rulesChanged = enabled !== nextEnabled || sharedBlocklistEnabled !== nextSharedEnabled;
+        enabled = nextEnabled;
+        sharedBlocklistEnabled = nextSharedEnabled;
+        officialScanEnabled = nextOfficialScanEnabled;
+        officialScanner.setEnabled(officialScanEnabled);
+        if (enabled && sharedBlocklistEnabled) void syncShared();
+        if (rulesChanged) publishRules();
       });
     }
-    if (changes.cloudCacheOrigins && enabled) {
+    if (changes.cloudCacheOrigins && enabled && sharedBlocklistEnabled) {
       void syncShared(true);
     }
     if (changes[SHARED_KEY]) {
       shared = new Set(changes[SHARED_KEY].newValue ?? []);
-      refresh = true;
+      if (sharedBlocklistEnabled) refresh = true;
     }
     for (const [key, change] of Object.entries(changes)) {
       if (!key.startsWith(LOCAL_PREFIX)) continue;
@@ -413,22 +522,23 @@ void (async () => {
   pageObserver.observe(document, { childList: true, subtree: true });
   window.addEventListener('popstate', scheduleScan);
   window.setInterval(() => {
-    if (enabled && !document.hidden) void syncShared();
+    if (enabled && sharedBlocklistEnabled && !document.hidden) void syncShared();
   }, SHARED_SYNC_MS);
   document.addEventListener('visibilitychange', () => {
     officialScanner.handleVisibilityChange();
-    if (enabled && !document.hidden) void syncShared();
+    if (enabled && sharedBlocklistEnabled && !document.hidden) void syncShared();
   });
   publishRules();
-  if (enabled) void syncShared();
+  if (enabled && sharedBlocklistEnabled) void syncShared();
 })().catch(error => console.warn('【VideoAIGuard】评论标注初始化失败', error));
 
 async function syncShared(force = false): Promise<void> {
+  if (!enabled || !sharedBlocklistEnabled) return;
   if (!force && Date.now() - lastSharedSync < SHARED_SYNC_MS) return;
   lastSharedSync = Date.now();
   try {
     const uids = await CloudCacheService.fetchAiCommentBlocklist();
-    if (uids && enabled) {
+    if (uids && enabled && sharedBlocklistEnabled) {
       await chrome.storage.local.set({ [SHARED_KEY]: uids });
     }
   } catch (error) {

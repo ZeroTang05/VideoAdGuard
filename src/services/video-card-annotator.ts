@@ -12,7 +12,7 @@ import {
 } from './video-card-scenarios';
 import { getVideoCardScenarios } from '../utils/video-page';
 import { AI_SCRIPT_COLOR_HIGH, AI_SCRIPT_COLOR_LOW, aiScriptLabelText, aiScriptScoreColor } from '../utils/script-result';
-import { loadFeatureFlags } from '../utils/feature-flags';
+import { loadFeatureFlags, resolveFeatureFlags } from '../utils/feature-flags';
 import { isPageHydrated, whenPageHydrated } from '../utils/page-hydration';
 import type { FeatureFlags } from '../utils/feature-flags';
 
@@ -188,12 +188,7 @@ export class VideoCardAnnotator {
   private static failures = 0;
   private static refreshInterval: number | null = null;
   private static refreshPromise: Promise<void> | null = null;
-  private static featureFlags: FeatureFlags = {
-    enableAdDetection: true,
-    enableAiScriptDetection: true,
-    enableAiCommentBlocking: true,
-    pluginEnabled: true,
-  };
+  private static featureFlags: FeatureFlags = resolveFeatureFlags({});
 
   public static async start(): Promise<void> {
     await this.refresh();
@@ -209,14 +204,18 @@ export class VideoCardAnnotator {
 
   private static async refreshInternal(): Promise<void> {
     const featureFlags = await loadFeatureFlags();
-    if ((!featureFlags.enableAdDetection && !featureFlags.enableAiScriptDetection)
+    const canShowAdLabel = featureFlags.enableAdDetection && featureFlags.showAdCardLabel;
+    const canShowAiLabel = featureFlags.enableAiScriptDetection && featureFlags.showAiCardLabel;
+    if ((!canShowAdLabel && !canShowAiLabel)
       || getVideoCardScenarios(location.href).length === 0) {
       this.stop();
       return;
     }
 
     const flagsChanged = this.featureFlags.enableAdDetection !== featureFlags.enableAdDetection
-      || this.featureFlags.enableAiScriptDetection !== featureFlags.enableAiScriptDetection;
+      || this.featureFlags.enableAiScriptDetection !== featureFlags.enableAiScriptDetection
+      || this.featureFlags.showAdCardLabel !== featureFlags.showAdCardLabel
+      || this.featureFlags.showAiCardLabel !== featureFlags.showAiCardLabel;
     this.featureFlags = featureFlags;
 
     if (this.started) {
@@ -448,8 +447,10 @@ export class VideoCardAnnotator {
   /** 组装标签容器：按云端结果渲染广告/AI 感标签，无数据返回 null */
   private static buildBadgeContainer(item: RemoteBatchItem): HTMLElement | null {
     const labels: Array<{ text: string; color: string; title: string }> = [];
+    const showAd = this.featureFlags.enableAdDetection && this.featureFlags.showAdCardLabel;
+    const showAi = this.featureFlags.enableAiScriptDetection && this.featureFlags.showAiCardLabel;
 
-    if (this.featureFlags.enableAdDetection && item.ad?.exist) {
+    if (showAd && item.ad?.exist) {
       const goods = (item.ad.goodName || []).filter(Boolean);
       const title = goods.length ? `检测到广告：${goods.join('、')}` : '检测到植入广告';
       labels.push({
@@ -460,13 +461,13 @@ export class VideoCardAnnotator {
     }
 
     const ai = item.aiScript;
-    if (this.featureFlags.enableAiScriptDetection && typeof item.aiScriptLabel === 'boolean') {
+    if (showAi && typeof item.aiScriptLabel === 'boolean') {
       labels.push({
         text: aiScriptLabelText(item.aiScriptLabel),
         color: item.aiScriptLabel ? AI_SCRIPT_COLOR_HIGH : AI_SCRIPT_COLOR_LOW,
         title: '人工标注',
       });
-    } else if (this.featureFlags.enableAiScriptDetection && ai) {
+    } else if (showAi && ai) {
       labels.push({
         text: `AI 感 ${ai.aiScore}`,
         color: aiScriptScoreColor(ai.aiScore),

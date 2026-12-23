@@ -43,13 +43,14 @@ describe('B 站视频页面识别', () => {
 
 describe('视频卡片标注场景判定', () => {
   it.each([
-    ['https://www.bilibili.com/', ['mainPageRecommendation', 'bilibiliGateMainPage', 'bewlybewlyMainPage']],
-    // BewlyBewly 把搜索/历史塞进主页路径的 query
-    ['https://www.bilibili.com/?page=SearchResults', ['bewlybewlyMainPage']],
-    ['https://www.bilibili.com/?page=History', ['bewlybewlyMainPage']],
+    ['https://www.bilibili.com/', ['mainPageRecommendation', 'bilibiliGateMainPage', 'bewlybewlyMainPage', 'bewlybewlyDynamic']],
+    // BewlyBewly 把搜索/历史/动态塞进主页路径的 query
+    ['https://www.bilibili.com/?page=SearchResults', ['bewlybewlyMainPage', 'bewlybewlyDynamic']],
+    ['https://www.bilibili.com/?page=History', ['bewlybewlyMainPage', 'bewlybewlyDynamic']],
+    ['https://www.bilibili.com/?page=Moments', ['bewlybewlyMainPage', 'bewlybewlyDynamic']],
     ['https://www.bilibili.com/v/popular/all', ['popular']],
     ['https://search.bilibili.com/all?keyword=test', ['search']],
-    ['https://t.bilibili.com/', ['dynamic']],
+    ['https://t.bilibili.com/', ['dynamic', 'bewlybewlyDynamic']],
   ])('识别标注场景：%s', (url, expected: string[]) => {
     expect(getVideoCardScenarios(url as string)).toEqual(expected);
   });
@@ -74,5 +75,13 @@ describe('视频卡片标注场景判定', () => {
 
   it('BewlyBewly 场景声明了 Shadow DOM 宿主', () => {
     expect(VIDEO_CARD_SCENARIOS.bewlybewlyMainPage.shadowHostSelector).toBe('#bewly');
+    expect(VIDEO_CARD_SCENARIOS.bewlybewlyDynamic.shadowHostSelector).toBe('#bewly');
+  });
+
+  it('默认动态页与 BewlyBewly 动态页均配置了视频卡片与封面锚点', () => {
+    expect(VIDEO_CARD_SCENARIOS.dynamic.cardSelector).toBe('.bili-dyn-card-video');
+    expect(VIDEO_CARD_SCENARIOS.dynamic.labelAnchorSelector).toBe('.bili-dyn-card-video__cover .b-img');
+    expect(VIDEO_CARD_SCENARIOS.bewlybewlyDynamic.cardSelector).toBe('.moment-card__video-card');
+    expect(VIDEO_CARD_SCENARIOS.bewlybewlyDynamic.labelAnchorSelector).toBe('.moment-card__video-card-cover > img');
   });
 });

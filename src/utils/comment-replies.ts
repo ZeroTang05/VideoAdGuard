@@ -8,13 +8,22 @@ export const COMMENT_MENU_CLOSE_EVENT = 'videoaiguard:comment-menu-close';
 export type CommentBlockCategory = 'ai' | 'ad' | 'scam';
 export type CommentWhitelistReason = 'video_owner' | 'level_6' | 'high_followers';
 
+export interface CommentJumpLink {
+  title: string;
+  url: string;
+}
+
 export interface CommentIdentity {
   replyId?: string;
   uid?: string;
   rootId?: string;
   text?: string;
   nickname?: string;
+  sign?: string;
   level?: number;
+  isSeniorMember?: boolean;
+  jumpUrls?: CommentJumpLink[];
+  hasPictures?: boolean;
 }
 
 export interface CommentRules {
@@ -31,6 +40,12 @@ export function commentLevel(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= 6 ? value : undefined;
 }
 
+interface JumpUrlEntry {
+  title?: string;
+  pc_url?: string;
+  app_url_schema?: string;
+}
+
 interface Reply {
   rpid_str?: string;
   rpid?: number;
@@ -39,11 +54,17 @@ interface Reply {
   member?: {
     mid?: string;
     uname?: string;
+    sign?: string;
+    is_senior_member?: number;
     level_info?: { current_level?: number };
   };
   root_str?: string;
   root?: number;
-  content?: { message?: string };
+  content?: {
+    message?: string;
+    jump_url?: Record<string, JumpUrlEntry> | null;
+    pictures?: unknown[] | null;
+  };
   replies?: Reply[] | null;
   rcount?: number;
   count?: number;
@@ -56,19 +77,46 @@ interface ReplyPayload {
     top_replies?: Reply[] | null;
     root?: Reply | null;
     top?: { upper?: Reply | null; admin?: Reply | null; vote?: Reply | null } | null;
-    upper?: { top?: Reply | null };
+    upper?: { mid?: number | string; top?: Reply | null };
   };
 }
 
+function extractReplyJumpUrls(raw: Record<string, JumpUrlEntry> | null | undefined): CommentJumpLink[] {
+  if (!raw || typeof raw !== 'object') return [];
+  const links: CommentJumpLink[] = [];
+  for (const [key, item] of Object.entries(raw)) {
+    if (links.length >= 5) break;
+    if (!item || typeof item !== 'object') continue;
+    const title = typeof item.title === 'string' ? item.title.trim().slice(0, 80) : '';
+    const url = (typeof item.pc_url === 'string' && item.pc_url.trim())
+      || (typeof item.app_url_schema === 'string' && item.app_url_schema.trim())
+      || key.trim();
+    if (title || url) links.push({ title, url: url.slice(0, 200) });
+  }
+  return links;
+}
+
 export function readReplyIdentity(reply: Reply | null | undefined, includeText = false): CommentIdentity {
-  const nickname = typeof reply?.member?.uname === 'string' ? reply.member.uname.trim() : undefined;
+  const nickname = typeof reply?.member?.uname === 'string' ? reply.member.uname.trim().slice(0, 64) : undefined;
   const level = commentLevel(reply?.member?.level_info?.current_level);
+  const sign = includeText && typeof reply?.member?.sign === 'string'
+    ? reply.member.sign.trim().slice(0, 200)
+    : undefined;
+  const isSeniorMember = includeText && reply?.member?.is_senior_member === 1 ? true : undefined;
+  const jumpUrls = includeText ? extractReplyJumpUrls(reply?.content?.jump_url) : [];
+  const hasPictures = includeText && Array.isArray(reply?.content?.pictures) && reply.content.pictures.length > 0
+    ? true
+    : undefined;
   return {
     replyId: commentId(reply?.rpid_str ?? reply?.rpid),
     uid: commentId(reply?.mid_str ?? reply?.member?.mid ?? reply?.mid),
     rootId: commentId(reply?.root_str) ?? commentId(reply?.root),
     ...(nickname ? { nickname } : {}),
+    ...(sign ? { sign } : {}),
     ...(level !== undefined ? { level } : {}),
+    ...(isSeniorMember ? { isSeniorMember } : {}),
+    ...(jumpUrls.length > 0 ? { jumpUrls } : {}),
+    ...(hasPictures ? { hasPictures } : {}),
     ...(includeText && typeof reply?.content?.message === 'string' ? { text: reply.content.message } : {}),
   };
 }
@@ -78,12 +126,13 @@ export function filterCommentReplies(
   payload: ReplyPayload,
   blocked: ReadonlySet<string>,
   nested: boolean,
-): { authors: Array<[string, string]>; levels: Array<[string, number]>; changed: boolean } {
+): { authors: Array<[string, string]>; levels: Array<[string, number]>; upperMid?: string; changed: boolean } {
   const authors: Array<[string, string]> = [];
   const levelMap = new Map<string, number>();
   const data = payload?.code === 0 ? payload.data : undefined;
   let changed = false;
   if (!data) return { authors, levels: [], changed };
+  const upperMid = commentId(data.upper?.mid);
 
   function recordIdentity(identity: CommentIdentity): void {
     if (identity.replyId && identity.uid) authors.push([identity.replyId, identity.uid]);
@@ -119,5 +168,5 @@ export function filterCommentReplies(
     }
   }
   if (data.upper?.top && !visit(data.upper.top, false)) data.upper.top = null;
-  return { authors, levels: [...levelMap.entries()], changed };
+  return { authors, levels: [...levelMap.entries()], ...(upperMid ? { upperMid } : {}), changed };
 }

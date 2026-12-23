@@ -5,18 +5,21 @@
 </p>
 
 <p align="center">
-  <strong>Detect and manage suspected AI-written video scripts and AI-generated comments on Bilibili.</strong>
+  <strong>Open-source AI content governance browser extension for Bilibili, Douyin, and Xiaohongshu.</strong>
 </p>
 
 <p align="center">
-  <strong><a href="https://vag.xiaobaozi.cn/">Project website · vag.xiaobaozi.cn</a></strong>
+  <strong><a href="https://vag.xiaobaozi.cn/">Project website · vag.xiaobaozi.cn</a></strong> ·
+  <strong><a href="https://vag-api.xiaobaozi.cn/reviews">Live review dashboard</a></strong>
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-v2.0.3-blue" />
+  <img alt="version" src="https://img.shields.io/badge/version-v2.0.4-blue" />
   <img alt="license" src="https://img.shields.io/badge/license-GPL--2.0-green" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white" />
-  <img alt="Bilibili" src="https://img.shields.io/badge/platform-Bilibili-fb7299" />
+  <img alt="Bilibili" src="https://img.shields.io/badge/Bilibili-Full-fb7299" />
+  <img alt="Douyin" src="https://img.shields.io/badge/Douyin-Comments%20%26%20Profiles-18181b" />
+  <img alt="Xiaohongshu" src="https://img.shields.io/badge/Xiaohongshu-Comments%20%26%20Profiles-ff2442" />
 </p>
 
 <p align="center">
@@ -44,7 +47,7 @@
   <strong>If VideoAIGuard helps you identify AI-generated scripts and keep Bilibili comment sections clean, star the project to help other viewers find it.</strong>
 </p>
 
-> VideoAIGuard is an AI content detection browser extension for Bilibili. It analyzes video titles, descriptions, subtitles, and transcripts to score AI-written scripts, displays community labels on video cards and watch pages, and filters suspected AI-generated comments.
+> VideoAIGuard is an AI content governance browser extension for Bilibili, Douyin, and Xiaohongshu web clients. It scores AI-written video scripts on Bilibili, provides a local 100K+ external blocklist beyond platform block limits, and syncs a community-verified comment shield across all three platforms.
 
 ## Feature overview
 
@@ -63,15 +66,31 @@
   </tr>
 </table>
 
+## Platform coverage & workflow
+
+| Platform | AI script scoring | Comment 3-category blocking | Profile 3-category blocking | 100K+ local blocklist | Shared blocklist pool |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Bilibili** (`bilibili.com`) | ✅ | ✅ Comment `⋯` menu | ✅ Profile `⋯` menu | ✅ | ✅ |
+| **Douyin** (`douyin.com`) | — | ✅ Comment `⋯` menu | ✅ Profile `⋯` menu | ✅ | ✅ |
+| **Xiaohongshu** (`xiaohongshu.com`) | — | ✅ Comment `⋯` menu | ✅ Profile `⋯` menu | ✅ | ✅ |
+
+```mermaid
+flowchart LR
+  A["Mark account<br/>AI / Ad-spam / Scam"] --> B["Instant local save<br/>100K+ external blocklist"]
+  B --> C["Immediate hiding on page<br/>Bypasses platform limits"]
+  B -. "Optional async upload" .-> D["Shared backend review<br/>Platform LLM / 2-user quorum"]
+  D --> E["Published to shared pool<br/>Visible on live dashboard"]
+```
+
 ## Why use VideoAIGuard?
 
-- **Score AI-written video scripts.** Analyze video titles, descriptions, and subtitles to show AI writing scores and community badges on video cards and watch pages.
+- **100K+ local external blocklist.** Bypass platform block limits (e.g. Bilibili's 1,000-user cap) with search, one-click unblock, and JSON import/export in the dedicated Options page.
+- **Cross-platform comment & profile governance.** Mark AI, ad-spam, or scam accounts from native comment and profile menus on Bilibili, Douyin, and Xiaohongshu with zero-latency local hiding.
+- **Score AI-written video scripts.** Analyze Bilibili video titles, descriptions, and subtitles to show three-tier AI writing scores and community badges on video cards and watch pages.
 - **Handle videos without subtitles.** Enable Groq Whisper to transcribe audio before running AI script analysis.
-- **Filter AI comments immediately.** Mark suspected AI comments directly from Bilibili's native menu to collapse them locally and share verified accounts with the community.
-- **See feedback take effect immediately.** Script labels and comment filtering update the page right away while syncing in the background.
-- **Reuse community results.** Shared cache and verified feedback sync automatically to reduce repeat analysis and duplicate reports.
-- **Choose your model.** Supports OpenAI-compatible, Anthropic-compatible, System One, and custom Fetch endpoints, including local models through Ollama, LM Studio, and vLLM.
-- **Stay in control.** Toggle each detection module independently and allowlist trusted creators to skip analysis on their videos.
+- **Transparent community sharing.** Shared results and verified accounts sync silently in the background, backed by an open [live review dashboard](https://vag-api.xiaobaozi.cn/reviews) and self-hostable server.
+- **Choose your model & backend.** Supports OpenAI-compatible, Anthropic-compatible, System One, and local models (Ollama / LM Studio / vLLM), plus multi-origin primary/backup shared backends.
+- **Granular control.** Dedicated Options page for per-platform toggles, card badge toggles, shared pool upload/download toggle, Bilibili official AI scanner toggle, and creator allowlist management.
 
 ## Install
 
@@ -102,16 +121,22 @@ For a walkthrough of the interface, see the [user guide](https://vag.xiaobaozi.c
 - Select **Suspected AI-written** (疑似 AI 文案) or **Non-AI-written** (非 AI 文案). The label appears immediately, and the submission syncs in the background.
 - Click **Edit** (修改) to change the label for the current part of the video.
 
-### Comment filtering (AI / Ad-spam / Scam)
+### Comment & profile governance (Bilibili / Douyin / Xiaohongshu)
 
-- Open the **⋯** menu next to the comment you want to mark.
-- Choose **Mark AI comment** (标记 AI 评论), **Mark ad account** (标记广告号), or **Mark scam/lure** (标记诈骗引流) to hide that author's comments immediately on your device.
-- The extension submits the comment ID, author UID, category, and text asynchronously in the background. The shared backend independently verifies the original text, account level, follower count, bio, and jump links on Bilibili, protects whitelisted accounts (video uploader / LV6 / >100 followers) from entering the shared pool, and evaluates publication via category-specific review or two-user quorum.
+- Open the native **⋯** menu next to a comment or at the top-right of a user profile page on Bilibili, Douyin, or Xiaohongshu.
+- Choose **Mark AI comment/account**, **Mark ad account**, or **Mark scam/lure** to hide that author immediately in your local external blocklist.
+- When the community shared pool is enabled, the extension asynchronously submits the reported text or profile summary for platform-specific model review or two-user quorum (Bilibili enforces whitelist protection for video uploaders, LV6 users, and accounts with >100 followers).
+- Manage your local external blocklist, JSON backups, per-platform toggles, and shared pool sync anytime in the dedicated Options page.
 
 All feedback updates the page immediately and syncs in the background.
 
 ## Recent updates
 
+- **v2.0.4**
+  - **Cross-platform comment & profile governance**: Extended three-category marking (AI, ad-spam, scam/lure) to native comment and profile menus across Bilibili, Douyin, and Xiaohongshu with zero-latency local hiding, client-side metadata reporting, and fixes for Douyin comment reporting race conditions and feed content ID extraction.
+  - **Dedicated Options page & 100K+ external blocklist**: Added a standalone Options page for managing the 100K+ local external blocklist (search, manual add, unblock, JSON backup/restore), creator allowlist, multi-origin shared backends, and crowdsourcing guide.
+  - **Granular preferences & dynamic feed badge fixes**: Added independent toggles for feed card badges, per-platform comment blocking, community shared pool (upload & download), Bilibili official AI scanner, and debug logging; fixed dynamic feed card badge placement for default Bilibili and BewlyBewly layouts (#53).
+  - **Organization & docs refresh**: Migrated repositories to the `VideoAIGuard` GitHub organization and updated the website, user guide, privacy policy, and READMEs.
 - **v2.0.3**
   - **Bilibili official AI account tag integration & low-rate background scanner**: Detects Bilibili's official suspected-AI account notice (`sys_notice.id === 78`). When AI comment filtering is enabled, the extension runs a conservative rate-limited scanner (LV0–LV3 only, serial 4s interval, max 6 new UIDs per video, 7-day local cache, automatic 30-minute circuit breaker on rate limits) that hides matched accounts locally and submits them for independent server-side verification (with whitelist protection) into the shared blocklist; manual AI comment reports carrying the official tag also fast-pass with zero LLM cost.
   - **Three-tier AI script score colors**: Updated watch-page and feed-card AI script score badges to gray (0–59), yellow (60–79), and pink (80–100) for clearer visual hierarchy.
@@ -120,7 +145,7 @@ All feedback updates the page immediately and syncs in the background.
   - **Multi-source primary/backup backends & `/health` checks**: Configure, reorder, and test multiple primary and backup shared backends in settings (official default: primary TXY + backup Cloudflare). Reads fall back in order, uploads fan out to all configured nodes in parallel, and connectivity checks use standard `GET /health`.
   - **Three-category comment marking & shared whitelist protection**: Split Bilibili's native comment menu into AI comment, ad-spam account, and scam/lure account actions with instant local hiding and asynchronous server-side review; whitelisted accounts (video uploader, LV6, or >100 followers) are protected from entering the shared blocklist.
   - **AI script scoring criteria v4**: Replaced weak heuristics with empirically validated writing features (false-contrast patterns, isomorphic triplets, symmetric short sentences, synonym rotation, translation-ese, and over-smooth transitions) and bumped `AI_SCRIPT_CRITERIA_VERSION` to `4`.
-  - **Fixes & branding**: Fixed Bilibili watch-page top navigation bar disappearing during Vue 2 SSR hydration; added hover + click popovers to all popup info icons; unified branding and store links under **VideoAIGuard**, extracted the backend into [VideoAIGuard-server](https://github.com/ZeroTang05/VideoAIGuard-server), and added `npm run pack:source` for store source reviews.
+  - **Fixes & branding**: Fixed Bilibili watch-page top navigation bar disappearing during Vue 2 SSR hydration; added hover + click popovers to all popup info icons; unified branding and store links under **VideoAIGuard**, extracted the backend into [VideoAIGuard-server](https://github.com/VideoAIGuard/server), and added `npm run pack:source` for store source reviews.
 - **v2.0.1**
   - Unified shared cache and feedback through a self-hosted gateway with local P-256 installation signing and custom backend switching in extension settings.
   - Upgraded shared AI comment reports to verify original text, nickname, and Bilibili account level server-side before model review and publication, with finer feature toggles in the extension.
@@ -173,8 +198,8 @@ If your network cannot reach Groq directly, the extension settings let you use a
 ## Privacy and data
 
 - The extension stores API keys locally in encrypted storage and never sends them to the VideoAIGuard server.
-- The shared service receives detection results and the data needed to process feedback you submit.
-- The configured review model receives the reported comment text. Newly reported authors are published after model review approves them. Authors already published by the previous version are carried over.
+- You can disable **Community shared blocklist (upload & download)** in Options at any time to stay 100% local with zero cloud uploads or downloads.
+- When shared sync is enabled, only the reported comment text or public profile summary is submitted for review before publishing verified account IDs.
 - Subtitles and audio can be processed on your own device when you use a local model such as Ollama, LM Studio, or vLLM.
 - See the [privacy policy](https://vag.xiaobaozi.cn/privacy/) for details.
 
@@ -183,8 +208,8 @@ If your network cannot reach Groq directly, the extension settings let you use a
 ### Build the extension
 
 ```bash
-git clone https://github.com/ZeroTang05/VideoAdGuard.git
-cd VideoAdGuard
+git clone https://github.com/VideoAIGuard/plugin.git
+cd plugin
 npm install
 npm run build
 ```
@@ -193,14 +218,14 @@ Build output is written to `builds/`. Run `npm run pack:source` to create a clea
 
 ### Self-host / community-host a shared backend
 
-The shared cache gateway and AI comment review backend live in a separate repository: [**ZeroTang05/VideoAIGuard-server**](https://github.com/ZeroTang05/VideoAIGuard-server) (embedded LMDB, no external database required, deployable via Docker Compose on a 1 vCPU / 512 MB VPS).
+The shared cache gateway and AI comment review backend live in a separate repository: [**VideoAIGuard/server**](https://github.com/VideoAIGuard/server) (embedded LMDB, no external database required, deployable via Docker Compose on a 1 vCPU / 512 MB VPS).
 
-After placing your node behind an HTTPS reverse proxy, open the extension popup, scroll to **Shared Backends**, and add your node as primary or backup (supports custom HTTPS ports such as `https://vag-api.example.com:8443` or local `http://127.0.0.1:8787`). Reads query the primary backend first and fall back to backups on miss or failure, while uploads fan out to all configured nodes in parallel. See the [VideoAIGuard-server repository](https://github.com/ZeroTang05/VideoAIGuard-server) for full deployment instructions.
+After placing your node behind an HTTPS reverse proxy, open the extension popup, scroll to **Shared Backends**, and add your node as primary or backup (supports custom HTTPS ports such as `https://vag-api.example.com:8443` or local `http://127.0.0.1:8787`). Reads query the primary backend first and fall back to backups on miss or failure, while uploads fan out to all configured nodes in parallel. See the [VideoAIGuard-server repository](https://github.com/VideoAIGuard/server) for full deployment instructions.
 
 ## Contributing and feedback
 
-- [GitHub repository](https://github.com/ZeroTang05/VideoAdGuard)
-- [Report an issue](https://github.com/ZeroTang05/VideoAdGuard/issues)
+- [GitHub repository](https://github.com/VideoAIGuard/plugin)
+- [Report an issue](https://github.com/VideoAIGuard/plugin/issues)
 - [VideoAIGuard user guide](https://vag.xiaobaozi.cn/guide/)
 
 When reporting a problem, include your browser version, extension version, and any relevant console errors or screenshots from the browser developer tools.
@@ -215,8 +240,8 @@ When reporting a problem, include your browser version, extension version, and a
 
 ### Contributors
 
-<a href="https://github.com/ZeroTang05/VideoAdGuard/contributors">
-  <img src="https://contrib.rocks/image?repo=ZeroTang05/VideoAdGuard" alt="VideoAIGuard contributors" />
+<a href="https://github.com/VideoAIGuard/plugin/contributors">
+  <img src="https://contrib.rocks/image?repo=VideoAIGuard/plugin" alt="VideoAIGuard contributors" />
 </a>
 
 ## License
@@ -225,10 +250,10 @@ VideoAIGuard is open source under the [GPL-2.0 license](./LICENSE).
 
 ## Star History
 
-<a href="https://www.star-history.com/#ZeroTang05/videoadguard&Date">
+<a href="https://www.star-history.com/#VideoAIGuard/plugin&Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ZeroTang05/videoadguard&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=ZeroTang05/videoadguard&type=Date" />
-    <img alt="VideoAIGuard Star History" src="https://api.star-history.com/svg?repos=ZeroTang05/videoadguard&type=Date" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=VideoAIGuard/plugin&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=VideoAIGuard/plugin&type=Date" />
+    <img alt="VideoAIGuard Star History" src="https://api.star-history.com/svg?repos=VideoAIGuard/plugin&type=Date" />
   </picture>
 </a>
