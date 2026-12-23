@@ -22,6 +22,7 @@ import {
 interface InterceptedRequestInfo {
   target: SocialCommentApiTarget;
   queryRootCommentId?: string;
+  queryContentId?: string;
 }
 
 const DOUYIN_PROFILE_PATH = '/aweme/v1/web/user/profile/other';
@@ -82,7 +83,7 @@ if (platform) {
     if (info.target.platform === 'xiaohongshu') {
       return filterXhsCommentPayload(payload, blocked, info.target.kind, info.queryRootCommentId);
     }
-    return filterDouyinCommentPayload(payload, blocked, info.target.kind);
+    return filterDouyinCommentPayload(payload, blocked, info.target.kind, info.queryContentId);
   };
 
   /** 保留原始 fetch Response 的地址与跳转元信息，兼容页面和其他扩展读取。 */
@@ -110,6 +111,7 @@ if (platform) {
     return {
       target,
       queryRootCommentId: url.searchParams.get('root_comment_id') ?? undefined,
+      queryContentId: url.searchParams.get('aweme_id') ?? url.searchParams.get('item_id') ?? undefined,
     };
   };
 
@@ -157,12 +159,12 @@ if (platform) {
       }, { once: true });
     }
     const info = targetMap.get(this);
-    if (info && enabled && responseTextDesc?.get && responseDesc?.get) {
+    if (info && responseTextDesc?.get && responseDesc?.get) {
       const xhr = this;
-      if (blocked.size === 0) {
-        // 黑名单为空时不改写响应属性，仅在加载完成后异步提取评论元信息，零阻塞透传给页面。
+      if (!enabled || blocked.size === 0) {
+        // 未启用或黑名单为空时不改写响应属性，仅在加载完成后异步提取只读评论元信息，避免首屏竞态丢失索引。
         xhr.addEventListener('load', () => {
-          if (!enabled || xhr.status < 200 || xhr.status >= 300) return;
+          if (xhr.status < 200 || xhr.status >= 300) return;
           const isJsonType = xhr.responseType === 'json';
           const isTextType = xhr.responseType === '' || xhr.responseType === 'text';
           if (!isJsonType && !isTextType) return;
@@ -252,13 +254,12 @@ if (platform) {
 
     const pending = origFetch.call(window, input, init);
     return pending.then(async (response) => {
-      if (!response.ok || !enabled) return response;
+      if (!response.ok) return response;
 
-      // 黑名单为空时直接放行原始 Response，异步提取评论索引，零延迟不阻塞渲染。
-      if (blocked.size === 0) {
+      // 未启用或黑名单为空时直接放行原始 Response，异步提取只读评论索引，零延迟不阻塞渲染。
+      if (!enabled || blocked.size === 0) {
         void response.clone().json()
           .then((payload) => {
-            if (!enabled) return;
             const { items } = applyFilter(payload, info);
             publishIndex(items);
           })

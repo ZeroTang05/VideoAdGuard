@@ -114,6 +114,7 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
   const nativeMenus = new Map<HTMLElement, HTMLElement[]>();
   const metaByCommentId = new Map<string, SocialCommentMeta>();
   const metaByAuthorId = new Map<string, SocialCommentMeta>();
+  let lastContentId: string | undefined;
   let toastTimer: number | null = null;
 
   const toast = document.createElement('div');
@@ -190,7 +191,6 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
   }
 
   document.addEventListener(SOCIAL_COMMENT_INDEX_EVENT, (event) => {
-    if (!enabled) return;
     try {
       const detail = JSON.parse((event as CustomEvent<string>).detail) as { items?: SocialCommentMeta[] };
       if (!Array.isArray(detail.items)) return;
@@ -198,10 +198,11 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
         if (!item?.commentId || !item?.authorId) continue;
         metaByCommentId.set(item.commentId, item);
         metaByAuthorId.set(item.authorId, item);
+        if (item.contentId) lastContentId = item.contentId;
       }
       trimMetaMap(metaByCommentId);
       trimMetaMap(metaByAuthorId);
-      if (hasActiveBlockedAuthors()) scheduleScan();
+      if (enabled && hasActiveBlockedAuthors()) scheduleScan();
     } catch (error) {
       console.warn('【VideoAIGuard】评论索引解析失败', error);
     }
@@ -232,11 +233,12 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
     });
   }
 
-  /** 读取单条评论节点的作者 ID、评论 ID 与正文兜底。 */
+  /** 读取单条评论节点的作者 ID、评论 ID、昵称与正文兜底。 */
   function inspectRow(row: HTMLElement): {
     authorId?: string;
     commentId?: string;
     fallbackText?: string;
+    fallbackNickname?: string;
   } {
     if (currentPlatform === 'xiaohongshu') {
       const commentId = row.id.startsWith('comment-') ? normalizeXhsId(row.id.slice('comment-'.length)) : undefined;
@@ -246,7 +248,8 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
         ?? extractXhsUserIdFromHref(profileLink?.getAttribute('href'))
         ?? (commentId ? metaByCommentId.get(commentId)?.authorId : undefined);
       const fallbackText = row.querySelector<HTMLElement>('.content .note-text')?.textContent?.trim();
-      return { authorId, commentId, fallbackText };
+      const fallbackNickname = profileLink?.textContent?.trim() || undefined;
+      return { authorId, commentId, fallbackText, fallbackNickname };
     }
 
     // 抖音：依赖 data-e2e 与语义类名，不依赖混淆哈希类名
@@ -256,7 +259,10 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
       ?? row.querySelector<HTMLAnchorElement>('a[href*="/user/"]');
     const authorId = extractDouyinSecUidFromHref(profileLink?.getAttribute('href'))
       ?? (commentId ? metaByCommentId.get(commentId)?.authorId : undefined);
-    return { authorId, commentId };
+    const nameLink = row.querySelector<HTMLAnchorElement>('.comment-item-info-wrap a[href*="/user/"]') ?? profileLink;
+    const fallbackNickname = nameLink?.textContent?.trim().slice(0, 64) || undefined;
+    const fallbackText = extractDouyinFallbackText(row);
+    return { authorId, commentId, fallbackText, fallbackNickname };
   }
 
   /** 从抖音原生「举报评论」菜单项定位所属评论节点与评论 ID（兼容内嵌与传送门）。 */
@@ -459,10 +465,18 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
     // 2. 开启共享屏蔽池时，异步上报共享后端（关闭时仅保存在本机，不上传云端）
     if (!sharedBlocklistEnabled) return;
     const meta = (commentId ? metaByCommentId.get(commentId) : undefined) ?? metaByAuthorId.get(authorId);
-    const { fallbackText } = inspectRow(row);
+    const { fallbackText, fallbackNickname } = inspectRow(row);
     const text = (meta?.text || fallbackText || '').trim();
-    const contentId = meta?.contentId || resolveContentIdFromUrl(currentPlatform);
-    if (!contentId || !text || text.length > 2000) return;
+    const contentId = meta?.contentId || resolveContentIdFromUrl(currentPlatform, lastContentId);
+    if (!contentId || !text || text.length > 2000) {
+      console.warn(`【VideoAIGuard】${currentPlatform} 评论缺少上报字段，已仅保存本机屏蔽`, {
+        hasContentId: Boolean(contentId),
+        textLength: text.length,
+        hasMeta: Boolean(meta),
+        commentId,
+      });
+      return;
+    }
 
     const result = await CloudCacheService.reportSocialComment({
       platform: currentPlatform,
@@ -472,7 +486,7 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
       authorId,
       rawUid: meta?.rawUid,
       text,
-      nickname: meta?.nickname,
+      nickname: meta?.nickname ?? fallbackNickname,
       sign: meta?.sign,
       follower: meta?.follower,
       hasPictures: meta?.hasPictures,
@@ -639,14 +653,46 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
   })().catch((error) => console.warn(`【VideoAIGuard】${currentPlatform} 评论屏蔽初始化失败`, error));
 }
 
-/** 在无法从内存索引获取内容 ID 时，尝试从当前页面 URL 提取笔记或视频 ID。 */
-function resolveContentIdFromUrl(currentPlatform: SocialPlatform): string | undefined {
+/** 从抖音评论行 DOM 兜底提取评论正文（排除头像、作者名栏、菜单与底部操作区）。 */
+function extractDouyinFallbackText(row: HTMLElement): string | undefined {
+  const direct = row.querySelector<HTMLElement>('[data-e2e="comment-text"], .comment-item-content');
+  if (direct?.textContent?.trim()) return direct.textContent.trim().slice(0, 2000);
+
+  const infoWrap = row.querySelector<HTMLElement>('.comment-item-info-wrap');
+  const nextSibling = infoWrap?.nextElementSibling as HTMLElement | null;
+  if (nextSibling && !nextSibling.querySelector('[data-e2e="video-comment-more"]')) {
+    const candidate = nextSibling.textContent?.replace(/\s+/g, ' ').trim();
+    if (candidate) return candidate.slice(0, 2000);
+  }
+
+  const clone = row.cloneNode(true) as HTMLElement;
+  clone.querySelectorAll(
+    '.comment-item-avatar, .comment-item-info-wrap, [data-e2e="video-comment-more"], .semi-portal, .comment-item-stats-container, button',
+  ).forEach((node) => node.remove());
+  const text = clone.textContent?.replace(/\s+/g, ' ').trim();
+  return text ? text.slice(0, 2000) : undefined;
+}
+
+/** 在无法从内存索引获取内容 ID 时，依次从 URL、激活视频 DOM 与最近评论索引兜底提取作品 ID。 */
+function resolveContentIdFromUrl(
+  currentPlatform: SocialPlatform,
+  fallbackContentId?: string,
+): string | undefined {
   if (currentPlatform === 'xiaohongshu') {
     const match = location.pathname.match(/^\/(?:explore|discovery\/item)\/([^/?#]+)/);
-    return match ? normalizeXhsId(match[1]) : undefined;
+    return (match ? normalizeXhsId(match[1]) : undefined) ?? fallbackContentId;
   }
-  const videoMatch = location.pathname.match(/^\/video\/(\d+)/);
+  const videoMatch = location.pathname.match(/^\/(?:video|note)\/(\d+)/);
   if (videoMatch) return videoMatch[1];
   const modalId = new URLSearchParams(location.search).get('modal_id');
-  return modalId && /^\d+$/.test(modalId) ? modalId : undefined;
+  if (modalId && /^\d+$/.test(modalId)) return modalId;
+
+  const activeVideo = document.querySelector<HTMLElement>('[data-e2e="feed-active-video"]');
+  const vidAttr = activeVideo?.getAttribute('data-e2e-vid');
+  if (vidAttr && /^\d+$/.test(vidAttr)) return vidAttr;
+  const activeLink = activeVideo?.querySelector<HTMLAnchorElement>('a[href*="/video/"], a[href*="/note/"]');
+  const linkMatch = activeLink?.getAttribute('href')?.match(/\/(?:video|note)\/(\d+)/);
+  if (linkMatch) return linkMatch[1];
+
+  return fallbackContentId;
 }

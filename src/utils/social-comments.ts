@@ -111,8 +111,12 @@ export function matchSocialCommentApi(platform: SocialPlatform, url: URL): Socia
     return null;
   }
   if (url.origin !== 'https://www.douyin.com') return null;
-  if (pathname === '/aweme/v1/web/comment/list') return { platform, kind: 'root' };
-  if (pathname === '/aweme/v1/web/comment/list/reply') return { platform, kind: 'sub' };
+  if (pathname === '/aweme/v1/web/comment/list' || pathname === '/aweme/v2/web/comment/list') {
+    return { platform, kind: 'root' };
+  }
+  if (pathname === '/aweme/v1/web/comment/list/reply' || pathname === '/aweme/v2/web/comment/list/reply') {
+    return { platform, kind: 'sub' };
+  }
   return null;
 }
 
@@ -255,9 +259,13 @@ interface DouyinCommentPayload {
   comments?: unknown;
 }
 
-function readDouyinMeta(item: DouyinCommentItem, kind: 'root' | 'sub'): SocialCommentMeta | null {
+function readDouyinMeta(
+  item: DouyinCommentItem,
+  kind: 'root' | 'sub',
+  fallbackContentId?: string,
+): SocialCommentMeta | null {
   const commentId = normalizeDouyinCommentId(item?.cid);
-  const contentId = normalizeDouyinCommentId(item?.aweme_id);
+  const contentId = normalizeDouyinCommentId(item?.aweme_id) ?? normalizeDouyinCommentId(fallbackContentId);
   const authorId = normalizeDouyinSecUid(item?.user?.sec_uid);
   if (!commentId || !contentId || !authorId) return null;
   const rawUid = normalizeDouyinCommentId(item?.user?.uid);
@@ -298,6 +306,7 @@ export function filterDouyinCommentPayload(
   payload: unknown,
   blocked: ReadonlySet<string>,
   kind: 'root' | 'sub',
+  fallbackContentId?: string,
 ): SocialFilterResult {
   const items: SocialCommentMeta[] = [];
   let changed = false;
@@ -311,7 +320,7 @@ export function filterDouyinCommentPayload(
   const rawComments = root.comments as DouyinCommentItem[];
   const filtered = rawComments.filter((comment) => {
     if (!comment || typeof comment !== 'object') return true;
-    const meta = readDouyinMeta(comment, kind);
+    const meta = readDouyinMeta(comment, kind, fallbackContentId);
     if (meta) items.push(meta);
 
     if (kind === 'sub') {
