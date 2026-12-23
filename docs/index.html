@@ -4,13 +4,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VideoAIGuard - 智能 AI 内容检测助手</title>
-    <meta name="description" content="VideoAIGuard 是一个基于大语言模型的 B 站 AI 内容检测工具，能够自动评估视频 AI 文案倾向、支持社区文案标注并过滤疑似 AI 评论。">
-    <meta name="keywords" content="VideoAIGuard, B站, AI检测, AI文案, AI评论屏蔽, 浏览器扩展, 大语言模型">
+    <title>VideoAIGuard - 多平台智能 AI 内容治理助手</title>
+    <meta name="description" content="VideoAIGuard 是一款面向 B 站、抖音与小红书的开源 AI 内容治理浏览器扩展，提供视频 AI 文案评分标注、三平台十万级外部黑名单与社区共享评论屏蔽池。">
+    <meta name="keywords" content="VideoAIGuard, B站, 抖音, 小红书, AI检测, AI文案, AI评论屏蔽, 外部黑名单, 浏览器扩展, 大语言模型">
 
     <!-- Open Graph -->
-    <meta property="og:title" content="VideoAIGuard - 智能 AI 内容检测助手">
-    <meta property="og:description" content="基于大语言模型的 B 站视频 AI 文案检测与 AI 评论屏蔽工具">
+    <meta property="og:title" content="VideoAIGuard - 多平台智能 AI 内容治理助手">
+    <meta property="og:description" content="面向 B 站、抖音与小红书的 AI 内容治理扩展：AI 文案评分、十万级外部黑名单与社区共享评论屏蔽池">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://vag.xiaobaozi.cn/">
 
@@ -524,6 +524,111 @@
         .fade-in-up {
             animation: fadeInUp 0.6s ease-out;
         }
+
+        /* Platforms & Architecture Diagram */
+        .architecture {
+            padding: 80px 0;
+            background: var(--light-pink);
+        }
+
+        .arch-card {
+            background: var(--white);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            margin-top: 2rem;
+        }
+
+        .arch-svg-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .arch-svg-wrap svg {
+            width: 100%;
+            min-width: 680px;
+            height: auto;
+            display: block;
+        }
+
+        .platform-matrix {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .platform-box {
+            background: var(--white);
+            border-radius: 18px;
+            padding: 1.6rem;
+            box-shadow: var(--shadow);
+            border-top: 4px solid var(--primary-pink);
+        }
+
+        .platform-box.dy { border-top-color: #18181b; }
+        .platform-box.xhs { border-top-color: #ff2442; }
+
+        .platform-tag {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 0.85rem;
+            background: rgba(255, 107, 157, 0.14);
+            color: var(--dark-pink);
+        }
+
+        .platform-box.dy .platform-tag { background: rgba(24, 24, 27, 0.1); color: #18181b; }
+        .platform-box.xhs .platform-tag { background: rgba(255, 36, 66, 0.12); color: #e11d48; }
+
+        .platform-box ul {
+            list-style: none;
+            margin-top: 0.75rem;
+            color: var(--text-light);
+            font-size: 0.95rem;
+        }
+
+        .platform-box li {
+            padding: 0.35rem 0;
+        }
+
+        .capacity-compare {
+            margin-top: 2rem;
+            background: var(--white);
+            border-radius: 18px;
+            padding: 1.8rem 2rem;
+            box-shadow: var(--shadow);
+        }
+
+        .cap-row {
+            margin-top: 1rem;
+        }
+
+        .cap-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.92rem;
+            font-weight: 600;
+            margin-bottom: 0.45rem;
+        }
+
+        .cap-track {
+            height: 12px;
+            border-radius: 999px;
+            background: #f1f5f9;
+            overflow: hidden;
+        }
+
+        .cap-fill {
+            height: 100%;
+            border-radius: 999px;
+        }
+
+        @media (max-width: 820px) {
+            .platform-matrix { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
 
@@ -536,13 +641,14 @@
                 VideoAIGuard
             </a>
             <ul class="nav-links">
+                <li><a href="#platforms">三平台支持</a></li>
                 <li><a href="#demo">功能示意</a></li>
                 <li><a href="#features">功能特色</a></li>
                 <li><a href="#installation">安装使用</a></li>
                 <li><a href="guide/">使用教程</a></li>
+                <li><a href="https://vag-api.xiaobaozi.cn/reviews" target="_blank">审核看板</a></li>
                 <li><a href="privacy/">隐私政策</a></li>
                 <li><a href="https://github.com/VideoAIGuard/plugin" target="_blank">GitHub</a></li>
-                <li><a href="https://www.xiaobaozi.cn/" target="_blank">个人主页</a></li>
             </ul>
         </nav>
     </header>
@@ -552,18 +658,113 @@
         <div class="container">
             <div class="hero-content fade-in-up">
                 <h1>VideoAIGuard</h1>
-                <p>基于大语言模型的 B 站 AI 内容检测助手<br>智能识别疑似 AI 文案与 AI 评论，享受纯净浏览体验</p>
+                <p>面向 B 站、抖音与小红书的开源 AI 内容治理扩展<br>B 站视频 AI 文案评分标注 · 三平台十万级外部黑名单与社区共享评论屏蔽池</p>
                 <div class="cta-buttons">
                     <a href="#installation"
-                        class="btn btn-primary" target="_blank">
+                        class="btn btn-primary">
                         <i class="fas fa-download"></i>&nbsp;立即安装
                     </a>
                     <a href="guide/" class="btn btn-secondary">
                         <i class="fas fa-book-open"></i>&nbsp;查看教程
                     </a>
+                    <a href="https://vag-api.xiaobaozi.cn/reviews" class="btn btn-secondary" target="_blank">
+                        <i class="fas fa-chart-line"></i>&nbsp;实时审核看板
+                    </a>
                     <a href="https://github.com/VideoAIGuard/plugin" class="btn btn-secondary" target="_blank">
                         <i class="fab fa-github"></i>&nbsp;查看源码
                     </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Platforms & Architecture Section -->
+    <section id="platforms" class="architecture">
+        <div class="container">
+            <div class="section-title fade-in-up">
+                <h2>三平台覆盖与共享治理架构</h2>
+                <p>用 AI 识别低质内容，以十万级本机外部黑名单与社区复核共享池长久净化评论区</p>
+            </div>
+
+            <div class="platform-matrix fade-in-up">
+                <div class="platform-box">
+                    <span class="platform-tag">B 站 · bilibili.com</span>
+                    <h3>视频文案 + 评论与主页全量治理</h3>
+                    <ul>
+                        <li>✓ 播放页与首页/动态卡片三档 AI 文案评分</li>
+                        <li>✓ 评论区与个人主页「⋯」三分类屏蔽</li>
+                        <li>✓ 支持官方 AI 账号低频巡检与 UP 主白名单</li>
+                    </ul>
+                </div>
+                <div class="platform-box dy">
+                    <span class="platform-tag">抖音 · douyin.com</span>
+                    <h3>评论区与个人主页三分类屏蔽</h3>
+                    <ul>
+                        <li>✓ 原生「举报评论」菜单一键标记 AI / 广告 / 诈骗号</li>
+                        <li>✓ 个人主页右上角菜单直接拉黑并异步复核</li>
+                        <li>✓ 页面渲染前过滤，零延迟清爽浏览</li>
+                    </ul>
+                </div>
+                <div class="platform-box xhs">
+                    <span class="platform-tag">小红书 · xiaohongshu.com</span>
+                    <h3>评论区与个人主页三分类屏蔽</h3>
+                    <ul>
+                        <li>✓ 原生评论菜单与主页菜单无缝嵌入三分类入口</li>
+                        <li>✓ 本机十万级外部黑名单持久化，随时检索解封</li>
+                        <li>✓ 支持按平台独立开关与纯本地模式切换</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="arch-card fade-in-up">
+                <h3 style="margin-bottom: 1rem; text-align: center;">评论与主页治理工作流</h3>
+                <div class="arch-svg-wrap">
+                    <svg viewBox="0 0 920 190" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="VideoAIGuard 评论与主页治理工作流程图">
+                        <defs>
+                            <marker id="arrowPink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#ff6b9d"/>
+                            </marker>
+                        </defs>
+                        <rect x="10" y="34" width="185" height="118" rx="16" fill="#fff0f5" stroke="#ff6b9d" stroke-width="2"/>
+                        <text x="102" y="72" text-anchor="middle" fill="#e91e63" font-size="14" font-weight="700">1. 原生菜单一键标记</text>
+                        <text x="102" y="98" text-anchor="middle" fill="#4a5568" font-size="12">B 站 / 抖音 / 小红书</text>
+                        <text x="102" y="118" text-anchor="middle" fill="#718096" font-size="11.5">AI 评论 · 广告号 · 诈骗引流</text>
+
+                        <line x1="195" y1="93" x2="238" y2="93" stroke="#ff6b9d" stroke-width="2.2" marker-end="url(#arrowPink)"/>
+
+                        <rect x="242" y="34" width="195" height="118" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.8"/>
+                        <text x="339" y="72" text-anchor="middle" fill="#1e293b" font-size="14" font-weight="700">2. 本机零延迟隐藏</text>
+                        <text x="339" y="98" text-anchor="middle" fill="#475569" font-size="12">写入十万级外部黑名单</text>
+                        <text x="339" y="118" text-anchor="middle" fill="#64748b" font-size="11.5">不占平台原生拉黑上限</text>
+
+                        <line x1="437" y1="93" x2="480" y2="93" stroke="#ff6b9d" stroke-width="2.2" stroke-dasharray="5 4" marker-end="url(#arrowPink)"/>
+                        <text x="458" y="80" text-anchor="middle" fill="#94a3b8" font-size="10.5">可选</text>
+
+                        <rect x="484" y="34" width="195" height="118" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.8"/>
+                        <text x="581" y="72" text-anchor="middle" fill="#1e293b" font-size="14" font-weight="700">3. 共享后端异步复核</text>
+                        <text x="581" y="98" text-anchor="middle" fill="#475569" font-size="12">平台专属模型 / 双人仲裁</text>
+                        <text x="581" y="118" text-anchor="middle" fill="#64748b" font-size="11.5">B 站 LV6 与高粉自动白名单保护</text>
+
+                        <line x1="679" y1="93" x2="722" y2="93" stroke="#ff6b9d" stroke-width="2.2" marker-end="url(#arrowPink)"/>
+
+                        <rect x="726" y="34" width="184" height="118" rx="16" fill="#fff0f5" stroke="#ff6b9d" stroke-width="2"/>
+                        <text x="818" y="72" text-anchor="middle" fill="#e91e63" font-size="14" font-weight="700">4. 全网共享与公开看板</text>
+                        <text x="818" y="98" text-anchor="middle" fill="#4a5568" font-size="12">多源主备节点自动同步</text>
+                        <text x="818" y="118" text-anchor="middle" fill="#718096" font-size="11.5">实时公开数据可查可监督</text>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="capacity-compare fade-in-up">
+                <h3 style="margin-bottom: 0.4rem;">外部黑名单容量对比</h3>
+                <p style="color: var(--text-light); font-size: 0.92rem;">告别平台原生黑名单人数上限，支持在独立高级设置页按平台搜索、解封与 JSON 导入导出</p>
+                <div class="cap-row">
+                    <div class="cap-label"><span>平台原生拉黑上限（如 B 站 1,000 人）</span><span style="color:#64748b;">1,000</span></div>
+                    <div class="cap-track"><div class="cap-fill" style="width: 4%; background: #94a3b8;"></div></div>
+                </div>
+                <div class="cap-row">
+                    <div class="cap-label"><span>VideoAIGuard 本机外部黑名单</span><span style="color:#e91e63;">100,000+</span></div>
+                    <div class="cap-track"><div class="cap-fill" style="width: 100%; background: linear-gradient(90deg, #ff6b9d, #e91e63);"></div></div>
                 </div>
             </div>
         </div>
@@ -574,7 +775,7 @@
         <div class="container">
             <div class="section-title fade-in-up">
                 <h2>功能示意</h2>
-                <p>在 B 站播放页快速标注视频 AI 文案，在评论区一键折叠疑似 AI 评论</p>
+                <p>在 B 站播放页快速标注视频 AI 文案，在三平台评论区与个人主页一键屏蔽目标账号</p>
             </div>
             <div class="features-grid" style="margin-top: 2rem;">
                 <div class="feature-card fade-in-up">
@@ -603,43 +804,43 @@
                     <div class="feature-icon">
                         <i class="fas fa-bullseye"></i>
                     </div>
-                    <h3>🎯 AI 文案评分</h3>
-                    <p>结合视频标题、简介与字幕内容分析 AI 生成倾向，在视频卡片与播放页直观展示评分角标</p>
-                </div>
-                <div class="feature-card fade-in-up">
-                    <div class="feature-icon">
-                        <i class="fas fa-music"></i>
-                    </div>
-                    <h3>🎵 音频转录支持</h3>
-                    <p>支持无字幕视频通过 Groq Whisper 语音转录后再进行 AI 文案检测，覆盖更多视频类型</p>
-                </div>
-                <div class="feature-card fade-in-up">
-                    <div class="feature-icon">
-                        <i class="fas fa-tags"></i>
-                    </div>
-                    <h3>🏷️ 社区文案标注</h3>
-                    <p>在视频信息栏一键提交「疑似 AI 文案」或「非 AI 文案」，本地即时生效并在后台同步社区缓存</p>
+                    <h3>🎯 三档 AI 文案评分</h3>
+                    <p>结合 B 站视频标题、简介与字幕分析 AI 生成倾向，在首页、动态页封面与播放页直观展示灰/黄/粉三档评分</p>
                 </div>
                 <div class="feature-card fade-in-up">
                     <div class="feature-icon">
                         <i class="fas fa-shield-alt"></i>
                     </div>
-                    <h3>🛡️ AI 评论屏蔽</h3>
-                    <p>从 B 站原生评论菜单一键折叠疑似 AI 评论，服务端核验原文与账号信息复核通过后全网共享</p>
+                    <h3>🛡️ 三平台评论与主页治理</h3>
+                    <p>全面覆盖 B 站、抖音与小红书评论区及个人主页，支持 AI 账号、广告号与诈骗引流三分类一键屏蔽</p>
                 </div>
                 <div class="feature-card fade-in-up">
                     <div class="feature-icon">
-                        <i class="fas fa-database"></i>
+                        <i class="fas fa-ban"></i>
                     </div>
-                    <h3>💾 智能缓存与白名单</h3>
-                    <p>本地缓存检测结果 24 小时并支持社区共享复用，信任的 UP 主可一键加入白名单</p>
+                    <h3>📦 十万级外部黑名单</h3>
+                    <p>突破平台原生拉黑人数限制，独立高级设置页提供按平台搜索、一键解封与 JSON 导入导出备份</p>
                 </div>
                 <div class="feature-card fade-in-up">
                     <div class="feature-icon">
-                        <i class="fas fa-cogs"></i>
+                        <i class="fas fa-music"></i>
                     </div>
-                    <h3>⚙️ 多模型与自建节点</h3>
-                    <p>支持 OpenAI 兼容、Anthropic 兼容、System One、本地 Ollama，并可在设置中切换自建共享后端</p>
+                    <h3>🎵 无字幕音频转录</h3>
+                    <p>支持无字幕视频通过 Groq Whisper 语音转录后再进行 AI 文案检测，覆盖更多视频类型</p>
+                </div>
+                <div class="feature-card fade-in-up">
+                    <div class="feature-icon">
+                        <i class="fas fa-sliders-h"></i>
+                    </div>
+                    <h3>🎛️ 精细化功能偏好</h3>
+                    <p>高级设置页支持分平台开关、封面角标独立开关、社区共享池（上传+下载）总开关与 UP 主白名单</p>
+                </div>
+                <div class="feature-card fade-in-up">
+                    <div class="feature-icon">
+                        <i class="fas fa-server"></i>
+                    </div>
+                    <h3>⚙️ 多模型与多源共享后端</h3>
+                    <p>支持 OpenAI 兼容、Anthropic 兼容、System One 与本地 Ollama，并可自由配置多源主备自建后端</p>
                 </div>
             </div>
         </div>
@@ -837,20 +1038,20 @@
             </div>
             <div class="stats-grid">
                 <div class="stat-item fade-in-up">
-                    <h3>2.0.3</h3>
-                    <p>最新版本</p>
+                    <h3>3 平台</h3>
+                    <p>B 站 · 抖音 · 小红书</p>
                 </div>
                 <div class="stat-item fade-in-up">
-                    <h3>95%+</h3>
-                    <p>识别准确率</p>
+                    <h3>10万+</h3>
+                    <p>本机外部黑名单容量</p>
                 </div>
                 <div class="stat-item fade-in-up">
                     <h3>10+</h3>
-                    <p>支持AI模型</p>
+                    <p>支持 AI 模型服务</p>
                 </div>
                 <div class="stat-item fade-in-up">
                     <h3>2000+</h3>
-                    <p>用户人数</p>
+                    <p>活跃用户</p>
                 </div>
             </div>
         </div>

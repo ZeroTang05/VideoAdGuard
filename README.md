@@ -5,18 +5,21 @@
 </p>
 
 <p align="center">
-  <strong>让 B 站视频里的疑似 AI 文案和疑似 AI 评论更容易识别与处理。</strong>
+  <strong>面向 B 站、抖音与小红书网页端的开源 AI 内容治理浏览器扩展。</strong>
 </p>
 
 <p align="center">
-  <strong><a href="https://vag.xiaobaozi.cn/">项目官网 · vag.xiaobaozi.cn</a></strong>
+  <strong><a href="https://vag.xiaobaozi.cn/">项目官网 · vag.xiaobaozi.cn</a></strong> ·
+  <strong><a href="https://vag-api.xiaobaozi.cn/reviews">实时审核看板</a></strong>
 </p>
 
 <p align="center">
   <img alt="version" src="https://img.shields.io/badge/version-v2.0.3-blue" />
   <img alt="license" src="https://img.shields.io/badge/license-GPL--2.0-green" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white" />
-  <img alt="Bilibili" src="https://img.shields.io/badge/platform-Bilibili-fb7299" />
+  <img alt="Bilibili" src="https://img.shields.io/badge/Bilibili-支持-fb7299" />
+  <img alt="Douyin" src="https://img.shields.io/badge/抖音-评论与主页-18181b" />
+  <img alt="Xiaohongshu" src="https://img.shields.io/badge/小红书-评论与主页-ff2442" />
 </p>
 
 <p align="center">
@@ -63,15 +66,31 @@
   </tr>
 </table>
 
+## 三平台能力与治理流程
+
+| 平台 | 视频 AI 文案评分 | 评论区三分类屏蔽 | 个人主页三分类屏蔽 | 十万级本机外部黑名单 | 社区共享屏蔽池 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **B 站**（`bilibili.com`） | ✅ | ✅ 评论右侧「⋯」 | ✅ 主页右上角「⋯」 | ✅ | ✅ |
+| **抖音**（`douyin.com`） | — | ✅ 评论右侧「⋯」 | ✅ 主页右上角「⋯」 | ✅ | ✅ |
+| **小红书**（`xiaohongshu.com`） | — | ✅ 评论右侧「⋯」 | ✅ 主页右上角「⋯」 | ✅ | ✅ |
+
+```mermaid
+flowchart LR
+  A["点击标记<br/>AI / 广告号 / 诈骗引流"] --> B["零延迟写入本机<br/>十万级外部黑名单"]
+  B --> C["当前页面立即隐藏<br/>不占平台原生拉黑上限"]
+  B -. "开启共享屏蔽池时异步上报" .-> D["共享后端审核<br/>平台专属模型复核 / 双人仲裁"]
+  D --> E["写入社区共享屏蔽池<br/>并同步至实时审核看板"]
+```
+
 ## 为什么使用它
 
-- **突破平台黑名单上限（十万级外部黑名单）**：不占用 B 站（1000 人上限）、抖音、小红书原生拉黑名额，本地可容纳 10 万+ 屏蔽账号，并在独立设置页支持按平台检索、一键解封与 JSON 导入/导出备份。
+- **突破平台黑名单上限（十万级外部黑名单）**：不占用 B 站（1000 人上限）、抖音、小红书原生拉黑名额，本地可容纳 10 万+ 屏蔽账号，并在独立高级设置页支持按平台检索、一键解封与 JSON 导入/导出备份。
 - **三平台评论与主页治理**：在 B 站、抖音、小红书评论区及个人主页原生菜单中一键标记 AI 账号、广告号或诈骗引流，本机零延迟隐藏，并由社区 AI 复核后同步至全网共享屏蔽池。
 - **视频 AI 文案评分**：分析 B 站视频标题、简介与字幕内容，在首页卡片与播放页展示三档 AI 感评分和社区标注。
 - **识别无字幕视频**：可选用 Groq Whisper 转录音频，再进行视频 AI 文案分析。
 - **社区共享与众包**：检测评分、文案标注与三平台屏蔽名单均在后台静默同步，并开放[实时共享审核数据看板](https://vag-api.xiaobaozi.cn/reviews)与开源后端。
-- **模型与后端自由**：支持 OpenAI 兼容、Anthropic 兼容、System One 与本地模型（Ollama / LM Studio / vLLM），并可在设置页自由配置多个主用/备用共享后端。
-- **保留控制权**：各功能模块均提供独立开关，并支持将信任的 UP 主加入白名单跳过检测。
+- **模型与后端自由**：支持 OpenAI 兼容、Anthropic 兼容、System One 与本地模型（Ollama / LM Studio / vLLM），并可在高级设置页自由配置多个主用/备用共享后端。
+- **保留完全控制权**：高级设置页提供分平台屏蔽开关、封面角标开关、共享屏蔽池（上传+下载）总开关、B 站官方 AI 后台巡检开关及 UP 主白名单管理。
 
 ## 安装
 
@@ -173,8 +192,8 @@
 ## 隐私与数据
 
 - API 密钥只保存在本地加密存储中，不会上传到 VideoAIGuard 服务端。
-- 云端共享服务只接收检测结果和用户主动提交的反馈所需数据。
-- 共享评论举报会把所选评论原文交给服务端配置的模型复核，新增举报通过复核后发布相应作者 UID。旧版已发布的作者名单沿用。
+- 可在高级设置页随时关闭「参与社区共享屏蔽池（上传与下载）」，关闭后仅使用本机外部黑名单，既不拉取共享名单，也不向云端上传任何标记记录。
+- 开启共享屏蔽池时，主动标记的评论原文或主页公开画像会提交至共享后端复核，通过复核或双人仲裁后发布对应平台账号标识。
 - 使用本地 Ollama、LM Studio 或 vLLM 时，字幕和音频可以留在本机处理。
 - 详细说明请查看[隐私政策](https://vag.xiaobaozi.cn/privacy/)。
 
@@ -184,7 +203,7 @@
 
 ```bash
 git clone https://github.com/VideoAIGuard/plugin.git
-cd VideoAdGuard
+cd plugin
 npm install
 npm run build
 ```
@@ -229,10 +248,10 @@ npm run build
 
 ## Star History
 
-<a href="https://www.star-history.com/?type=date&repos=ZeroTang05%2Fvideoadguard">
+<a href="https://www.star-history.com/?type=date&repos=VideoAIGuard%2Fplugin">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=ZeroTang05/videoadguard&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=ZeroTang05/videoadguard&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=ZeroTang05/videoadguard&type=date&legend=top-left" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=VideoAIGuard/plugin&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=VideoAIGuard/plugin&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=VideoAIGuard/plugin&type=date&legend=top-left" />
  </picture>
 </a>
