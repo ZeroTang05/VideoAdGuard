@@ -120,7 +120,7 @@
   - **多源主备共享后端与 `/health` 探活**：支持在设置页添加、切换与测试多个主用/备用共享后端（官方默认主用 TXY + 备用 Cloudflare），读取按主备顺序回退，上传并行同步至全部节点，前后端统一使用标准 `GET /health` 探活。
   - **三分类评论标记与共享白名单保护**：B 站评论原生菜单拆分为「标记 AI 评论」「标记广告号」「标记诈骗引流」三项，点击后零延迟本机屏蔽，后台异步提交对应分类复核；后端自动豁免视频 UP 主、LV6 满级用户及粉丝数超过 100 的账号进入共享屏蔽池。
   - **AI 文案评分标准升级至 v4**：替换旧版低区分度规则，引入翻案腔、高度同构三连、高频对称短句、同义重命名、欧化翻译腔与衔接连环等实证特征，并提升缓存标准版本号触发重新评分。
-  - **稳定性与界面优化**：修复原版 B 站视频页提前修改 DOM 导致的顶部导航栏/搜索框水合丢失问题；弹窗内全部 `i` 信息图标支持悬浮与点击双触发；全面更名为 **VideoAIGuard** 并将共享后端独立拆分至 [VideoAIGuard-server](https://github.com/ZeroTang05/VideoAIGuard-server)，新增商店审核用纯净源码打包脚本 `npm run pack:source`。
+  - **稳定性与界面优化**：修复原版 B 站视频页提前修改 DOM 导致的顶部导航栏/搜索框水合丢失问题；弹窗内全部 `i` 信息图标支持悬浮与点击双触发；全面更名为 **VideoAIGuard** 并将共享后端独立拆分至 [VideoAIGuard-server](https://github.com/VideoAIGuard/server)，新增商店审核用纯净源码打包脚本 `npm run pack:source`。
 - **v2.0.1**
   - 共享缓存与反馈统一接入自建网关，采用本地 P-256 安装签名鉴权并支持社区自建与自由切换后端节点。
   - AI 评论共享举报升级为服务端独立向 B 站核对原文、昵称与账号 LV 等级，经模型复核通过后发布共享名单，并细化扩展内功能开关。
@@ -183,7 +183,7 @@
 ### 自行构建扩展
 
 ```bash
-git clone https://github.com/ZeroTang05/VideoAdGuard.git
+git clone https://github.com/VideoAIGuard/plugin.git
 cd VideoAdGuard
 npm install
 npm run build
@@ -193,14 +193,14 @@ npm run build
 
 ### 自建 / 众包共享后端
 
-共享缓存网关与 AI 评论复核后端已拆分为独立仓库：[**ZeroTang05/VideoAIGuard-server**](https://github.com/ZeroTang05/VideoAIGuard-server)（内置 LMDB，无外部数据库依赖，1 核 512 MB 内存的 VPS 即可通过 Docker Compose 快速部署）。
+共享缓存网关与 AI 评论复核后端已拆分为独立仓库：[**VideoAIGuard/server**](https://github.com/VideoAIGuard/server)（内置 LMDB，无外部数据库依赖，1 核 512 MB 内存的 VPS 即可通过 Docker Compose 快速部署）。
 
-部署并配置 HTTPS 反向代理后，打开浏览器扩展弹窗底部的 **「共享后端」**，可将自建节点添加为主用或备用（支持自定义域名与端口，例如 `https://vag-api.example.com`、`https://vag-api.example.com:8443` 或本机调试 `http://127.0.0.1:8787`）。读取优先访问主用节点并在未命中或失败时回退备用，上传默认并行同步至全部已配置节点。完整部署步骤请查看 [VideoAIGuard-server 仓库](https://github.com/ZeroTang05/VideoAIGuard-server)。
+部署并配置 HTTPS 反向代理后，打开浏览器扩展弹窗底部的 **「共享后端」**，可将自建节点添加为主用或备用（支持自定义域名与端口，例如 `https://vag-api.example.com`、`https://vag-api.example.com:8443` 或本机调试 `http://127.0.0.1:8787`）。读取优先访问主用节点并在未命中或失败时回退备用，上传默认并行同步至全部已配置节点。完整部署步骤请查看 [VideoAIGuard-server 仓库](https://github.com/VideoAIGuard/server)。
 
 ## 贡献与反馈
 
-- [GitHub 仓库](https://github.com/ZeroTang05/VideoAdGuard)
-- [提交 Issue](https://github.com/ZeroTang05/VideoAdGuard/issues)
+- [GitHub 仓库](https://github.com/VideoAIGuard/plugin)
+- [提交 Issue](https://github.com/VideoAIGuard/plugin/issues)
 - [VideoAIGuard 使用教程](https://vag.xiaobaozi.cn/guide/)
 
 提交问题时，请附上浏览器版本、插件版本，以及浏览器开发者工具 Console 中的错误日志或截图。
@@ -215,8 +215,8 @@ npm run build
 
 ### 贡献者
 
-<a href="https://github.com/ZeroTang05/VideoAdGuard/contributors">
-  <img src="https://contrib.rocks/image?repo=ZeroTang05/VideoAdGuard" alt="VideoAIGuard 贡献者" />
+<a href="https://github.com/VideoAIGuard/plugin/contributors">
+  <img src="https://contrib.rocks/image?repo=VideoAIGuard/plugin" alt="VideoAIGuard 贡献者" />
 </a>
 
 ### 致谢

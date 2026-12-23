@@ -120,7 +120,7 @@ All feedback updates the page immediately and syncs in the background.
   - **Multi-source primary/backup backends & `/health` checks**: Configure, reorder, and test multiple primary and backup shared backends in settings (official default: primary TXY + backup Cloudflare). Reads fall back in order, uploads fan out to all configured nodes in parallel, and connectivity checks use standard `GET /health`.
   - **Three-category comment marking & shared whitelist protection**: Split Bilibili's native comment menu into AI comment, ad-spam account, and scam/lure account actions with instant local hiding and asynchronous server-side review; whitelisted accounts (video uploader, LV6, or >100 followers) are protected from entering the shared blocklist.
   - **AI script scoring criteria v4**: Replaced weak heuristics with empirically validated writing features (false-contrast patterns, isomorphic triplets, symmetric short sentences, synonym rotation, translation-ese, and over-smooth transitions) and bumped `AI_SCRIPT_CRITERIA_VERSION` to `4`.
-  - **Fixes & branding**: Fixed Bilibili watch-page top navigation bar disappearing during Vue 2 SSR hydration; added hover + click popovers to all popup info icons; unified branding and store links under **VideoAIGuard**, extracted the backend into [VideoAIGuard-server](https://github.com/ZeroTang05/VideoAIGuard-server), and added `npm run pack:source` for store source reviews.
+  - **Fixes & branding**: Fixed Bilibili watch-page top navigation bar disappearing during Vue 2 SSR hydration; added hover + click popovers to all popup info icons; unified branding and store links under **VideoAIGuard**, extracted the backend into [VideoAIGuard-server](https://github.com/VideoAIGuard/server), and added `npm run pack:source` for store source reviews.
 - **v2.0.1**
   - Unified shared cache and feedback through a self-hosted gateway with local P-256 installation signing and custom backend switching in extension settings.
   - Upgraded shared AI comment reports to verify original text, nickname, and Bilibili account level server-side before model review and publication, with finer feature toggles in the extension.
@@ -183,7 +183,7 @@ If your network cannot reach Groq directly, the extension settings let you use a
 ### Build the extension
 
 ```bash
-git clone https://github.com/ZeroTang05/VideoAdGuard.git
+git clone https://github.com/VideoAIGuard/plugin.git
 cd VideoAdGuard
 npm install
 npm run build
@@ -193,14 +193,14 @@ Build output is written to `builds/`. Run `npm run pack:source` to create a clea
 
 ### Self-host / community-host a shared backend
 
-The shared cache gateway and AI comment review backend live in a separate repository: [**ZeroTang05/VideoAIGuard-server**](https://github.com/ZeroTang05/VideoAIGuard-server) (embedded LMDB, no external database required, deployable via Docker Compose on a 1 vCPU / 512 MB VPS).
+The shared cache gateway and AI comment review backend live in a separate repository: [**VideoAIGuard/server**](https://github.com/VideoAIGuard/server) (embedded LMDB, no external database required, deployable via Docker Compose on a 1 vCPU / 512 MB VPS).
 
-After placing your node behind an HTTPS reverse proxy, open the extension popup, scroll to **Shared Backends**, and add your node as primary or backup (supports custom HTTPS ports such as `https://vag-api.example.com:8443` or local `http://127.0.0.1:8787`). Reads query the primary backend first and fall back to backups on miss or failure, while uploads fan out to all configured nodes in parallel. See the [VideoAIGuard-server repository](https://github.com/ZeroTang05/VideoAIGuard-server) for full deployment instructions.
+After placing your node behind an HTTPS reverse proxy, open the extension popup, scroll to **Shared Backends**, and add your node as primary or backup (supports custom HTTPS ports such as `https://vag-api.example.com:8443` or local `http://127.0.0.1:8787`). Reads query the primary backend first and fall back to backups on miss or failure, while uploads fan out to all configured nodes in parallel. See the [VideoAIGuard-server repository](https://github.com/VideoAIGuard/server) for full deployment instructions.
 
 ## Contributing and feedback
 
-- [GitHub repository](https://github.com/ZeroTang05/VideoAdGuard)
-- [Report an issue](https://github.com/ZeroTang05/VideoAdGuard/issues)
+- [GitHub repository](https://github.com/VideoAIGuard/plugin)
+- [Report an issue](https://github.com/VideoAIGuard/plugin/issues)
 - [VideoAIGuard user guide](https://vag.xiaobaozi.cn/guide/)
 
 When reporting a problem, include your browser version, extension version, and any relevant console errors or screenshots from the browser developer tools.
@@ -215,8 +215,8 @@ When reporting a problem, include your browser version, extension version, and a
 
 ### Contributors
 
-<a href="https://github.com/ZeroTang05/VideoAdGuard/contributors">
-  <img src="https://contrib.rocks/image?repo=ZeroTang05/VideoAdGuard" alt="VideoAIGuard contributors" />
+<a href="https://github.com/VideoAIGuard/plugin/contributors">
+  <img src="https://contrib.rocks/image?repo=VideoAIGuard/plugin" alt="VideoAIGuard contributors" />
 </a>
 
 ## License
