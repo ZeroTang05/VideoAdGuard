@@ -132,31 +132,19 @@ All feedback updates the page immediately and syncs in the background.
 
 ## Recent updates
 
-- **v2.0.4**
-  - **Cross-platform comment & profile governance**: Extended three-category marking (AI, ad-spam, scam/lure) to native comment and profile menus across Bilibili, Douyin, and Xiaohongshu with zero-latency local hiding, client-side metadata reporting, and fixes for Douyin comment reporting race conditions and feed content ID extraction.
-  - **Dedicated Options page & 100K+ external blocklist**: Added a standalone Options page for managing the 100K+ local external blocklist (search, manual add, unblock, JSON backup/restore), creator allowlist, multi-origin shared backends, and crowdsourcing guide.
-  - **Granular preferences & dynamic feed badge fixes**: Added independent toggles for feed card badges, per-platform comment blocking, community shared pool (upload & download), Bilibili official AI scanner, and debug logging; fixed dynamic feed card badge placement for default Bilibili and BewlyBewly layouts (#53).
-  - **Organization & docs refresh**: Migrated repositories to the `VideoAIGuard` GitHub organization and updated the website, user guide, privacy policy, and READMEs.
-- **v2.0.3**
-  - **Bilibili official AI account tag integration & low-rate background scanner**: Detects Bilibili's official suspected-AI account notice (`sys_notice.id === 78`). When AI comment filtering is enabled, the extension runs a conservative rate-limited scanner (LV0–LV3 only, serial 4s interval, max 6 new UIDs per video, 7-day local cache, automatic 30-minute circuit breaker on rate limits) that hides matched accounts locally and submits them for independent server-side verification (with whitelist protection) into the shared blocklist; manual AI comment reports carrying the official tag also fast-pass with zero LLM cost.
-  - **Three-tier AI script score colors**: Updated watch-page and feed-card AI script score badges to gray (0–59), yellow (60–79), and pink (80–100) for clearer visual hierarchy.
-  - **Strict per-feature toggle enforcement**: Tightened toggle guards across both content scripts and background request handlers so disabling any module immediately halts its network requests, scanning, and processing.
-- **v2.0.2**
-  - **Multi-source primary/backup backends & `/health` checks**: Configure, reorder, and test multiple primary and backup shared backends in settings (official default: primary TXY + backup Cloudflare). Reads fall back in order, uploads fan out to all configured nodes in parallel, and connectivity checks use standard `GET /health`.
-  - **Three-category comment marking & shared whitelist protection**: Split Bilibili's native comment menu into AI comment, ad-spam account, and scam/lure account actions with instant local hiding and asynchronous server-side review; whitelisted accounts (video uploader, LV6, or >100 followers) are protected from entering the shared blocklist.
-  - **AI script scoring criteria v4**: Replaced weak heuristics with empirically validated writing features (false-contrast patterns, isomorphic triplets, symmetric short sentences, synonym rotation, translation-ese, and over-smooth transitions) and bumped `AI_SCRIPT_CRITERIA_VERSION` to `4`.
-  - **Fixes & branding**: Fixed Bilibili watch-page top navigation bar disappearing during Vue 2 SSR hydration; added hover + click popovers to all popup info icons; unified branding and store links under **VideoAIGuard**, extracted the backend into [VideoAIGuard-server](https://github.com/VideoAIGuard/server), and added `npm run pack:source` for store source reviews.
-- **v2.0.1**
-  - Unified shared cache and feedback through a self-hosted gateway with local P-256 installation signing and custom backend switching in extension settings.
-  - Upgraded shared AI comment reports to verify original text, nickname, and Bilibili account level server-side before model review and publication, with finer feature toggles in the extension.
-- **v2.0.0**
-  - Bilibili video cards and watch pages show AI writing scores and community script labels, with one-click manual labeling on the watch page.
-  - Mark a suspected AI comment from Bilibili's comment menu to collapse the author's comments immediately.
-  - Added Groq Whisper audio transcription for videos without subtitles, with per-part result caching.
-  - Script and comment feedback take effect immediately and sync in the background. API keys are encrypted locally, and the new user guide illustrates each feedback flow.
-- **v1.4.3** adds System One model support and compatibility with more Bilibili video pages.
-- **v1.4.0** adds shared detection results and user feedback.
-- **v1.3.0** restructures the model integration to support more models and Coding Plans.
+- **v2.0.4**: Added cross-platform comment & profile three-category blocking across Bilibili, Douyin, and Xiaohongshu; launched the dedicated Options page (100K+ external blocklist manager, creator allowlist, per-platform / card-badge / shared-pool toggles); fixed dynamic feed badge placement (#53) and Douyin comment reporting race; migrated to the `VideoAIGuard` org.
+- **v2.0.3**: Added Bilibili official AI account tag detection & low-rate background scanner; refined three-tier AI script score colors (gray/yellow/pink); tightened per-feature toggle enforcement.
+- **v2.0.2**: Added multi-origin primary/backup shared backends with `/health` checks, three-category comment marking with Bilibili whitelist protection, AI script criteria v4, and split out [VideoAIGuard/server](https://github.com/VideoAIGuard/server).
+- **v2.0.0 – v2.0.1**: Introduced AI script scoring & manual labeling, AI comment filtering, Groq Whisper audio transcription, and local P-256 installation signing.
+
+<details>
+  <summary>Earlier releases (v1.3.0 – v1.4.3)</summary>
+
+- **v1.4.3**: Added System One model support and wider Bilibili page compatibility.
+- **v1.4.0**: Added cloud shared results and community feedback.
+- **v1.3.0**: Refactored LLM providers with broader model and Coding Plan support.
+
+</details>
 
 ## API configuration
 

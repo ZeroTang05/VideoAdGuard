@@ -967,14 +967,14 @@ class AdDetector {
   }
 
   private static createSkipButton(videoElement: HTMLVideoElement, controlBar: Element, { part, signal }: VideoRun, hasAd: boolean) {
-    // 创建按钮容器
+    // 创建按钮容器（抬高间距，避开 B 站高能进度条及右侧图钉图标）
     const buttonContainer = document.createElement('div');
     buttonContainer.className = 'button-container10032';
     buttonContainer.style.cssText = `
       position: absolute;
-      right: 12px;
+      right: 14px;
       bottom: 100%;
-      margin-bottom: 8px;
+      margin-bottom: 20px;
       display: flex;
       align-items: center;
       gap: 6px;
@@ -987,42 +987,59 @@ class AdDetector {
       .button-container10032 { pointer-events: none; }
       .button-container10032 > button {
         pointer-events: auto;
-        display: flex;
+        display: inline-flex;
         align-items: center;
         justify-content: center;
         box-sizing: border-box;
-        height: 32px;
-        padding: 0 12px;
-        border: 2px solid rgba(255,255,255,.3);
-        border-radius: 6px;
-        background: rgba(0,0,0,.8);
-        color: rgba(255,255,255,.7);
-        font-size: 12px;
-        font-weight: bold;
+        height: 30px;
+        margin: 0;
+        padding: 0 11px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 7px;
+        background: rgba(18, 20, 26, 0.78);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        color: rgba(255, 255, 255, 0.86);
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+        font-size: 12.5px;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: 0.01em;
         white-space: nowrap;
         cursor: pointer;
-        transition: background-color .2s ease, border-color .2s ease, color .2s ease,
-                    opacity .2s ease, transform .2s ease, visibility .2s ease;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+        transition: all .2s ease;
       }
       .button-container10032 > .skip-ad-button10032 {
-        color: white;
-        font-size: 13px;
-        box-shadow: 0 2px 8px rgba(0,0,0,.3);
+        color: #ffffff;
       }
       .button-container10032 > .toggle-ad-buttons10032 {
-        width: 32px;
+        width: 30px;
         padding: 0;
-        font-size: 20px;
+      }
+      .button-container10032 > .toggle-ad-buttons10032 svg {
+        width: 14px;
+        height: 14px;
+        display: block;
+        flex-shrink: 0;
       }
       .button-container10032 > button:is(:hover, :focus-visible) {
-        background: rgba(255,255,255,.2);
-        border-color: rgba(255,255,255,.6);
-        color: white;
+        background-color: rgba(255, 255, 255, 0.22);
+        border-color: rgba(255, 255, 255, 0.55);
+        color: #ffffff;
+        outline: none;
       }
       .button-container10032 > .feedback-button10032:is(:hover, :focus-visible) {
-        background: rgba(255,100,100,.8);
+        background-color: rgba(255, 102, 153, 0.85);
+        border-color: rgba(255, 160, 192, 0.85);
       }
-      .button-container10032 > button:active { transform: scale(.95); }
+      .button-container10032 > .feedback-button10032.is-submitted,
+      .button-container10032 > .feedback-button10032.is-submitted:is(:hover, :focus-visible) {
+        background-color: rgba(34, 197, 94, 0.88);
+        border-color: rgba(134, 239, 172, 0.85);
+        color: #ffffff;
+      }
+      .button-container10032 > button:active { transform: scale(.96); }
       .button-container10032 > button[inert] {
         pointer-events: none;
         visibility: hidden;
@@ -1053,13 +1070,11 @@ class AdDetector {
       const isUserModified = this.userModifiedSegments;
       showingFeedback = true;
       feedbackButton.textContent = isUserModified ? '✓ 已记录修正' : '✓ 已记录反馈';
-      feedbackButton.style.background = 'rgba(100, 200, 100, 0.9)';
-      feedbackButton.style.color = 'white';
-      feedbackButton.style.borderColor = 'rgba(255, 255, 255, 0.8)';
+      feedbackButton.classList.add('is-submitted');
       setTimeout(() => {
         showingFeedback = false;
         feedbackButton.textContent = '反馈';
-        feedbackButton.removeAttribute('style');
+        feedbackButton.classList.remove('is-submitted');
       }, 2000);
 
       void this.saveAdFeedback(part, this.adTimeRanges, isUserModified).catch(error => {
@@ -1067,17 +1082,42 @@ class AdDetector {
       });
     });
 
-    // 收起时保留切换按钮，方便用户原地展开。广告标记和自动跳过监听器继续生效。
+    // 收起时保留切换按钮，使用内联 SVG 保证跨平台像素级居中对齐。
     const toggleButton = document.createElement('button');
     toggleButton.type = 'button';
     toggleButton.className = 'toggle-ad-buttons10032';
+
+    const createToggleIcon = (collapsed: boolean): SVGSVGElement => {
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 16 16');
+      svg.setAttribute('aria-hidden', 'true');
+      if (collapsed) {
+        for (const cx of ['3.5', '8', '12.5']) {
+          const dot = document.createElementNS(ns, 'circle');
+          dot.setAttribute('cx', cx);
+          dot.setAttribute('cy', '8');
+          dot.setAttribute('r', '1.35');
+          dot.setAttribute('fill', 'currentColor');
+          svg.appendChild(dot);
+        }
+      } else {
+        const path = document.createElementNS(ns, 'path');
+        path.setAttribute('d', 'M4.2 4.2L11.8 11.8M11.8 4.2L4.2 11.8');
+        path.setAttribute('stroke', 'currentColor');
+        path.setAttribute('stroke-width', '1.8');
+        path.setAttribute('stroke-linecap', 'round');
+        svg.appendChild(path);
+      }
+      return svg;
+    };
 
     const updateButtons = () => {
       const collapsed = this.buttonsCollapsed;
       // inert 立即禁用点击和键盘聚焦，同时让 CSS 完成淡出动画并保留布局占位。
       skipButton.inert = feedbackButton.inert = collapsed;
-      toggleButton.textContent = collapsed ? '⋯' : '×';
-      toggleButton.title = collapsed ? '展开广告控制按钮' : '收起广告控制按钮（保留广告标记和自动跳过设置）';
+      toggleButton.replaceChildren(createToggleIcon(collapsed));
+      toggleButton.title = collapsed ? '展开按钮' : '收起按钮';
       toggleButton.setAttribute('aria-label', toggleButton.title);
       toggleButton.setAttribute('aria-expanded', String(!collapsed));
     };
