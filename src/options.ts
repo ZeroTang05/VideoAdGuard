@@ -4,6 +4,7 @@
  * - 管理多源主备共享后端节点与 `/health` 连通性测试；
  * - 提供功能介绍、众包流程与官网/GitHub 入口。
  */
+import { BilibiliService } from './services/bilibili';
 import {
   CLOUD_CACHE_PRESETS,
   DEFAULT_CLOUD_CACHE_ORIGINS,
@@ -13,7 +14,11 @@ import {
   removeCloudCacheOrigin,
   saveCloudCacheOrigins,
 } from './services/cloud-config';
+import { WhitelistService } from './services/whitelist';
+import type { UPWhitelistConfig } from './types/whitelist';
 import { normalizeErrorForUser } from './utils/errors';
+import { loadFeatureFlags } from './utils/feature-flags';
+import { DEBUG_MODE_STORAGE_KEY } from './utils/logger';
 import {
   type BlocklistPlatform,
   type LocalBlocklistData,
@@ -373,16 +378,259 @@ document.addEventListener('DOMContentLoaded', () => {
     showToast('已恢复官方默认共享后端');
   });
 
-  // 监听存储变更（例如用户在 B 站/抖音/小红书刚拉黑了一个账号，设置页自动同步刷新）
+  // ==================== 2. UP 主白名单管理 ====================
+  let whitelistConfig: UPWhitelistConfig = { enabled: false, whitelistedUPs: [] };
+  const enableWhitelistToggle = el<HTMLInputElement>('enableWhitelistToggle');
+  const addWhitelistForm = el<HTMLFormElement>('addWhitelistForm');
+  const addWhitelistInput = el<HTMLInputElement>('addWhitelistInput');
+  const addWhitelistBtn = el<HTMLButtonElement>('addWhitelistBtn');
+  const filterWhitelistQuery = el<HTMLInputElement>('filterWhitelistQuery');
+  const whitelistContainer = el<HTMLDivElement>('whitelistContainer');
+
+  function renderWhitelist(): void {
+    el('navWhitelistCount').textContent = String(whitelistConfig.whitelistedUPs.length);
+    enableWhitelistToggle.checked = whitelistConfig.enabled;
+
+    const query = filterWhitelistQuery.value.trim().toLowerCase();
+    const list = whitelistConfig.whitelistedUPs.filter((up) => (
+      !query || up.name.toLowerCase().includes(query) || up.uid.toLowerCase().includes(query)
+    ));
+
+    whitelistContainer.innerHTML = '';
+    if (!list.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-state';
+      empty.textContent = whitelistConfig.whitelistedUPs.length === 0
+        ? '暂无白名单 UP 主。可在上方输入 UID 或主页链接添加。'
+        : '当前筛选条件下没有匹配的 UP 主。';
+      whitelistContainer.appendChild(empty);
+      return;
+    }
+
+    for (const up of list) {
+      const row = document.createElement('div');
+      row.className = 'list-row';
+
+      const left = document.createElement('div');
+      left.className = 'list-row-left';
+
+      const badge = document.createElement('span');
+      badge.className = 'badge badge-bili';
+      badge.textContent = up.name || `UID ${up.uid}`;
+
+      const code = document.createElement('span');
+      code.className = 'id-code';
+      code.textContent = `UID: ${up.uid}`;
+      code.title = up.uid;
+
+      left.append(badge, code);
+
+      const actions = document.createElement('div');
+      actions.className = 'list-row-actions';
+
+      const profileLink = document.createElement('a');
+      profileLink.className = 'btn btn-sm';
+      profileLink.href = buildProfileUrl('bilibili', up.uid);
+      profileLink.target = '_blank';
+      profileLink.rel = 'noopener noreferrer';
+      profileLink.style.textDecoration = 'none';
+      profileLink.style.display = 'inline-flex';
+      profileLink.style.alignItems = 'center';
+      profileLink.textContent = '主页';
+      actions.appendChild(profileLink);
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'btn btn-danger btn-sm';
+      removeBtn.textContent = '移除';
+      removeBtn.addEventListener('click', async () => {
+        await WhitelistService.removeFromWhitelist(up.uid);
+        await refreshWhitelist();
+        showToast(`已从白名单移除 ${up.name || up.uid}`);
+      });
+      actions.appendChild(removeBtn);
+
+      row.append(left, actions);
+      whitelistContainer.appendChild(row);
+    }
+  }
+
+  async function refreshWhitelist(): Promise<void> {
+    whitelistConfig = await WhitelistService.getConfig();
+    renderWhitelist();
+  }
+
+  enableWhitelistToggle.addEventListener('change', async () => {
+    await WhitelistService.setEnabled(enableWhitelistToggle.checked);
+    whitelistConfig.enabled = enableWhitelistToggle.checked;
+    showToast(enableWhitelistToggle.checked ? '已启用 UP 主白名单' : '已关闭 UP 主白名单');
+  });
+
+  filterWhitelistQuery.addEventListener('input', () => {
+    renderWhitelist();
+  });
+
+  addWhitelistForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const uid = normalizeBlockAuthorId('bilibili', addWhitelistInput.value);
+    if (!uid) {
+      showToast('请输入有效的 B 站 UP 主 UID 或主页链接', true);
+      return;
+    }
+
+    addWhitelistBtn.disabled = true;
+    try {
+      const upInfo = await BilibiliService.getUpInfo(uid);
+      const added = await WhitelistService.addToWhitelist({ uid, name: upInfo.name });
+      if (added) {
+        addWhitelistInput.value = '';
+        await refreshWhitelist();
+        showToast(`已将 ${upInfo.name}（${uid}）加入白名单`);
+      } else {
+        showToast('该 UP 主已在白名单中', true);
+      }
+    } catch (error) {
+      showToast(normalizeErrorForUser(error, 'whitelist'), true);
+    } finally {
+      addWhitelistBtn.disabled = false;
+    }
+  });
+
+  // ==================== 3. 功能偏好（封面角标 / 评论屏蔽 / 调试日志） ====================
+  const showAdCardToggle = el<HTMLInputElement>('showAdCardLabelToggle');
+  const showAiCardToggle = el<HTMLInputElement>('showAiCardLabelToggle');
+  const showAdCardRow = el<HTMLLabelElement>('showAdCardLabelRow');
+  const showAiCardRow = el<HTMLLabelElement>('showAiCardLabelRow');
+  const showAdCardDesc = el<HTMLDivElement>('showAdCardLabelDesc');
+  const showAiCardDesc = el<HTMLDivElement>('showAiCardLabelDesc');
+
+  const commentPlatformGroupLabel = el<HTMLDivElement>('commentPlatformGroupLabel');
+  const enableBiliCommentToggle = el<HTMLInputElement>('enableBiliCommentToggle');
+  const enableDouyinCommentToggle = el<HTMLInputElement>('enableDouyinCommentToggle');
+  const enableXhsCommentToggle = el<HTMLInputElement>('enableXhsCommentToggle');
+  const enableBiliCommentRow = el<HTMLLabelElement>('enableBiliCommentRow');
+  const enableDouyinCommentRow = el<HTMLLabelElement>('enableDouyinCommentRow');
+  const enableXhsCommentRow = el<HTMLLabelElement>('enableXhsCommentRow');
+
+  const enableSharedBlocklistToggle = el<HTMLInputElement>('enableSharedBlocklistToggle');
+  const enableSharedBlocklistRow = el<HTMLLabelElement>('enableSharedBlocklistRow');
+  const enableSharedBlocklistDesc = el<HTMLDivElement>('enableSharedBlocklistDesc');
+
+  const enableBiliOfficialAiScanToggle = el<HTMLInputElement>('enableBiliOfficialAiScanToggle');
+  const enableBiliOfficialAiScanRow = el<HTMLLabelElement>('enableBiliOfficialAiScanRow');
+  const enableBiliOfficialAiScanDesc = el<HTMLDivElement>('enableBiliOfficialAiScanDesc');
+
+  const debugModeToggle = el<HTMLInputElement>('debugModeToggle');
+
+  async function refreshDisplaySettings(): Promise<void> {
+    const [flags, debugStored] = await Promise.all([
+      loadFeatureFlags(),
+      chrome.storage.local.get([DEBUG_MODE_STORAGE_KEY]),
+    ]);
+
+    showAdCardToggle.checked = flags.showAdCardLabel;
+    showAdCardToggle.disabled = !flags.enableAdDetection;
+    showAdCardRow.classList.toggle('disabled', !flags.enableAdDetection);
+    showAdCardDesc.textContent = flags.enableAdDetection
+      ? '在首页、搜索、热门与动态页的视频封面左上角显示广告标签，不影响播放页检测与跳过'
+      : '请先在弹窗中开启「开启广告检测」';
+
+    showAiCardToggle.checked = flags.showAiCardLabel;
+    showAiCardToggle.disabled = !flags.enableAiScriptDetection;
+    showAiCardRow.classList.toggle('disabled', !flags.enableAiScriptDetection);
+    showAiCardDesc.textContent = flags.enableAiScriptDetection
+      ? '在首页、搜索、热门与动态页的视频封面左上角显示 AI 文案评分与标注，不影响播放页检测'
+      : '请先在弹窗中开启「AI 文案检测」';
+
+    const commentMasterOn = flags.enableAiCommentBlocking;
+    commentPlatformGroupLabel.textContent = commentMasterOn
+      ? '生效平台'
+      : '生效平台（请先在弹窗中开启「AI 评论屏蔽」）';
+
+    enableBiliCommentToggle.checked = flags.enableBilibiliCommentBlocking;
+    enableBiliCommentToggle.disabled = !commentMasterOn;
+    enableBiliCommentRow.classList.toggle('disabled', !commentMasterOn);
+
+    enableDouyinCommentToggle.checked = flags.enableDouyinCommentBlocking;
+    enableDouyinCommentToggle.disabled = !commentMasterOn;
+    enableDouyinCommentRow.classList.toggle('disabled', !commentMasterOn);
+
+    enableXhsCommentToggle.checked = flags.enableXiaohongshuCommentBlocking;
+    enableXhsCommentToggle.disabled = !commentMasterOn;
+    enableXhsCommentRow.classList.toggle('disabled', !commentMasterOn);
+
+    enableSharedBlocklistToggle.checked = flags.enableSharedBlocklist;
+    enableSharedBlocklistToggle.disabled = !commentMasterOn;
+    enableSharedBlocklistRow.classList.toggle('disabled', !commentMasterOn);
+    enableSharedBlocklistDesc.textContent = commentMasterOn
+      ? '关闭后仅使用本机外部黑名单，既不拉取共享名单，也不向云端上传任何标记记录'
+      : '请先在弹窗中开启「AI 评论屏蔽」';
+
+    const biliScanAllowed = commentMasterOn && flags.enableBilibiliCommentBlocking;
+    enableBiliOfficialAiScanToggle.checked = flags.enableBilibiliOfficialAiScan;
+    enableBiliOfficialAiScanToggle.disabled = !biliScanAllowed;
+    enableBiliOfficialAiScanRow.classList.toggle('disabled', !biliScanAllowed);
+    enableBiliOfficialAiScanDesc.textContent = biliScanAllowed
+      ? '在 B 站评论区低频识别官方已标注的 AI 账号并自动屏蔽；关闭后不影响本地和共享名单'
+      : '请先开启「AI 评论屏蔽」与 B 站分平台开关';
+
+    debugModeToggle.checked = debugStored[DEBUG_MODE_STORAGE_KEY] === true;
+  }
+
+  showAdCardToggle.addEventListener('change', async () => {
+    await chrome.storage.local.set({ showAdCardLabel: showAdCardToggle.checked });
+    showToast(showAdCardToggle.checked ? '已开启封面广告标识' : '已关闭封面广告标识');
+  });
+
+  showAiCardToggle.addEventListener('change', async () => {
+    await chrome.storage.local.set({ showAiCardLabel: showAiCardToggle.checked });
+    showToast(showAiCardToggle.checked ? '已开启封面 AI 分数' : '已关闭封面 AI 分数');
+  });
+
+  enableBiliCommentToggle.addEventListener('change', async () => {
+    await chrome.storage.local.set({ enableBilibiliCommentBlocking: enableBiliCommentToggle.checked });
+    showToast(enableBiliCommentToggle.checked ? '已开启 B 站评论与主页屏蔽' : '已关闭 B 站评论与主页屏蔽');
+  });
+
+  enableDouyinCommentToggle.addEventListener('change', async () => {
+    await chrome.storage.local.set({ enableDouyinCommentBlocking: enableDouyinCommentToggle.checked });
+    showToast(enableDouyinCommentToggle.checked ? '已开启抖音评论与主页屏蔽' : '已关闭抖音评论与主页屏蔽');
+  });
+
+  enableXhsCommentToggle.addEventListener('change', async () => {
+    await chrome.storage.local.set({ enableXiaohongshuCommentBlocking: enableXhsCommentToggle.checked });
+    showToast(enableXhsCommentToggle.checked ? '已开启小红书评论与主页屏蔽' : '已关闭小红书评论与主页屏蔽');
+  });
+
+  enableSharedBlocklistToggle.addEventListener('change', async () => {
+    await chrome.storage.local.set({ enableSharedBlocklist: enableSharedBlocklistToggle.checked });
+    showToast(enableSharedBlocklistToggle.checked
+      ? '已开启社区共享屏蔽池（上传与下载）'
+      : '已关闭社区共享屏蔽池，仅使用本机黑名单');
+  });
+
+  enableBiliOfficialAiScanToggle.addEventListener('change', async () => {
+    await chrome.storage.local.set({ enableBilibiliOfficialAiScan: enableBiliOfficialAiScanToggle.checked });
+    showToast(enableBiliOfficialAiScanToggle.checked ? '已开启 B 站官方 AI 账号后台巡检' : '已关闭 B 站官方 AI 账号后台巡检');
+  });
+
+  debugModeToggle.addEventListener('change', async () => {
+    await chrome.storage.local.set({ [DEBUG_MODE_STORAGE_KEY]: debugModeToggle.checked });
+    showToast(debugModeToggle.checked ? '已启用调试日志' : '已关闭调试日志');
+  });
+
+  // 监听存储变更（例如用户在 B 站/抖音/小红书刚拉黑了一个账号，或切换了主开关，设置页自动同步刷新）
   chrome.storage.onChanged.addListener((_changes, area) => {
     if (area !== 'local') return;
     void refreshBlocklist();
+    void refreshWhitelist();
+    void refreshDisplaySettings();
   });
 
   renderBackendPresets();
   void (async () => {
     cloudOrigins = await loadCloudCacheOrigins();
     renderBackendList();
-    await refreshBlocklist();
+    await Promise.all([refreshBlocklist(), refreshWhitelist(), refreshDisplaySettings()]);
   })();
 });

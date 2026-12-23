@@ -9,7 +9,7 @@
 import './utils/logger';
 import { CloudCacheService } from './services/cloud-cache';
 import type { CommentBlockCategory } from './utils/comment-replies';
-import { loadFeatureFlags } from './utils/feature-flags';
+import { isCommentBlockingEnabledForPlatform, loadFeatureFlags } from './utils/feature-flags';
 import {
   SOCIAL_COMMENT_INDEX_EVENT,
   SOCIAL_COMMENT_RULES_EVENT,
@@ -100,6 +100,7 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
   const rowSelector = currentPlatform === 'xiaohongshu' ? '.comment-item' : '[data-e2e="comment-item"]';
 
   let enabled = false;
+  let sharedBlocklistEnabled = true;
   let scanFrame = 0;
   let scanTimer: number | null = null;
   let menuFrame = 0;
@@ -162,17 +163,22 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
 
   /** 将当前开关与合并后的黑名单同步到主世界脚本，并安排一次 DOM 扫描。 */
   function publishRules(): void {
+    const authors = sharedBlocklistEnabled ? [...new Set([...local, ...shared])] : [...local];
     document.dispatchEvent(new CustomEvent(SOCIAL_COMMENT_RULES_EVENT, {
       detail: JSON.stringify({
         enabled,
-        authors: [...new Set([...local, ...shared])],
+        authors,
       }),
     }));
     scheduleScan(true);
   }
 
   function isBlocked(authorId: string): boolean {
-    return local.has(authorId) || shared.has(authorId);
+    return local.has(authorId) || (sharedBlocklistEnabled && shared.has(authorId));
+  }
+
+  function hasActiveBlockedAuthors(): boolean {
+    return local.size > 0 || (sharedBlocklistEnabled && shared.size > 0);
   }
 
   function trimMetaMap(map: Map<string, SocialCommentMeta>): void {
@@ -195,7 +201,7 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
       }
       trimMetaMap(metaByCommentId);
       trimMetaMap(metaByAuthorId);
-      if (local.size > 0 || shared.size > 0) scheduleScan();
+      if (hasActiveBlockedAuthors()) scheduleScan();
     } catch (error) {
       console.warn('【VideoAIGuard】评论索引解析失败', error);
     }
@@ -412,7 +418,7 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
     syncNativeMenus();
 
     // 黑名单为空且无已隐藏节点时直接返回，平时零评论行遍历开销。
-    if (local.size === 0 && shared.size === 0 && hiddenRows.size === 0) return;
+    if (!hasActiveBlockedAuthors() && hiddenRows.size === 0) return;
 
     const rows = Array.from(document.querySelectorAll<HTMLElement>(rowSelector));
     for (const row of rows) {
@@ -450,7 +456,8 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
       console.warn('【VideoAIGuard】本地屏蔽保存失败', error);
     });
 
-    // 2. 组装评论元信息，异步上报共享后端（后端未启用多平台接口时静默跳过）
+    // 2. 开启共享屏蔽池时，异步上报共享后端（关闭时仅保存在本机，不上传云端）
+    if (!sharedBlocklistEnabled) return;
     const meta = (commentId ? metaByCommentId.get(commentId) : undefined) ?? metaByAuthorId.get(authorId);
     const { fallbackText } = inspectRow(row);
     const text = (meta?.text || fallbackText || '').trim();
@@ -479,12 +486,13 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
   }
 
   async function syncShared(force = false): Promise<void> {
+    if (!enabled || !sharedBlocklistEnabled) return;
     if (!force && (sharedEndpointUnsupported || Date.now() - lastSharedSync < SHARED_SYNC_MS)) return;
     lastSharedSync = Date.now();
     try {
       const { authors, unsupported } = await CloudCacheService.fetchSocialCommentBlocklist(currentPlatform);
       sharedEndpointUnsupported = unsupported;
-      if (authors && enabled) {
+      if (authors && enabled && sharedBlocklistEnabled) {
         await chrome.storage.local.set({ [sharedKey]: authors });
       }
     } catch (error) {
@@ -516,7 +524,7 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
     if (!enabled) return;
     let sawNativeMenu = false;
     let sawCommentChange = false;
-    const hasBlockedAuthors = local.size > 0 || shared.size > 0;
+    const hasBlockedAuthors = hasActiveBlockedAuthors();
 
     for (const mutation of mutations) {
       for (const node of Array.from(mutation.addedNodes)) {
@@ -534,7 +542,9 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
 
   void (async () => {
     const stored = await chrome.storage.local.get(null);
-    enabled = (await loadFeatureFlags()).enableAiCommentBlocking;
+    const initialFlags = await loadFeatureFlags();
+    enabled = isCommentBlockingEnabledForPlatform(initialFlags, currentPlatform);
+    sharedBlocklistEnabled = initialFlags.enableSharedBlocklist;
     local = new Set(
       Object.keys(stored)
         .filter(key => key.startsWith(localPrefix) && stored[key] === true)
@@ -542,24 +552,32 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
     );
     shared = new Set(Array.isArray(stored[sharedKey]) ? stored[sharedKey] : []);
 
+    const platformFlagKey = currentPlatform === 'douyin'
+      ? 'enableDouyinCommentBlocking'
+      : 'enableXiaohongshuCommentBlocking';
+
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local') return;
       let refresh = false;
-      if (changes.enableExtension || changes.enableAiDetection || changes.enableAiCommentBlocking) {
+      if (changes.enableExtension || changes.enableAiDetection || changes.enableAiCommentBlocking
+        || changes[platformFlagKey] || changes.enableSharedBlocklist) {
         void loadFeatureFlags().then((flags) => {
-          const changed = enabled !== flags.enableAiCommentBlocking;
-          enabled = flags.enableAiCommentBlocking;
-          if (enabled) void syncShared();
+          const nextEnabled = isCommentBlockingEnabledForPlatform(flags, currentPlatform);
+          const nextSharedEnabled = flags.enableSharedBlocklist;
+          const changed = enabled !== nextEnabled || sharedBlocklistEnabled !== nextSharedEnabled;
+          enabled = nextEnabled;
+          sharedBlocklistEnabled = nextSharedEnabled;
+          if (enabled && sharedBlocklistEnabled) void syncShared();
           if (changed) publishRules();
         });
       }
-      if (changes.cloudCacheOrigins && enabled) {
+      if (changes.cloudCacheOrigins && enabled && sharedBlocklistEnabled) {
         sharedEndpointUnsupported = false;
         void syncShared(true);
       }
       if (changes[sharedKey]) {
         shared = new Set(Array.isArray(changes[sharedKey].newValue) ? changes[sharedKey].newValue : []);
-        refresh = true;
+        if (sharedBlocklistEnabled) refresh = true;
       }
       for (const [key, change] of Object.entries(changes)) {
         if (!key.startsWith(localPrefix)) continue;

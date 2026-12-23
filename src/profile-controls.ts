@@ -9,7 +9,7 @@
 import './utils/logger';
 import { CloudCacheService } from './services/cloud-cache';
 import type { CommentBlockCategory, CommentWhitelistReason } from './utils/comment-replies';
-import { loadFeatureFlags } from './utils/feature-flags';
+import { type FeatureFlags, isCommentBlockingEnabledForPlatform, loadFeatureFlags } from './utils/feature-flags';
 import {
   ProfilePlatform,
   SOCIAL_PROFILE_EVENT,
@@ -229,12 +229,18 @@ function findProfileReportMenuItems(platform: ProfilePlatform): HTMLElement[] {
 }
 
 function initProfileControls(): void {
-  let enabled = false;
+  let featureFlags: FeatureFlags | null = null;
   let menuFrame = 0;
   let toastTimer: number | null = null;
   let submitting = false;
   const injectedMenus = new Map<HTMLElement, HTMLElement[]>();
   const cachedSocialProfiles = new Map<string, SocialProfileSnapshot>();
+
+  function isEnabledForCurrentPage(): boolean {
+    if (!featureFlags) return false;
+    const target = parseProfileUrl(location.href);
+    return Boolean(target && isCommentBlockingEnabledForPlatform(featureFlags, target.platform));
+  }
 
   const toast = document.createElement('div');
   toast.className = 'vag-profile-toast';
@@ -337,12 +343,16 @@ function initProfileControls(): void {
     authorId: string,
     category: CommentBlockCategory,
   ): Promise<void> {
-    if (!enabled || submitting) return;
+    if (!featureFlags || !isCommentBlockingEnabledForPlatform(featureFlags, platform) || submitting) return;
     submitting = true;
     const label = categoryShortLabel(category);
     try {
       // 1. 零延迟本机屏蔽，与对应平台评论区共享同一个本地存储键
       await chrome.storage.local.set({ [localBlockKey(platform, authorId)]: true });
+      if (!featureFlags.enableSharedBlocklist) {
+        showToast(`已在本机屏蔽此账号（${label}）。当前已关闭共享屏蔽池，未上传云端。`);
+        return;
+      }
       showToast(`已在本机屏蔽此账号（${label}），正在异步复核共享名单…`);
 
       // 2. 采集当前个人主页画像信息（昵称、简介、粉丝数、近期作品及 B 站 LV 等级）
@@ -357,7 +367,7 @@ function initProfileControls(): void {
         follower: snapshot.follower,
         recentWorks: snapshot.recentWorks,
       });
-      if (!enabled || !result) return;
+      if (!isEnabledForCurrentPage() || !result) return;
       if (result.reason === 'whitelisted' && result.whitelistReason && platform === 'bilibili') {
         showToast(`已在本机屏蔽（${label}）。${bilibiliWhitelistNotice(result.whitelistReason)}`);
       } else if (result.reason === 'bili_official') {
@@ -377,7 +387,7 @@ function initProfileControls(): void {
 
   function syncProfileMenus(): void {
     menuFrame = 0;
-    if (!enabled || !document.body) {
+    if (!isEnabledForCurrentPage() || !document.body) {
       clearAllInjected();
       return;
     }
@@ -491,8 +501,7 @@ function initProfileControls(): void {
   }
 
   function scheduleMenuSync(): void {
-    if (!enabled || menuFrame) return;
-    if (!parseProfileUrl(location.href)) return;
+    if (!isEnabledForCurrentPage() || menuFrame) return;
     menuFrame = requestAnimationFrame(syncProfileMenus);
   }
 
@@ -516,7 +525,7 @@ function initProfileControls(): void {
   };
 
   const observer = new MutationObserver((mutations) => {
-    if (!enabled || !parseProfileUrl(location.href)) return;
+    if (!isEnabledForCurrentPage()) return;
     for (const mutation of mutations) {
       if (mutation.type === 'attributes') {
         const targetEl = mutation.target;
@@ -546,13 +555,15 @@ function initProfileControls(): void {
   });
 
   void (async () => {
-    enabled = (await loadFeatureFlags()).enableAiCommentBlocking;
+    featureFlags = await loadFeatureFlags();
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local') return;
-      if (changes.enableExtension || changes.enableAiDetection || changes.enableAiCommentBlocking) {
+      if (changes.enableExtension || changes.enableAiDetection || changes.enableAiCommentBlocking
+        || changes.enableBilibiliCommentBlocking || changes.enableDouyinCommentBlocking
+        || changes.enableXiaohongshuCommentBlocking || changes.enableSharedBlocklist) {
         void loadFeatureFlags().then((flags) => {
-          enabled = flags.enableAiCommentBlocking;
-          if (!enabled) clearAllInjected();
+          featureFlags = flags;
+          if (!isEnabledForCurrentPage()) clearAllInjected();
           else scheduleMenuSync();
         });
       }
@@ -562,7 +573,7 @@ function initProfileControls(): void {
       const root = document.documentElement ?? document;
       observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
       const onInteract = () => {
-        if (enabled && parseProfileUrl(location.href)) scheduleMenuSync();
+        if (isEnabledForCurrentPage()) scheduleMenuSync();
       };
       document.addEventListener('pointerover', onInteract, true);
       document.addEventListener('click', onInteract, true);

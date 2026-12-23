@@ -1,6 +1,4 @@
 export { };
-import { WhitelistService } from './services/whitelist';
-import { BilibiliService } from './services/bilibili';
 import { buildApiUrl, resolveLLMSettings } from './services/llm/config';
 import { LLMProvider, StoredLLMSettings } from './services/llm/types';
 import { normalizeErrorForUser } from './utils/errors';
@@ -813,77 +811,5 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (response && response.adInfo) resultDiv.textContent = `${response.adInfo}`;
       else resultDiv.textContent = t('noAdDetected', '未检测到广告信息');
     });
-  });
-
-  const enableWhitelistCheckbox = document.getElementById('enableWhitelist') as HTMLInputElement;
-  const upUidInput = document.getElementById('upUid') as HTMLInputElement;
-  const addToWhitelistButton = document.getElementById('addToWhitelist') as HTMLButtonElement;
-  const whitelistList = document.querySelector('.whitelist-list') as HTMLDivElement;
-
-  const whitelistConfig = await WhitelistService.getConfig();
-  enableWhitelistCheckbox.checked = whitelistConfig.enabled;
-  document.body.classList.toggle('whitelist-enabled', whitelistConfig.enabled);
-
-  function renderWhitelistItems() {
-    whitelistList.innerHTML = '';
-    whitelistConfig.whitelistedUPs.forEach((up) => {
-      const itemDiv = document.createElement('div');
-      itemDiv.className = 'whitelist-item';
-
-      const span = document.createElement('span');
-      span.textContent = `${up.name} (UID: ${up.uid})`;
-
-      const button = document.createElement('button');
-      button.textContent = t('removeFromWhitelist', '移除');
-      button.dataset.uid = up.uid;
-
-      itemDiv.appendChild(span);
-      itemDiv.appendChild(button);
-      whitelistList.appendChild(itemDiv);
-    });
-  }
-  renderWhitelistItems();
-
-  enableWhitelistCheckbox.addEventListener('change', async () => {
-    await WhitelistService.setEnabled(enableWhitelistCheckbox.checked);
-    document.body.classList.toggle('whitelist-enabled', enableWhitelistCheckbox.checked);
-  });
-
-  addToWhitelistButton.addEventListener('click', async () => {
-    const uid = upUidInput.value.trim();
-    if (!uid) {
-      showMessage(t('pleaseEnterUid', '请输入UP主UID'), 'error');
-      return;
-    }
-
-    try {
-      const upInfo = await BilibiliService.getUpInfo(uid);
-      const added = await WhitelistService.addToWhitelist({
-        uid,
-        name: upInfo.name,
-      });
-
-      if (added) {
-        showMessage(t('addedToWhitelist', '已添加到白名单'), 'success');
-        upUidInput.value = '';
-        whitelistConfig.whitelistedUPs = (await WhitelistService.getConfig()).whitelistedUPs;
-        renderWhitelistItems();
-      } else {
-        showMessage(t('alreadyInWhitelist', '该UP主已在白名单中'), 'error');
-      }
-    } catch (error) {
-      showMessage(normalizeErrorForUser(error, 'whitelist'), 'error');
-    }
-  });
-
-  whitelistList.addEventListener('click', async (e) => {
-    const target = e.target as HTMLElement;
-    if (target.tagName !== 'BUTTON') return;
-    const uid = target.dataset.uid;
-    if (!uid) return;
-    await WhitelistService.removeFromWhitelist(uid);
-    whitelistConfig.whitelistedUPs = (await WhitelistService.getConfig()).whitelistedUPs;
-    renderWhitelistItems();
-    showMessage(t('removedFromWhitelist', '已从白名单移除'), 'success');
   });
 });

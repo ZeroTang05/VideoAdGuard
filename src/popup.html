@@ -103,20 +103,6 @@
 
   <script src="popup.js"></script>
 
-  <div class="card whitelist-card">
-    <div class="form-group whitelist-switch">
-      <label for="enableWhitelist" data-i18n="enableWhitelist">启用UP主白名单</label>
-      <input type="checkbox" id="enableWhitelist">
-    </div>
-    <div class="whitelist-content">
-      <div class="whitelist-add">
-        <input type="text" id="upUid" data-i18n-placeholder="upUidPlaceholder" placeholder="输入UP主UID">
-        <button id="addToWhitelist" data-i18n="addToWhitelist">添加</button>
-      </div>
-      <div class="whitelist-list"></div>
-    </div>
-  </div>
-
   <style>
     :root {
       --bg-body: #f4f4f4;
@@ -612,68 +598,6 @@
       background-color: var(--bg-error);
       color: var(--text-error);
       border: 1px solid var(--border-error);
-    }
-
-    .whitelist-card {
-      margin-top: 10px;
-    }
-
-    .whitelist-content {
-      margin-top: 10px;
-      display: none;
-    }
-
-    body.whitelist-enabled .whitelist-content {
-      display: block;
-    }
-
-    .whitelist-add {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .whitelist-add input {
-      flex: 1;
-      padding: 8px;
-      border: 1px solid var(--border-input);
-      border-radius: 4px;
-      background-color: var(--bg-input);
-      color: var(--text-primary);
-    }
-
-    .whitelist-add button {
-      margin: 0;
-      padding: 8px 8px;
-    }
-
-    .whitelist-list {
-      max-height: 200px;
-      overflow: auto;
-    }
-
-    .whitelist-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px;
-      border-bottom: 1px solid var(--border-light);
-      color: var(--text-primary);
-    }
-
-    .whitelist-item:last-child {
-      border-bottom: 0;
-    }
-
-    .whitelist-item button {
-      padding: 2px 6px;
-      margin: 0;
-      background-color: var(--bg-btn-remove);
-      font-size: 12px;
-      width: auto;
-      height: 24px;
-      min-width: 48px;
-      min-height: 24px;
     }
 
     .cloud-backend-card {

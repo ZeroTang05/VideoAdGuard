@@ -394,6 +394,88 @@
     }
     .toast.show { opacity: 1; transform: translateY(0); }
     .toast.error { background: var(--red); }
+
+    .setting-list { display: flex; flex-direction: column; gap: 10px; }
+    .setting-group-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin: 4px 0 8px;
+      letter-spacing: 0.02em;
+    }
+    .setting-group-label + .setting-list { margin-top: 0; }
+    .setting-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 14px 0 12px;
+    }
+    .platform-toggle-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 720px) {
+      .platform-toggle-grid { grid-template-columns: 1fr; }
+    }
+    .platform-toggle-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      transition: opacity 0.15s ease;
+    }
+    .platform-toggle-card.disabled { opacity: 0.55; }
+    .platform-toggle-meta { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      transition: opacity 0.15s ease;
+    }
+    .setting-row.disabled { opacity: 0.55; }
+    .setting-info { min-width: 0; flex: 1; }
+    .setting-title { font-size: 13.5px; font-weight: 600; color: var(--text); }
+    .setting-desc { font-size: 12px; color: var(--text-secondary); margin-top: 3px; }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .switch-slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: var(--border-strong);
+      cursor: pointer;
+      transition: background 0.18s ease;
+    }
+    .switch-slider::before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      transition: transform 0.18s ease;
+    }
+    .switch input:checked + .switch-slider { background: var(--pink); }
+    .switch input:checked + .switch-slider::before { transform: translateX(18px); }
+    .switch input:disabled + .switch-slider { cursor: not-allowed; }
   </style>
 </head>
 <body>
@@ -411,6 +493,13 @@
         <button type="button" class="nav-btn active" data-tab="blocklist">
           <span>外部黑名单</span>
           <span class="nav-count" id="navLocalCount">0</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="whitelist">
+          <span>UP 主白名单</span>
+          <span class="nav-count" id="navWhitelistCount">0</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="display">
+          <span>功能偏好</span>
         </button>
         <button type="button" class="nav-btn" data-tab="backends">
           <span>共享后端节点</span>
@@ -504,7 +593,170 @@
         </div>
       </section>
 
-      <!-- 2. 多源共享后端管理 -->
+      <!-- 2. UP 主白名单 -->
+      <section class="view" id="view-whitelist">
+        <div class="page-head">
+          <h1 class="page-title">UP 主白名单</h1>
+        </div>
+
+        <div class="panel">
+          <div class="setting-list">
+            <label class="setting-row" id="enableWhitelistRow">
+              <div class="setting-info">
+                <div class="setting-title">启用 UP 主白名单</div>
+                <div class="setting-desc">开启后，白名单内的 B 站 UP 主视频将自动跳过广告检测</div>
+              </div>
+              <span class="switch">
+                <input type="checkbox" id="enableWhitelistToggle">
+                <span class="switch-slider"></span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">添加 UP 主到白名单</h2>
+          </div>
+          <form class="row-form" id="addWhitelistForm">
+            <input type="text" class="input" id="addWhitelistInput" placeholder="输入 B 站 UP 主 UID 或粘贴主页链接">
+            <button type="submit" class="btn btn-primary" id="addWhitelistBtn">添加到白名单</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">已添加 UP 主</h2>
+            <div class="row-form">
+              <input type="search" class="input" id="filterWhitelistQuery" placeholder="搜索昵称或 UID">
+            </div>
+          </div>
+          <div class="item-list" id="whitelistContainer"></div>
+        </div>
+      </section>
+
+      <!-- 3. 功能偏好 -->
+      <section class="view" id="view-display">
+        <div class="page-head">
+          <h1 class="page-title">功能偏好</h1>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">B 站视频封面角标</h2>
+          </div>
+          <div class="setting-list">
+            <label class="setting-row" id="showAdCardLabelRow">
+              <div class="setting-info">
+                <div class="setting-title">封面显示广告标识</div>
+                <div class="setting-desc" id="showAdCardLabelDesc">在首页、搜索、热门与动态页的视频封面左上角显示广告标签，不影响播放页检测与跳过</div>
+              </div>
+              <span class="switch">
+                <input type="checkbox" id="showAdCardLabelToggle" checked>
+                <span class="switch-slider"></span>
+              </span>
+            </label>
+
+            <label class="setting-row" id="showAiCardLabelRow">
+              <div class="setting-info">
+                <div class="setting-title">封面显示 AI 分数</div>
+                <div class="setting-desc" id="showAiCardLabelDesc">在首页、搜索、热门与动态页的视频封面左上角显示 AI 文案评分与标注，不影响播放页检测</div>
+              </div>
+              <span class="switch">
+                <input type="checkbox" id="showAiCardLabelToggle" checked>
+                <span class="switch-slider"></span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">评论与主页屏蔽</h2>
+          </div>
+          <div class="setting-group-label" id="commentPlatformGroupLabel">生效平台</div>
+          <div class="platform-toggle-grid">
+            <label class="platform-toggle-card" id="enableBiliCommentRow">
+              <div class="platform-toggle-meta">
+                <span class="badge badge-bili">B 站</span>
+                <span class="setting-title">评论与主页</span>
+              </div>
+              <span class="switch">
+                <input type="checkbox" id="enableBiliCommentToggle" checked>
+                <span class="switch-slider"></span>
+              </span>
+            </label>
+
+            <label class="platform-toggle-card" id="enableDouyinCommentRow">
+              <div class="platform-toggle-meta">
+                <span class="badge badge-douyin">抖音</span>
+                <span class="setting-title">评论与主页</span>
+              </div>
+              <span class="switch">
+                <input type="checkbox" id="enableDouyinCommentToggle" checked>
+                <span class="switch-slider"></span>
+              </span>
+            </label>
+
+            <label class="platform-toggle-card" id="enableXhsCommentRow">
+              <div class="platform-toggle-meta">
+                <span class="badge badge-xhs">小红书</span>
+                <span class="setting-title">评论与主页</span>
+              </div>
+              <span class="switch">
+                <input type="checkbox" id="enableXhsCommentToggle" checked>
+                <span class="switch-slider"></span>
+              </span>
+            </label>
+          </div>
+
+          <div class="setting-divider"></div>
+          <div class="setting-group-label">数据同步与巡检</div>
+          <div class="setting-list">
+            <label class="setting-row" id="enableSharedBlocklistRow">
+              <div class="setting-info">
+                <div class="setting-title">参与社区共享屏蔽池（上传与下载）</div>
+                <div class="setting-desc" id="enableSharedBlocklistDesc">关闭后仅使用本机外部黑名单，既不拉取共享名单，也不向云端上传任何标记记录</div>
+              </div>
+              <span class="switch">
+                <input type="checkbox" id="enableSharedBlocklistToggle" checked>
+                <span class="switch-slider"></span>
+              </span>
+            </label>
+
+            <label class="setting-row" id="enableBiliOfficialAiScanRow">
+              <div class="setting-info">
+                <div class="setting-title">B 站官方 AI 账号后台巡检</div>
+                <div class="setting-desc" id="enableBiliOfficialAiScanDesc">在 B 站评论区低频识别官方已标注的 AI 账号并自动屏蔽；关闭后不影响本地和共享名单</div>
+              </div>
+              <span class="switch">
+                <input type="checkbox" id="enableBiliOfficialAiScanToggle" checked>
+                <span class="switch-slider"></span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">开发者与排障</h2>
+          </div>
+          <div class="setting-list">
+            <label class="setting-row" id="debugModeRow">
+              <div class="setting-info">
+                <div class="setting-title">启用调试日志</div>
+                <div class="setting-desc">在浏览器控制台输出详细运行日志，便于排查问题（日常使用建议关闭）</div>
+              </div>
+              <span class="switch">
+                <input type="checkbox" id="debugModeToggle">
+                <span class="switch-slider"></span>
+              </span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 多源共享后端管理 -->
       <section class="view" id="view-backends">
         <div class="page-head">
           <h1 class="page-title">多源共享后端配置</h1>
