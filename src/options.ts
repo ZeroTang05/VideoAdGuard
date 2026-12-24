@@ -516,6 +516,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const enableSharedBlocklistRow = el<HTMLLabelElement>('enableSharedBlocklistRow');
   const enableSharedBlocklistDesc = el<HTMLDivElement>('enableSharedBlocklistDesc');
 
+  const enableSharedBlocklistUploadToggle = el<HTMLInputElement>('enableSharedBlocklistUploadToggle');
+  const enableSharedBlocklistUploadRow = el<HTMLLabelElement>('enableSharedBlocklistUploadRow');
+  const enableSharedBlocklistUploadDesc = el<HTMLDivElement>('enableSharedBlocklistUploadDesc');
+
   const enableBiliOfficialAiScanToggle = el<HTMLInputElement>('enableBiliOfficialAiScanToggle');
   const enableBiliOfficialAiScanRow = el<HTMLLabelElement>('enableBiliOfficialAiScanRow');
   const enableBiliOfficialAiScanDesc = el<HTMLDivElement>('enableBiliOfficialAiScanDesc');
@@ -563,8 +567,16 @@ document.addEventListener('DOMContentLoaded', () => {
     enableSharedBlocklistToggle.disabled = !commentMasterOn;
     enableSharedBlocklistRow.classList.toggle('disabled', !commentMasterOn);
     enableSharedBlocklistDesc.textContent = commentMasterOn
-      ? '关闭后仅使用本机外部黑名单，既不拉取共享名单，也不向云端上传任何标记记录'
+      ? '仅拉取社区公开屏蔽名单；关闭后仅使用本机外部黑名单，不再拉取共享名单'
       : '请先在弹窗中开启「AI 评论屏蔽」';
+
+    const sharedUploadAllowed = commentMasterOn && flags.enableSharedBlocklist;
+    enableSharedBlocklistUploadToggle.checked = flags.enableSharedBlocklistUpload;
+    enableSharedBlocklistUploadToggle.disabled = !sharedUploadAllowed;
+    enableSharedBlocklistUploadRow.classList.toggle('disabled', !sharedUploadAllowed);
+    enableSharedBlocklistUploadDesc.textContent = sharedUploadAllowed
+      ? '将主动标记的评论或主页公开文本发送至共享后端与 MiniMax 复核模型用于改进社区屏蔽池；关闭后仅保存在本机'
+      : '请先开启「AI 评论屏蔽」与「同步公开社区共享屏蔽池」';
 
     const biliScanAllowed = commentMasterOn && flags.enableBilibiliCommentBlocking;
     enableBiliOfficialAiScanToggle.checked = flags.enableBilibiliOfficialAiScan;
@@ -605,8 +617,15 @@ document.addEventListener('DOMContentLoaded', () => {
   enableSharedBlocklistToggle.addEventListener('change', async () => {
     await chrome.storage.local.set({ enableSharedBlocklist: enableSharedBlocklistToggle.checked });
     showToast(enableSharedBlocklistToggle.checked
-      ? '已开启社区共享屏蔽池（上传与下载）'
+      ? '已开启社区共享屏蔽池同步'
       : '已关闭社区共享屏蔽池，仅使用本机黑名单');
+  });
+
+  enableSharedBlocklistUploadToggle.addEventListener('change', async () => {
+    await chrome.storage.local.set({ enableSharedBlocklistUpload: enableSharedBlocklistUploadToggle.checked });
+    showToast(enableSharedBlocklistUploadToggle.checked
+      ? '已开启社区标记复核上传'
+      : '已关闭社区标记复核上传，标记仅保存于本机');
   });
 
   enableBiliOfficialAiScanToggle.addEventListener('change', async () => {

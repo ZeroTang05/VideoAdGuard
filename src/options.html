@@ -1195,11 +1195,22 @@
           <div class="setting-list">
             <label class="setting-row" id="enableSharedBlocklistRow">
               <div class="setting-info">
-                <div class="setting-title">参与社区共享屏蔽池（上传与下载）</div>
-                <div class="setting-desc" id="enableSharedBlocklistDesc">关闭后仅使用本机外部黑名单，既不拉取共享名单，也不向云端上传任何标记记录</div>
+                <div class="setting-title">同步公开社区共享屏蔽池（下载）</div>
+                <div class="setting-desc" id="enableSharedBlocklistDesc">仅拉取社区公开屏蔽名单；关闭后仅使用本机外部黑名单，不再拉取共享名单</div>
               </div>
               <span class="switch">
                 <input type="checkbox" id="enableSharedBlocklistToggle" checked>
+                <span class="switch-slider"></span>
+              </span>
+            </label>
+
+            <label class="setting-row" id="enableSharedBlocklistUploadRow">
+              <div class="setting-info">
+                <div class="setting-title">上传标记参与社区复核（MiniMax 模型）</div>
+                <div class="setting-desc" id="enableSharedBlocklistUploadDesc">将主动标记的评论或主页公开文本发送至共享后端与 MiniMax 复核模型用于改进社区屏蔽池；关闭后仅保存在本机</div>
+              </div>
+              <span class="switch">
+                <input type="checkbox" id="enableSharedBlocklistUploadToggle" checked>
                 <span class="switch-slider"></span>
               </span>
             </label>

@@ -144,6 +144,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const enableAdDetectionCheckbox = document.getElementById('enableAdDetection') as HTMLInputElement;
   const enableAiScriptDetectionCheckbox = document.getElementById('enableAiScriptDetection') as HTMLInputElement;
   const enableAiCommentBlockingCheckbox = document.getElementById('enableAiCommentBlocking') as HTMLInputElement;
+  const enableSharedBlocklistUploadCheckbox = document.getElementById('enableSharedBlocklistUpload') as HTMLInputElement;
   const autoSkipAdCheckbox = document.getElementById('autoSkipAd') as HTMLInputElement;
   const restrictedModeCheckbox = document.getElementById('restrictedMode') as HTMLInputElement;
   const togglePasswordBtn = document.getElementById('toggleApiKey') as HTMLInputElement;
@@ -162,6 +163,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   enableAdDetectionCheckbox.checked = true;
   enableAiScriptDetectionCheckbox.checked = true;
   enableAiCommentBlockingCheckbox.checked = true;
+  enableSharedBlocklistUploadCheckbox.checked = true;
   autoSkipAdCheckbox.checked = true;
 
   let apiKeysByBaseUrl: Record<string, string> = {};
@@ -307,6 +309,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const enableAdDetection = enableAdDetectionCheckbox.checked;
     const enableAiScriptDetection = enableAiScriptDetectionCheckbox.checked;
     const enableAiCommentBlocking = enableAiCommentBlockingCheckbox.checked;
+    const enableSharedBlocklistUpload = enableSharedBlocklistUploadCheckbox.checked;
     const enableLocalOllama = provider === 'custom_fetch';
     const autoSkipAd = autoSkipAdCheckbox.checked;
     const restrictedMode = restrictedModeCheckbox.checked;
@@ -338,6 +341,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         enableAdDetection,
         enableAiScriptDetection,
         enableAiCommentBlocking,
+        enableSharedBlocklistUpload,
         enableLocalOllama,
         autoSkipAd,
         restrictedMode,
@@ -364,6 +368,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     enableAdDetectionCheckbox,
     enableAiScriptDetectionCheckbox,
     enableAiCommentBlockingCheckbox,
+    enableSharedBlocklistUploadCheckbox,
     autoSkipAdCheckbox,
     restrictedModeCheckbox,
     enableAudioTranscriptionCheckbox,
@@ -666,6 +671,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     'enableAiDetection',
     'enableAiScriptDetection',
     'enableAiCommentBlocking',
+    'enableSharedBlocklistUpload',
     'enableLocalOllama',
     'autoSkipAd',
     'restrictedMode',
@@ -704,6 +710,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   enableAdDetectionCheckbox.checked = featureFlags.enableAdDetection;
   enableAiScriptDetectionCheckbox.checked = featureFlags.enableAiScriptDetection;
   enableAiCommentBlockingCheckbox.checked = featureFlags.enableAiCommentBlocking;
+  enableSharedBlocklistUploadCheckbox.checked = featureFlags.enableSharedBlocklistUpload;
   updateAdDetectionControls();
   if (typeof settings.enableAdDetection !== 'boolean' || typeof settings.enableAiScriptDetection !== 'boolean'
     || typeof settings.enableAiCommentBlocking !== 'boolean') {

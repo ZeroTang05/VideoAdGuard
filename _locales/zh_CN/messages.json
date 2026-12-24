@@ -27,6 +27,14 @@
     "message": "AI 评论屏蔽",
     "description": "开启 AI 评论屏蔽复选框标签"
   },
+  "enableSharedBlocklistUpload": {
+    "message": "上传评论标记复核",
+    "description": "上传评论标记至社区复核开关标签"
+  },
+  "sharedBlocklistUploadTooltip": {
+    "message": "开启后，您主动标记的评论或公开主页文本会发送至共享后端及 MiniMax 复核模型用于改进社区屏蔽池；取消勾选即仅保存于本机。",
+    "description": "上传评论标记至社区复核提示文案"
+  },
   "autoSkipAd": {
     "message": "自动跳过广告",
     "description": "自动跳过广告复选框标签"
@@ -112,8 +120,12 @@
     "description": "启用语音识别复选框标签"
   },
   "enableGroqProxy": {
-    "message": "官方接口失败时使用代理（无网络要求）",
+    "message": "官方接口失败时使用代理",
     "description": "启用 Groq 代理复选框标签"
+  },
+  "groqProxyTooltip": {
+    "message": "默认关闭。勾选即同意在官方 Groq 接口不可达时，经由 ai-proxy.xiaobaozi.cn 中转您的 Groq API 密钥与临时音频完成转录；中转服务不保存密钥或音频，随时可取消勾选关闭。",
+    "description": "Groq 代理中转知情同意提示"
   },
   "groqApiKey": {
     "message": "Groq 密钥：",

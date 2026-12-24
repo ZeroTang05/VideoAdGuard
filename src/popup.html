@@ -22,6 +22,10 @@
       <label for="enableAiCommentBlocking" data-i18n="enableAiCommentBlocking">AI 评论屏蔽</label>
       <input type="checkbox" id="enableAiCommentBlocking" checked>
     </div>
+    <div class="form-group enable-shared-upload-field">
+      <label for="enableSharedBlocklistUpload"><span data-i18n="enableSharedBlocklistUpload">上传评论标记复核</span> <span class="info-icon" id="sharedUploadInfo" role="button" tabindex="0" aria-expanded="false" data-i18n-title="sharedBlocklistUploadTooltip" title="开启后，您主动标记的评论或公开主页文本会发送至共享后端及 MiniMax 复核模型用于改进社区屏蔽池；取消勾选即仅保存于本机。"><span class="info-icon-inner">i</span></span></label>
+      <input type="checkbox" id="enableSharedBlocklistUpload" checked>
+    </div>
     <div class="form-group autoSkipAd-field">
       <label for="autoSkipAd" data-i18n="autoSkipAd">自动跳过广告</label>
       <input type="checkbox" id="autoSkipAd" checked>
@@ -79,7 +83,7 @@
       <input type="checkbox" id="enableAudioTranscription">
     </div>
     <div class="form-group groq-proxy-field">
-      <label for="enableGroqProxy" data-i18n="enableGroqProxy">官方接口失败时使用代理（无网络要求）</label>
+      <label for="enableGroqProxy"><span data-i18n="enableGroqProxy">官方接口失败时使用代理</span> <span class="info-icon" id="groqProxyInfo" role="button" tabindex="0" aria-expanded="false" data-i18n-title="groqProxyTooltip" title="默认关闭。勾选即同意在官方 Groq 接口不可达时，经由 ai-proxy.xiaobaozi.cn 中转您的 Groq API 密钥与临时音频完成转录；中转服务不保存密钥或音频，随时可取消勾选关闭。"><span class="info-icon-inner">i</span></span></label>
       <input type="checkbox" id="enableGroqProxy">
     </div>
     <div class="form-group groqApiKey-field">

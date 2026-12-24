@@ -349,8 +349,8 @@ function initProfileControls(): void {
     try {
       // 1. 零延迟本机屏蔽，与对应平台评论区共享同一个本地存储键
       await chrome.storage.local.set({ [localBlockKey(platform, authorId)]: true });
-      if (!featureFlags.enableSharedBlocklist) {
-        showToast(`已在本机屏蔽此账号（${label}）。当前已关闭共享屏蔽池，未上传云端。`);
+      if (!featureFlags.enableSharedBlocklist || !featureFlags.enableSharedBlocklistUpload) {
+        showToast(`已在本机屏蔽此账号（${label}）。当前未开启社区复核上传，仅保存于本机。`);
         return;
       }
       showToast(`已在本机屏蔽此账号（${label}），正在异步复核共享名单…`);
@@ -560,7 +560,8 @@ function initProfileControls(): void {
       if (area !== 'local') return;
       if (changes.enableExtension || changes.enableAiDetection || changes.enableAiCommentBlocking
         || changes.enableBilibiliCommentBlocking || changes.enableDouyinCommentBlocking
-        || changes.enableXiaohongshuCommentBlocking || changes.enableSharedBlocklist) {
+        || changes.enableXiaohongshuCommentBlocking || changes.enableSharedBlocklist
+        || changes.enableSharedBlocklistUpload) {
         void loadFeatureFlags().then((flags) => {
           featureFlags = flags;
           if (!isEnabledForCurrentPage()) clearAllInjected();

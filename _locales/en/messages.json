@@ -27,6 +27,14 @@
     "message": "AI Comment Blocking",
     "description": "Enable AI comment blocking checkbox label"
   },
+  "enableSharedBlocklistUpload": {
+    "message": "Upload Reports for Review",
+    "description": "Upload comment/profile reports for community review checkbox label"
+  },
+  "sharedBlocklistUploadTooltip": {
+    "message": "When enabled, comments or public profiles you mark are sent to the shared backend and MiniMax review model to improve the shared blocklist. Uncheck anytime to keep blocks local only.",
+    "description": "Upload comment/profile reports tooltip"
+  },
   "autoSkipAd": {
     "message": "Auto Skip Ads",
     "description": "Auto skip ads checkbox label"
@@ -112,8 +120,12 @@
     "description": "Enable audio transcription checkbox label"
   },
   "enableGroqProxy": {
-    "message": "Use proxy if official API fails",
+    "message": "Use relay if Groq API fails",
     "description": "Enable Groq proxy fallback checkbox label"
+  },
+  "groqProxyTooltip": {
+    "message": "Off by default. Check to consent to relaying your Groq API key and temporary audio through ai-proxy.xiaobaozi.cn when Groq is unreachable. Nothing is stored by the relay; uncheck anytime to opt out.",
+    "description": "Groq proxy consent tooltip"
   },
   "groqApiKey": {
     "message": "Groq Key:",

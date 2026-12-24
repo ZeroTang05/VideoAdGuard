@@ -12,6 +12,7 @@ describe('resolveFeatureFlags', () => {
       enableDouyinCommentBlocking: true,
       enableXiaohongshuCommentBlocking: true,
       enableSharedBlocklist: true,
+      enableSharedBlocklistUpload: true,
       enableBilibiliOfficialAiScan: true,
       showAdCardLabel: true,
       showAiCardLabel: true,
@@ -28,6 +29,7 @@ describe('resolveFeatureFlags', () => {
       enableDouyinCommentBlocking: false,
       enableXiaohongshuCommentBlocking: false,
       enableSharedBlocklist: false,
+      enableSharedBlocklistUpload: false,
       enableBilibiliOfficialAiScan: false,
       showAdCardLabel: false,
       showAiCardLabel: false,
@@ -36,6 +38,7 @@ describe('resolveFeatureFlags', () => {
     expect(flags.showAdCardLabel).toBe(false);
     expect(flags.showAiCardLabel).toBe(false);
     expect(flags.enableSharedBlocklist).toBe(false);
+    expect(flags.enableSharedBlocklistUpload).toBe(false);
     expect(flags.enableBilibiliOfficialAiScan).toBe(false);
     expect(isCommentBlockingEnabledForPlatform(flags, 'bilibili')).toBe(true);
     expect(isCommentBlockingEnabledForPlatform(flags, 'douyin')).toBe(false);

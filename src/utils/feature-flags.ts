@@ -13,6 +13,8 @@ export interface FeatureFlags {
   enableDouyinCommentBlocking: boolean;
   enableXiaohongshuCommentBlocking: boolean;
   enableSharedBlocklist: boolean;
+  /** 是否允许向共享后端与第三方复核模型（MiniMax）上传主动标记的评论/主页文本。 */
+  enableSharedBlocklistUpload: boolean;
   enableBilibiliOfficialAiScan: boolean;
   showAdCardLabel: boolean;
   showAiCardLabel: boolean;
@@ -29,6 +31,7 @@ export const FEATURE_FLAG_STORAGE_KEYS = [
   'enableDouyinCommentBlocking',
   'enableXiaohongshuCommentBlocking',
   'enableSharedBlocklist',
+  'enableSharedBlocklistUpload',
   'enableBilibiliOfficialAiScan',
   'showAdCardLabel',
   'showAiCardLabel',
@@ -50,6 +53,7 @@ export function resolveFeatureFlags(settings: Record<string, unknown>): FeatureF
   const enableDouyinCommentBlocking = settings.enableDouyinCommentBlocking !== false;
   const enableXiaohongshuCommentBlocking = settings.enableXiaohongshuCommentBlocking !== false;
   const enableSharedBlocklist = settings.enableSharedBlocklist !== false;
+  const enableSharedBlocklistUpload = settings.enableSharedBlocklistUpload !== false;
   const enableBilibiliOfficialAiScan = settings.enableBilibiliOfficialAiScan !== false;
   const showAdCardLabel = settings.showAdCardLabel !== false;
   const showAiCardLabel = settings.showAiCardLabel !== false;
@@ -62,6 +66,7 @@ export function resolveFeatureFlags(settings: Record<string, unknown>): FeatureF
     enableDouyinCommentBlocking,
     enableXiaohongshuCommentBlocking,
     enableSharedBlocklist,
+    enableSharedBlocklistUpload,
     enableBilibiliOfficialAiScan,
     showAdCardLabel,
     showAiCardLabel,

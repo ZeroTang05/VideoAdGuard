@@ -40,6 +40,7 @@ const MENU_BUTTON_STYLE = 'display:block;width:100%;padding:0;border:0;backgroun
 
 let enabled = false;
 let sharedBlocklistEnabled = true;
+let sharedUploadEnabled = false;
 let officialScanEnabled = false;
 let scanFrame = 0;
 let videoPath = location.pathname;
@@ -86,7 +87,7 @@ const officialScanner = new OfficialAiScanner({
     void chrome.storage.local.set({ [LOCAL_PREFIX + uid]: true }).catch(error => {
       console.warn('【VideoAIGuard】官方 AI 账号本地屏蔽保存失败', error);
     });
-    if (sharedBlocklistEnabled) {
+    if (sharedBlocklistEnabled && sharedUploadEnabled) {
       void CloudCacheService.reportOfficialAiAccount(uid).catch(error => {
         console.warn('【VideoAIGuard】官方 AI 账号上报共享失败', error);
       });
@@ -405,13 +406,14 @@ async function submit(row: HTMLElement, category: CommentBlockCategory): Promise
     // 点击后立即在本机屏蔽并隐藏，不等待任何后端审核
     local.add(uid);
     publishRules();
-    setStatus(sharedBlocklistEnabled
+    const canUpload = sharedBlocklistEnabled && sharedUploadEnabled;
+    setStatus(canUpload
       ? `已在本机屏蔽此作者（${label}）`
-      : `已在本机屏蔽（${label}）。当前已关闭共享屏蔽池，未上传云端。`);
+      : `已在本机屏蔽（${label}）。当前未开启社区复核上传，仅保存于本机。`);
     void chrome.storage.local.set({ [LOCAL_PREFIX + uid]: true }).catch(error => {
       console.warn('【VideoAIGuard】本地屏蔽保存失败', error);
     });
-    if (!sharedBlocklistEnabled) return;
+    if (!canUpload) return;
 
     try {
       aid ??= bvid ? commentId((await BilibiliService.getVideoInfo(bvid)).aid) : undefined;
@@ -480,6 +482,7 @@ void (async () => {
   const initialFlags = await loadFeatureFlags();
   enabled = isCommentBlockingEnabledForPlatform(initialFlags, 'bilibili');
   sharedBlocklistEnabled = initialFlags.enableSharedBlocklist;
+  sharedUploadEnabled = initialFlags.enableSharedBlocklistUpload;
   officialScanEnabled = enabled && initialFlags.enableBilibiliOfficialAiScan;
   officialScanner.setEnabled(officialScanEnabled);
   local = new Set(Object.keys(stored).filter(key => key.startsWith(LOCAL_PREFIX) && stored[key] === true)
@@ -489,7 +492,8 @@ void (async () => {
     if (area !== 'local') return;
     let refresh = false;
     if (changes.enableExtension || changes.enableAiDetection || changes.enableAiCommentBlocking
-      || changes.enableBilibiliCommentBlocking || changes.enableSharedBlocklist || changes.enableBilibiliOfficialAiScan) {
+      || changes.enableBilibiliCommentBlocking || changes.enableSharedBlocklist
+      || changes.enableSharedBlocklistUpload || changes.enableBilibiliOfficialAiScan) {
       void loadFeatureFlags().then((flags) => {
         const nextEnabled = isCommentBlockingEnabledForPlatform(flags, 'bilibili');
         const nextSharedEnabled = flags.enableSharedBlocklist;
@@ -497,6 +501,7 @@ void (async () => {
         const rulesChanged = enabled !== nextEnabled || sharedBlocklistEnabled !== nextSharedEnabled;
         enabled = nextEnabled;
         sharedBlocklistEnabled = nextSharedEnabled;
+        sharedUploadEnabled = flags.enableSharedBlocklistUpload;
         officialScanEnabled = nextOfficialScanEnabled;
         officialScanner.setEnabled(officialScanEnabled);
         if (enabled && sharedBlocklistEnabled) void syncShared();

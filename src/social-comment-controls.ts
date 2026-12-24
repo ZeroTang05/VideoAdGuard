@@ -101,6 +101,7 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
 
   let enabled = false;
   let sharedBlocklistEnabled = true;
+  let sharedUploadEnabled = false;
   let scanFrame = 0;
   let scanTimer: number | null = null;
   let menuFrame = 0;
@@ -462,8 +463,8 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
       console.warn('【VideoAIGuard】本地屏蔽保存失败', error);
     });
 
-    // 2. 开启共享屏蔽池时，异步上报共享后端（关闭时仅保存在本机，不上传云端）
-    if (!sharedBlocklistEnabled) return;
+    // 2. 仅在用户主动同意社区复核上传（Opt-in）时异步上报，未开启时仅保存在本机
+    if (!sharedBlocklistEnabled || !sharedUploadEnabled) return;
     const meta = (commentId ? metaByCommentId.get(commentId) : undefined) ?? metaByAuthorId.get(authorId);
     const { fallbackText, fallbackNickname } = inspectRow(row);
     const text = (meta?.text || fallbackText || '').trim();
@@ -559,6 +560,7 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
     const initialFlags = await loadFeatureFlags();
     enabled = isCommentBlockingEnabledForPlatform(initialFlags, currentPlatform);
     sharedBlocklistEnabled = initialFlags.enableSharedBlocklist;
+    sharedUploadEnabled = initialFlags.enableSharedBlocklistUpload;
     local = new Set(
       Object.keys(stored)
         .filter(key => key.startsWith(localPrefix) && stored[key] === true)
@@ -574,13 +576,14 @@ function initSocialCommentControls(currentPlatform: SocialPlatform): void {
       if (area !== 'local') return;
       let refresh = false;
       if (changes.enableExtension || changes.enableAiDetection || changes.enableAiCommentBlocking
-        || changes[platformFlagKey] || changes.enableSharedBlocklist) {
+        || changes[platformFlagKey] || changes.enableSharedBlocklist || changes.enableSharedBlocklistUpload) {
         void loadFeatureFlags().then((flags) => {
           const nextEnabled = isCommentBlockingEnabledForPlatform(flags, currentPlatform);
           const nextSharedEnabled = flags.enableSharedBlocklist;
           const changed = enabled !== nextEnabled || sharedBlocklistEnabled !== nextSharedEnabled;
           enabled = nextEnabled;
           sharedBlocklistEnabled = nextSharedEnabled;
+          sharedUploadEnabled = flags.enableSharedBlocklistUpload;
           if (enabled && sharedBlocklistEnabled) void syncShared();
           if (changed) publishRules();
         });
