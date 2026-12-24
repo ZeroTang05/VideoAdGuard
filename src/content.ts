@@ -172,10 +172,34 @@ class AdDetector {
   private static timeUpdateListener: (() => void) | null = null; // 用于存储 timeupdate 监听器的引用
   private static adMarkerLayer: HTMLElement | null = null; // 添加标记层引用
   private static skipNotificationElement: HTMLElement | null = null; // 跳过提示元素引用
+  private static readonly BUTTONS_COLLAPSED_KEY = 'adButtonsCollapsed';
   private static buttonContainer: HTMLElement | null = null;
-  // 同一分 P 内重建播放器时保留收起状态，切换视频或分 P 时由 clear() 重置。
+  // 持久化记忆收起/展开状态，跨视频、分 P 与刷新保持一致。
   private static buttonsCollapsed = false;
+  private static buttonsCollapsedLoaded = false;
+  private static syncCollapsedButtonsUi: (() => void) | null = null;
   private static skipNotificationTimeout: number | null = null; // 跳过提示的延时器
+
+  /** 从本地存储加载按钮收起状态（只初始化一次），加载后若按钮已挂载则立即刷新 UI。 */
+  public static initButtonsCollapsedState(): void {
+    if (this.buttonsCollapsedLoaded) return;
+    this.buttonsCollapsedLoaded = true;
+    void chrome.storage.local.get([this.BUTTONS_COLLAPSED_KEY]).then((stored) => {
+      const next = stored[this.BUTTONS_COLLAPSED_KEY] === true;
+      if (this.buttonsCollapsed !== next) {
+        this.buttonsCollapsed = next;
+        this.syncCollapsedButtonsUi?.();
+      }
+    }).catch(() => {});
+  }
+
+  /** 响应其他标签页对按钮收起状态的修改。 */
+  public static setButtonsCollapsedFromStorage(collapsed: boolean): void {
+    this.buttonsCollapsedLoaded = true;
+    if (this.buttonsCollapsed === collapsed) return;
+    this.buttonsCollapsed = collapsed;
+    this.syncCollapsedButtonsUi?.();
+  }
 
   /** 公开获取当前广告时间段（供消息处理器外部访问） */
   public static getAdTimeRanges(): number[][] {
@@ -222,7 +246,6 @@ class AdDetector {
   public static clear(leftVideoPage = false) {
     this.activeRun = null;
     this.playerControls = null;
-    this.buttonsCollapsed = false;
     if (leftVideoPage) this.renderedMedia = null;
     // 重置所有静态变量
     this.adDetectionResult = null;
@@ -1112,6 +1135,7 @@ class AdDetector {
       return svg;
     };
 
+    this.initButtonsCollapsedState();
     const updateButtons = () => {
       const collapsed = this.buttonsCollapsed;
       // inert 立即禁用点击和键盘聚焦，同时让 CSS 完成淡出动画并保留布局占位。
@@ -1126,7 +1150,11 @@ class AdDetector {
       if (signal.aborted || this.buttonContainer !== buttonContainer) return;
       this.buttonsCollapsed = !this.buttonsCollapsed;
       updateButtons();
+      void chrome.storage.local.set({ [this.BUTTONS_COLLAPSED_KEY]: this.buttonsCollapsed }).catch(() => {});
     });
+    this.syncCollapsedButtonsUi = () => {
+      if (this.buttonContainer === buttonContainer) updateButtons();
+    };
     updateButtons();
     // 从左到右依次为跳过、反馈、收起/展开。未检测到广告时仍可反馈漏检。
     if (hasAd) {
@@ -1181,6 +1209,7 @@ class AdDetector {
   private static removeSkipButton(): void {
     this.buttonContainer?.remove();
     this.buttonContainer = null;
+    this.syncCollapsedButtonsUi = null;
   }
 
   // 设置自动跳过监听器的方法
@@ -1475,6 +1504,9 @@ let featureRefreshTimer: number | null = null;
 let pendingVideoPageRefresh = false;
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
+  if ('adButtonsCollapsed' in changes) {
+    AdDetector.setButtonsCollapsedFromStorage(changes.adButtonsCollapsed.newValue === true);
+  }
   const videoFlagsChanged = 'enableExtension' in changes || 'enableAdDetection' in changes
     || 'enableAiDetection' in changes || 'enableAiScriptDetection' in changes;
   const cardLabelFlagsChanged = 'showAdCardLabel' in changes || 'showAiCardLabel' in changes;
@@ -1503,5 +1535,6 @@ document.addEventListener('loadedmetadata', event => {
   AdDetector.recordVideoMetadata(event);
   onVideoPageChange();
 }, true);
+AdDetector.initButtonsCollapsedState();
 new MutationObserver(onVideoPageChange).observe(document, { subtree: true, childList: true });
 onVideoPageChange();
